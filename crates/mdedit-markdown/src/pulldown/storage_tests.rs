@@ -24,6 +24,7 @@ fn full_syntax_matches_parent_across_dialects_metadata_unicode_and_generated_mar
         MarkdownDialect::commonmark(),
         MarkdownDialect::gfm(),
         MarkdownDialect::obsidian(),
+        MarkdownDialect::extended(),
     ] {
         for sample in 0..256 {
             let mut source = String::new();
@@ -63,7 +64,20 @@ fn malformed_events_preserve_first_fallback_and_stop_consuming() {
         let expected = reference::build_snapshot(
             Revision::initial(),
             "한",
-            events.into_iter().inspect(|_| seen.set(seen.get() + 1)),
+            events
+                .into_iter()
+                .map(|(event, range)| {
+                    use pulldown_cmark_reference::{Event as UEvent, Tag as UTag, TagEnd as UEnd};
+                    let event = match event {
+                        Event::Text(text) => UEvent::Text(text.to_string().into()),
+                        Event::Start(Tag::Paragraph) => UEvent::Start(UTag::Paragraph),
+                        Event::End(TagEnd::Paragraph) => UEvent::End(UEnd::Paragraph),
+                        Event::End(TagEnd::Strong) => UEvent::End(UEnd::Strong),
+                        _ => unreachable!("malformed fixture adds an unsupported event"),
+                    };
+                    (event, range)
+                })
+                .inspect(|_| seen.set(seen.get() + 1)),
         );
         assert_eq!(actual, expected);
         assert_eq!(count, seen.get());

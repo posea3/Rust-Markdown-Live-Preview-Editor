@@ -19,6 +19,8 @@ pub struct PulldownCmarkParser;
 mod reference;
 #[cfg(test)]
 mod storage_tests;
+#[cfg(test)]
+mod vendor_tests;
 
 #[cfg(feature = "parse-profiling")]
 mod profile;

@@ -12,10 +12,14 @@ repository.workspace = true
 extension-profiling = []
 # Buffered event diagnostics; normal parsing remains streaming.
 parse-profiling = []
+parser-internals-profiling = ["parse-profiling", "pulldown-cmark/mdedit-profiling"]
 
 [dependencies]
 mdedit-core = { path = "../mdedit-core" }
-pulldown-cmark = { version = "0.13.4", default-features = false }
+pulldown-cmark = { version = "=0.13.6", path = "../../vendor/pulldown-cmark", default-features = false }
+
+[dev-dependencies]
+pulldown-cmark-reference = { package = "pulldown-cmark", version = "=0.13.6", default-features = false }
 
 [lints]
 workspace = true
