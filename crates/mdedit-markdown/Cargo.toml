@@ -23,3 +23,7 @@ pulldown-cmark-reference = { package = "pulldown-cmark", version = "=0.13.6", de
 
 [lints]
 workspace = true
+
+[[example]]
+name = "parser_profile"
+test = true

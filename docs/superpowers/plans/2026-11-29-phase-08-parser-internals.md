@@ -45,6 +45,8 @@
 
 **Files:** docs/phase-08-parser-internals.md; docs/performance/2026-11-29-parser-internals raw data/audit/manifests; roadmap/README links.
 
+**Refinement after observed variance:** preserve initial21fixture files and ABBA1MB no-layout confirmations; add `mdedit-markdown/examples/parser_profile.rs` using a shared byte-identical fixture. Unfeatured same-process reference/vendor init/decode calls alternate first-position each sample; require even2..50 samples, same edited string and Obsidian mask0x8D9E, compare complete event diagnostics. Kernel cohorts:10KB/100KB/1MB and single-line,2warmups/10samples;10MB0warmups/2samples. Keep kernel costs separate from DocumentSnapshot/syntax/layout/native measurements. Record c515 engine/pipeline binaries separately from kernel source/binary and the shared-generator refactor.
+
 - [ ] Serialize matching after/control/interrupted runs and audit raw summaries, inclusive metrics, full semantics and phase associations including warmups.
 - [ ] Publish complete raw evidence/report, including regressions/limits/remaining work.
 - [ ] One fresh whole-branch review; one Important fix pass with RED→GREEN/full suite; draft above #24 and final-head push/PR three-OS CI.

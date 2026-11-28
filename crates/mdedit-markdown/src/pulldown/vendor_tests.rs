@@ -2,6 +2,11 @@ use super::*;
 use pulldown_cmark_reference as upstream;
 
 #[test]
+fn kernel_benchmark_options_match_obsidian_dialect() {
+    assert_eq!(options_for(MarkdownDialect::obsidian()).bits(), 0x0000_8d9e);
+}
+
+#[test]
 fn full_events_offsets_iterator_forms_and_exhaustion_match_untouched_upstream() {
     // Upstream is Send but not Sync because its tree stores Cell<ListFlags>.
     fn send<T: Send>() {}
