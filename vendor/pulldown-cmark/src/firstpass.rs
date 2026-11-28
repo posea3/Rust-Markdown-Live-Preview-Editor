@@ -2593,6 +2593,9 @@ fn parse_inside_attribute_block(inside_attr_block: &str) -> Option<HeadingAttrib
     Some(HeadingAttributes { id, classes, attrs })
 }
 
+#[cfg(test)]
+mod mdedit_scan_tests;
+
 #[cfg(all(target_arch = "x86_64", feature = "simd"))]
 mod simd {
     //! SIMD byte scanning logic.

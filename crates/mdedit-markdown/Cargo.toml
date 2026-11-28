@@ -16,7 +16,7 @@ parser-internals-profiling = ["parse-profiling", "pulldown-cmark/mdedit-profilin
 
 [dependencies]
 mdedit-core = { path = "../mdedit-core" }
-pulldown-cmark = { version = "=0.13.6", path = "../../vendor/pulldown-cmark", default-features = false }
+pulldown-cmark = { version = "=0.13.6", path = "../../vendor/pulldown-cmark", default-features = false, features = ["simd"] }
 
 [dev-dependencies]
 pulldown-cmark-reference = { package = "pulldown-cmark", version = "=0.13.6", default-features = false }

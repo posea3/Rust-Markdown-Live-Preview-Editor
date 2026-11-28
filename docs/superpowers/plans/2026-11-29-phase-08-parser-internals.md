@@ -27,17 +27,19 @@
 **Files:** vendor/pulldown-cmark; mdedit-markdown manifest/parser/reference tests; optional profile module; scripts/extract-phase8-parser.ps1 and tests; new dependency snapshot.
 **Interfaces:** opt-in `parser-internals-profiling` includes parse-profiling and vendor `mdedit-profiling`. Aggregate metrics `init_total,init_setup,block_scan,line_scan,event_next,inline_pass1,emphasis,emit_event`, each ns/calls. Ordered init/decode begin/metric/end records identify one vendor call within an outer parse invocation; interrupted phases have no invented aggregate durations. Original registry parser is the full-value oracle.
 
-- [ ] Observe missing diagnostics/collector RED; add same-version vendor/provenance and upstream oracle, bounded feature-only inclusive metric scopes and collector interruption tests.
-- [ ] Verify normal absence, full-value/iterator/callback equality, marker association and existing Send traits; freeze instrument-only normal/profile binaries and new lock identity.
-- [ ] Serialize before/replacement-control cohorts, audit attribution and refine exact optimization/tests before changing algorithms.
+- [x] Observe missing diagnostics/collector RED; add same-version vendor/provenance and upstream oracle, bounded feature-only inclusive metric scopes and collector interruption tests.
+- [x] Verify normal absence, full-value/iterator/callback equality, marker association and existing Send traits; freeze instrument-only normal/profile binaries and new lock identity.
+- [x] Serialize before/replacement-control cohorts, audit attribution and refine exact optimization/tests before changing algorithms.
 
 ## Task 2 — Measured optimization
 
-**Files/interfaces:** refine from Task1 measurements before implementation; restrict changes to measured local parser state/scans/allocation, preserving full upstream semantics.
+**Attribution gate:** instrument-only `470ac5e0c24f5f65c395095ae3a9274c0923beeb`: diagnostic10MB edit init_total386.8958ms, block_scan323.9232ms/732752calls, nested line_scan141.4946ms/603442calls; event_next645.1921ms/2931005calls, nested emit_event158.0518ms/2844798calls, inline_pass143.1793ms/129309calls and emphasis16.7881ms/129309calls. These include instrumentation overhead and cannot be added or read as normal streaming costs. Registry/vendor1MB normal no-layout parse medians54.4103/53.2595ms with overlapping ranges, equal semantic metadata.
 
-- [ ] Add full upstream/reference values, adversarial state-reset cases and deterministic work/allocation bounds; observe old/missing behavior RED.
-- [ ] Implement selected change; targeted semantic/work mutation must fail, then restore.
-- [ ] Run default/all-feature workspace, fmt/check/clippy/rustdoc, examples, vendor tests, collectors and release variants; freeze optimized identity; add relevant CI checks.
+**Files/interfaces:** activate the existing upstream `simd` feature for the pinned production dependency (runtime SSSE3 dispatch on x86_64, scalar fallback elsewhere; no new unsafe implementation). Add private `Parser::current_event(cur_ix:TreeIndex)->(Event<'input>,Range<usize>)` borrowing the current item and moving metadata through existing item_to_event, before tree advancement. Both iterator forms use it instead of cloning Item. Add helper range/owned table metadata tests before implementation; scalar/dispatch callback traces over byte/option/start/skip/break boundaries; all untouched-upstream semantic oracles remain active. No delimiter-state caching or new scan grammar.
+
+- [x] Add full upstream/reference values, helper range/owned metadata and strict callback-advance bounds; observe missing helper RED.
+- [x] Implement selected change; targeted semantic/work mutation must fail, then restore.
+- [x] Run default/all-feature workspace, fmt/check/clippy/rustdoc, examples, vendor tests, collectors and release variants; freeze optimized identity; add relevant CI checks.
 
 ## Task 3 — Evidence and integration
 

@@ -323,6 +323,21 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
         &self.allocs.refdefs
     }
 
+    /// Materialize the current item before advancing the tree. The item itself
+    /// is borrowed; owned event metadata still moves out through Allocations.
+    fn current_event(&mut self, current: TreeIndex) -> (Event<'input>, Range<usize>) {
+        let item = &self.tree[current].item;
+        let span = item.start..item.end;
+        #[cfg(feature = "mdedit-profiling")]
+        let event_timer = self
+            .mdedit_profile
+            .timer(crate::mdedit_profile::Stage::EmitEvent);
+        let event = item_to_event(item, self.text, &mut self.allocs);
+        #[cfg(feature = "mdedit-profiling")]
+        drop(event_timer);
+        (event, span)
+    }
+
     /// Use a link label to fetch a type, url, and title.
     ///
     /// This function enforces the [`link_ref_expansion_limit`].
@@ -2316,22 +2331,14 @@ impl<'a, F: BrokenLinkCallback<'a>> Iterator for OffsetIter<'a, F> {
                     self.inner.handle_inline();
                 }
 
-                let item = self.inner.tree[cur_ix].item.clone();
-                #[cfg(feature = "mdedit-profiling")]
-                let event_timer = self
-                    .inner
-                    .mdedit_profile
-                    .timer(crate::mdedit_profile::Stage::EmitEvent);
-                let event = item_to_event(&item, self.inner.text, &mut self.inner.allocs);
-                #[cfg(feature = "mdedit-profiling")]
-                drop(event_timer);
+                let (event, span) = self.inner.current_event(cur_ix);
                 if let Event::Start(..) = event {
                     self.inner.tree.push();
                 } else {
                     self.inner.tree.next_sibling(cur_ix);
                 }
-                debug_assert!(item.start <= item.end);
-                Some((event, item.start..item.end))
+                debug_assert!(span.start <= span.end);
+                Some((event, span))
             }
         }
     }
@@ -2508,14 +2515,7 @@ impl<'a, F: BrokenLinkCallback<'a>> Iterator for Parser<'a, F> {
                         self.handle_inline();
                     }
 
-                    let item = self.tree[cur_ix].item.clone();
-                    #[cfg(feature = "mdedit-profiling")]
-                    let event_timer = self
-                        .mdedit_profile
-                        .timer(crate::mdedit_profile::Stage::EmitEvent);
-                    let event = item_to_event(&item, self.text, &mut self.allocs);
-                    #[cfg(feature = "mdedit-profiling")]
-                    drop(event_timer);
+                    let (event, _) = self.current_event(cur_ix);
                     if let Event::Start(ref _tag) = event {
                         self.tree.push();
                     } else {
@@ -2538,6 +2538,29 @@ impl<'a, F: BrokenLinkCallback<'a>> FusedIterator for Parser<'a, F> {}
 mod test {
     use super::*;
     use crate::tree::Node;
+
+    #[test]
+    fn current_event_preserves_owned_table_metadata_and_utf8_ranges_before_advancing() {
+        let table = "| a | b |\n| :- | -: |\n| x | y |\n";
+        let mut parser = Parser::new_ext(table, Options::all());
+        let current = parser.tree.cur().unwrap();
+        let (event, range) = parser.current_event(current);
+        assert_eq!(
+            event,
+            Event::Start(Tag::Table(vec![Alignment::Left, Alignment::Right]))
+        );
+        assert_eq!(range, 0..table.len());
+        assert_eq!(parser.tree.cur(), Some(current));
+
+        let source = "한🙂";
+        let mut parser = Parser::new(source);
+        assert_eq!(parser.next(), Some(Event::Start(Tag::Paragraph)));
+        let current = parser.tree.cur().unwrap();
+        let (event, range) = parser.current_event(current);
+        assert_eq!(event, Event::Text(source.into()));
+        assert_eq!(range, 0..source.len());
+        assert_eq!(parser.tree.cur(), Some(current));
+    }
 
     // TODO: move these tests to tests/html.rs?
 
