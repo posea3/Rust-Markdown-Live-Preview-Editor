@@ -147,6 +147,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         ("source_chars", source.chars().count() as u64),
         ("options_bits", u64::from(options().bits())),
         ("edited", 1),
+        (
+            "vector_feature",
+            u64::from(cfg!(feature = "parser-vector-scans")),
+        ),
     ] {
         println!(
             "{},meta-setup,0,setup,{},0,{}",

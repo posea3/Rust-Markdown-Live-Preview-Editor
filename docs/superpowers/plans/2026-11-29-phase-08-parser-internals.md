@@ -49,6 +49,8 @@
 
 Adaptive cohorts use `normal/profile/kernel-adaptive-*` and `confirm-adaptive-{a1,b1,b2,a2}`. Earlier `*-after-*` names identify c515 and `*-final-*` identify25f; they remain immutable trial evidence. The manifest and report disambiguate all source/binary identities.
 
+**Default-selection gate:** c084 counterbalanced kernels retain6–10%mixed initialization cost despite long-line gains (paired ratio0.62057). Default scalar scanning keeps borrowed event materialization; `parser-vector-scans` is optional. The c084 vector-enabled datasets are retained as opt-in-equivalent historical builds. Add `*-default-*`/`confirm-default-*` normal/profile/kernel cohorts with fresh identities and kernel `vector_feature=0`. No further algorithm tuning; report default and optional scope separately, including unfavorable observations.
+
 ## Task 3 — Evidence and integration
 
 **Files:** docs/phase-08-parser-internals.md; docs/performance/2026-11-29-parser-internals raw data/audit/manifests; roadmap/README links.

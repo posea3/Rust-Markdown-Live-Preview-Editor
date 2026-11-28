@@ -42,6 +42,10 @@ jobs:
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals
         run: cargo test -p mdedit-markdown --features parser-internals-profiling
+      - name: Clippy optional vector scans
+        run: cargo clippy -p mdedit-markdown --all-targets --features parser-vector-scans -- -D warnings
+      - name: Test optional vector scans
+        run: cargo test -p mdedit-markdown --features parser-vector-scans
       - name: Test vendor parser SIMD
         run: cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features simd,mdedit-profiling --lib
       - name: Projection trace extraction regressions

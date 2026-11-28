@@ -13,10 +13,12 @@ extension-profiling = []
 # Buffered event diagnostics; normal parsing remains streaming.
 parse-profiling = []
 parser-internals-profiling = ["parse-profiling", "pulldown-cmark/mdedit-profiling"]
+# Optional x86 vector scans; dense mixed-input initialization can regress.
+parser-vector-scans = ["pulldown-cmark/simd"]
 
 [dependencies]
 mdedit-core = { path = "../mdedit-core" }
-pulldown-cmark = { version = "=0.13.6", path = "../../vendor/pulldown-cmark", default-features = false, features = ["simd"] }
+pulldown-cmark = { version = "=0.13.6", path = "../../vendor/pulldown-cmark", default-features = false }
 
 [dev-dependencies]
 pulldown-cmark-reference = { package = "pulldown-cmark", version = "=0.13.6", default-features = false }
