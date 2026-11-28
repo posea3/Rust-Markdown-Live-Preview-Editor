@@ -102,6 +102,17 @@ impl Profile {
             start: Instant::now(),
         }
     }
+    pub(crate) fn scan_mode(&self, vector_preferred: bool) {
+        eprintln!(
+            "parser-mode,{},{}",
+            self.0.call,
+            if vector_preferred {
+                "vector_preferred"
+            } else {
+                "scalar"
+            }
+        );
+    }
     pub(crate) fn finish_init(&self) {
         let metrics = {
             let mut state = self

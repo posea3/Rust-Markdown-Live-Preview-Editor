@@ -34,7 +34,13 @@ pub(crate) fn run_first_pass<'a>(
     // This is a very naive heuristic for the number of nodes
     // we'll need.
     let start_capacity = max(128, text.len() / 32);
-    let lookup_table = &create_lut(&options);
+    let lookup_table = create_lut(&options);
+    #[cfg(all(target_arch = "x86_64", feature = "simd"))]
+    let lookup_table = LookupTable {
+        use_vector: prefer_vector(text.as_bytes()),
+        ..lookup_table
+    };
+    let lookup_table = &lookup_table;
     let first_pass = FirstPass {
         text,
         tree: Tree::with_capacity(start_capacity),
@@ -50,6 +56,13 @@ pub(crate) fn run_first_pass<'a>(
     };
     #[cfg(feature = "mdedit-profiling")]
     drop(setup_timer);
+    #[cfg(all(feature = "mdedit-profiling", target_arch = "x86_64", feature = "simd"))]
+    profile.scan_mode(lookup_table.use_vector);
+    #[cfg(all(
+        feature = "mdedit-profiling",
+        not(all(target_arch = "x86_64", feature = "simd"))
+    ))]
+    profile.scan_mode(false);
     first_pass.run()
 }
 
@@ -2370,6 +2383,7 @@ fn create_lut(options: &Options) -> LookupTable {
         LookupTable {
             simd: simd::compute_lookup(options),
             scalar: special_bytes(options),
+            use_vector: true,
         }
     }
     #[cfg(not(all(target_arch = "x86_64", feature = "simd")))]
@@ -2423,6 +2437,16 @@ enum LoopInstruction<T> {
 struct LookupTable {
     simd: [u8; 16],
     scalar: [bool; 256],
+    use_vector: bool,
+}
+
+#[cfg(all(target_arch = "x86_64", feature = "simd"))]
+fn prefer_vector(bytes: &[u8]) -> bool {
+    // Bound the decision work independently of document size. CR/LF bytes are
+    // counted conservatively; dense prefixes retain the original scalar loop.
+    let sample = &bytes[..bytes.len().min(4096)];
+    let breaks = memchr::memchr2_iter(b'\r', b'\n', sample).count();
+    sample.len() / (breaks + 1) >= 32
 }
 
 #[cfg(not(all(target_arch = "x86_64", feature = "simd")))]
@@ -2449,6 +2473,9 @@ where
 {
     #[cfg(all(target_arch = "x86_64", feature = "simd"))]
     {
+        if !lut.use_vector {
+            return scalar_iterate_special_bytes(&lut.scalar, bytes, ix, callback);
+        }
         // Table cells and other short lines often terminate in a few bytes.
         // Resolve that bounded prefix before paying the vector dispatch/call
         // cost. Longer input retains the upstream SIMD/scalar fallback.

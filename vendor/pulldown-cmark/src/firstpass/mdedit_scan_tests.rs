@@ -1,6 +1,28 @@
 //! Independent scalar/dispatch traces, including callback skip and break rules.
 use super::*;
 
+#[cfg(all(target_arch = "x86_64", feature = "simd"))]
+#[test]
+fn vector_preferred_short_scan_exits_before_backend_even_without_density_policy() {
+    let lut = create_lut(&Options::ENABLE_TABLES);
+    super::simd::MDEDIT_BACKEND_CALLS.with(|count| count.set(0));
+    let mut seen = Vec::new();
+    let result = iterate_special_bytes::<_, ()>(&lut, b"|a|b|\n", 0, |ix, byte| {
+        seen.push(ix);
+        if byte == b'\n' {
+            LoopInstruction::BreakAtWith(ix, None)
+        } else {
+            LoopInstruction::ContinueAndSkip(0)
+        }
+    });
+    assert_eq!(seen, [0, 2, 4, 5]);
+    assert_eq!(result, (5, None));
+    assert_eq!(
+        super::simd::MDEDIT_BACKEND_CALLS.with(std::cell::Cell::get),
+        0
+    );
+}
+
 #[test]
 fn dispatch_preserves_short_tails_empty_input_and_bounded_skips() {
     let lut = create_lut(&Options::all());
@@ -42,6 +64,23 @@ fn short_table_lines_finish_without_entering_vector_backend() {
         calls, 0,
         "short table corpus entered vector backend {calls} times"
     );
+}
+
+#[cfg(all(target_arch = "x86_64", feature = "simd"))]
+#[test]
+fn short_plain_lines_use_scalar_while_long_unicode_line_keeps_vector_dispatch() {
+    super::simd::MDEDIT_BACKEND_CALLS.with(|count| count.set(0));
+    let short = "ordinary text\r\n\r\n".repeat(128);
+    let _parser = crate::Parser::new(&short);
+    let short_calls = super::simd::MDEDIT_BACKEND_CALLS.with(std::cell::Cell::get);
+    assert_eq!(
+        short_calls, 0,
+        "short-line corpus dispatched {short_calls} times"
+    );
+    super::simd::MDEDIT_BACKEND_CALLS.with(|count| count.set(0));
+    let long = "한🙂 text ".repeat(4096);
+    let _parser = crate::Parser::new(&long);
+    assert!(super::simd::MDEDIT_BACKEND_CALLS.with(std::cell::Cell::get) > 0);
 }
 
 #[test]

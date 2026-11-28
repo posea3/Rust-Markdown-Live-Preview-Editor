@@ -45,6 +45,10 @@
 
 - [ ] Verify bounded-prefix work RED640→GREEN0, short-tail/all-byte scalar oracles and mutations; run full final checks and freeze final normal/profile/kernel binaries.
 
+**Second measured refinement:** prefix25f kernels still show mixed10MB initialization293.6087ms versus registry258.8836ms(n2), while long-line initialization1.6539→1.1110ms. A13-byte/line corpus enters the backend128times despite the eight-byte bypass. Sample at most4KiB once per parser; choose scalar when sample bytes/(CR+LF bytes+1)<32, vector-preferred otherwise. This is a bounded performance heuristic, not a parsing decision. Record optional parser-mode diagnostics outside init_setup. Keep25f and c515 cohorts, separate new adaptive identities, and test128→0short-line dispatch while retaining long Unicode dispatch plus an independent direct-prefix work test.
+
+Adaptive cohorts use `normal/profile/kernel-adaptive-*` and `confirm-adaptive-{a1,b1,b2,a2}`. Earlier `*-after-*` names identify c515 and `*-final-*` identify25f; they remain immutable trial evidence. The manifest and report disambiguate all source/binary identities.
+
 ## Task 3 — Evidence and integration
 
 **Files:** docs/phase-08-parser-internals.md; docs/performance/2026-11-29-parser-internals raw data/audit/manifests; roadmap/README links.
