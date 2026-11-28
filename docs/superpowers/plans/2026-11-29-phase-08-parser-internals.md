@@ -41,6 +41,10 @@
 - [x] Implement selected change; targeted semantic/work mutation must fail, then restore.
 - [x] Run default/all-feature workspace, fmt/check/clippy/rustdoc, examples, vendor tests, collectors and release variants; freeze optimized identity; add relevant CI checks.
 
+**Refinement from paired kernel data:** c515 candidate initializes mixed1MB in25.41885ms versus registry23.3646ms, while single-line initialization improves1.58325→1.0871ms and mixed1MB decoding34.9675→33.3715ms. Inspecting the x86 dispatcher shows every short line entering the backend. A test-only thread-local counter observed640backend entries for128short tables, failing the zero-entry bound. Add at most8safe scalar byte probes before existing SIMD dispatch, preserving callback skip/break semantics and the upstream runtime fallback. No new unsafe code. Keep c515 candidate/ABBA/kernel data; final variants receive fresh names/identities.
+
+- [ ] Verify bounded-prefix work RED640→GREEN0, short-tail/all-byte scalar oracles and mutations; run full final checks and freeze final normal/profile/kernel binaries.
+
 ## Task 3 — Evidence and integration
 
 **Files:** docs/phase-08-parser-internals.md; docs/performance/2026-11-29-parser-internals raw data/audit/manifests; roadmap/README links.

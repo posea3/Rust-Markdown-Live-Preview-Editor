@@ -2,6 +2,49 @@
 use super::*;
 
 #[test]
+fn dispatch_preserves_short_tails_empty_input_and_bounded_skips() {
+    let lut = create_lut(&Options::all());
+    #[cfg(all(target_arch = "x86_64", feature = "simd"))]
+    let scalar = &lut.scalar;
+    #[cfg(not(all(target_arch = "x86_64", feature = "simd")))]
+    let scalar = &lut;
+    let storage = b"a*b\nc|d\xff".repeat(8);
+    for length in 0..=64 {
+        let bytes = &storage[..length];
+        for offset in 0..=length.min(16) {
+            for requested_skip in [0, 1, 15, 31] {
+                let mut actual = Vec::new();
+                let result = iterate_special_bytes::<_, ()>(&lut, bytes, offset, |ix, byte| {
+                    actual.push((ix, byte));
+                    LoopInstruction::ContinueAndSkip(requested_skip.min(length - ix - 1))
+                });
+                let mut expected = Vec::new();
+                let expected_result =
+                    scalar_iterate_special_bytes::<_, ()>(scalar, bytes, offset, |ix, byte| {
+                        expected.push((ix, byte));
+                        LoopInstruction::ContinueAndSkip(requested_skip.min(length - ix - 1))
+                    });
+                assert_eq!(result, expected_result, "length={length}, offset={offset}");
+                assert_eq!(actual, expected);
+            }
+        }
+    }
+}
+
+#[cfg(all(target_arch = "x86_64", feature = "simd"))]
+#[test]
+fn short_table_lines_finish_without_entering_vector_backend() {
+    super::simd::MDEDIT_BACKEND_CALLS.with(|count| count.set(0));
+    let source = "|a|b|\n|-|-|\n|x|y|\n\n".repeat(128);
+    let _parser = crate::Parser::new_ext(&source, Options::ENABLE_TABLES);
+    let calls = super::simd::MDEDIT_BACKEND_CALLS.with(std::cell::Cell::get);
+    assert_eq!(
+        calls, 0,
+        "short table corpus entered vector backend {calls} times"
+    );
+}
+
+#[test]
 fn dispatch_matches_scalar_for_all_bytes_options_offsets_skips_and_breaks() {
     let bytes = (0..=255_u8).cycle().take(512).collect::<Vec<_>>();
     for bits in 0..16 {

@@ -2449,7 +2449,26 @@ where
 {
     #[cfg(all(target_arch = "x86_64", feature = "simd"))]
     {
-        simd::iterate_special_bytes(lut, bytes, ix, callback)
+        // Table cells and other short lines often terminate in a few bytes.
+        // Resolve that bounded prefix before paying the vector dispatch/call
+        // cost. Longer input retains the upstream SIMD/scalar fallback.
+        let mut callback = callback;
+        let mut next = ix;
+        let prefix_end = bytes.len().min(ix.saturating_add(8));
+        while next < prefix_end {
+            let byte = bytes[next];
+            if lut.scalar[byte as usize] {
+                match callback(next, byte) {
+                    LoopInstruction::ContinueAndSkip(skip) => next += skip,
+                    LoopInstruction::BreakAtWith(end, value) => return (end, value),
+                }
+            }
+            next += 1;
+        }
+        if next == bytes.len() {
+            return (next, None);
+        }
+        simd::iterate_special_bytes(lut, bytes, next, callback)
     }
     #[cfg(not(all(target_arch = "x86_64", feature = "simd")))]
     {
@@ -2617,6 +2636,10 @@ mod simd {
     //! [great overview]: http://0x80.pl/articles/simd-byte-lookup.html
 
     use super::{LookupTable, LoopInstruction};
+    #[cfg(test)]
+    std::thread_local! {
+        pub(super) static MDEDIT_BACKEND_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
     use crate::Options;
     use core::arch::x86_64::*;
 
@@ -2720,6 +2743,8 @@ mod simd {
     where
         F: FnMut(usize, u8) -> LoopInstruction<Option<T>>,
     {
+        #[cfg(test)]
+        MDEDIT_BACKEND_CALLS.with(|count| count.set(count.get() + 1));
         if is_x86_feature_detected!("ssse3") && bytes.len() >= VECTOR_SIZE {
             unsafe { simd_iterate_special_bytes(&lut.simd, bytes, ix, callback) }
         } else {
