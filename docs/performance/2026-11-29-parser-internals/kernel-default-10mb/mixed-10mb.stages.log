@@ -1,0 +1,8 @@
+begin,mixed-10mb,sample,0,reference,parser_init
+begin,mixed-10mb,sample,0,reference,decode_events
+begin,mixed-10mb,sample,0,vendor,parser_init
+begin,mixed-10mb,sample,0,vendor,decode_events
+begin,mixed-10mb,sample,1,vendor,parser_init
+begin,mixed-10mb,sample,1,vendor,decode_events
+begin,mixed-10mb,sample,1,reference,parser_init
+begin,mixed-10mb,sample,1,reference,decode_events

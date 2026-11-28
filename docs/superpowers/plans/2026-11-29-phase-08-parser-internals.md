@@ -43,7 +43,7 @@
 
 **Refinement from paired kernel data:** c515 candidate initializes mixed1MB in25.41885ms versus registry23.3646ms, while single-line initialization improves1.58325→1.0871ms and mixed1MB decoding34.9675→33.3715ms. Inspecting the x86 dispatcher shows every short line entering the backend. A test-only thread-local counter observed640backend entries for128short tables, failing the zero-entry bound. Add at most8safe scalar byte probes before existing SIMD dispatch, preserving callback skip/break semantics and the upstream runtime fallback. No new unsafe code. Keep c515 candidate/ABBA/kernel data; final variants receive fresh names/identities.
 
-- [ ] Verify bounded-prefix work RED640→GREEN0, short-tail/all-byte scalar oracles and mutations; run full final checks and freeze final normal/profile/kernel binaries.
+- [x] Verify bounded-prefix work RED640→GREEN0, short-tail/all-byte scalar oracles and mutations; run full final checks and freeze final normal/profile/kernel binaries.
 
 **Second measured refinement:** prefix25f kernels still show mixed10MB initialization293.6087ms versus registry258.8836ms(n2), while long-line initialization1.6539→1.1110ms. A13-byte/line corpus enters the backend128times despite the eight-byte bypass. Sample at most4KiB once per parser; choose scalar when sample bytes/(CR+LF bytes+1)<32, vector-preferred otherwise. This is a bounded performance heuristic, not a parsing decision. Record optional parser-mode diagnostics outside init_setup. Keep25f and c515 cohorts, separate new adaptive identities, and test128→0short-line dispatch while retaining long Unicode dispatch plus an independent direct-prefix work test.
 
@@ -57,8 +57,8 @@ Adaptive cohorts use `normal/profile/kernel-adaptive-*` and `confirm-adaptive-{a
 
 **Refinement after observed variance:** preserve initial21fixture files and ABBA1MB no-layout confirmations; add `mdedit-markdown/examples/parser_profile.rs` using a shared byte-identical fixture. Unfeatured same-process reference/vendor init/decode calls alternate first-position each sample; require even2..50 samples, same edited string and Obsidian mask0x8D9E, compare complete event diagnostics. Kernel cohorts:10KB/100KB/1MB and single-line,2warmups/10samples;10MB0warmups/2samples. Keep kernel costs separate from DocumentSnapshot/syntax/layout/native measurements. Record c515 engine/pipeline binaries separately from kernel source/binary and the shared-generator refactor.
 
-- [ ] Serialize matching after/control/interrupted runs and audit raw summaries, inclusive metrics, full semantics and phase associations including warmups.
-- [ ] Publish complete raw evidence/report, including regressions/limits/remaining work.
+- [x] Serialize matching after/control/interrupted runs and audit raw summaries, inclusive metrics, full semantics and phase associations including warmups.
+- [x] Publish complete raw evidence/report, including regressions/limits/remaining work.
 - [ ] One fresh whole-branch review; one Important fix pass with RED→GREEN/full suite; draft above #24 and final-head push/PR three-OS CI.
 
 Review and final CI outcomes live in the PR and ignored ledger, avoiding status-only source commits.

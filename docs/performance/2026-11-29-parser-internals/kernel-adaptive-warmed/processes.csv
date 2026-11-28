@@ -1,0 +1,4 @@
+"fixture","status","exit_code","elapsed_ms","observed_peak_working_set_bytes","samples_requested","warmups","timeout_seconds","max_working_set_bytes","layout","source_visible","last_stage"
+"mixed-10kb","completed","0","1025.8","5812224","10","2","90","1500000000","False","False","begin,mixed-10kb,sample,9,reference,decode_events"
+"mixed-100kb","completed","0","1182.9","10313728","10","2","90","1500000000","False","False","begin,mixed-100kb,sample,9,reference,decode_events"
+"mixed-1mb","completed","0","3652.7","71434240","10","2","90","1500000000","False","False","begin,mixed-1mb,sample,9,reference,decode_events"

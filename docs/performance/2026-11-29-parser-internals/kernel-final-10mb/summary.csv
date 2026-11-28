@@ -1,0 +1,5 @@
+"fixture","phase","stage","completed_samples","min_ms","median_ms","max_ms"
+"mixed-10mb","reference","decode_events","2","329.5908","383.7422","437.8936"
+"mixed-10mb","reference","parser_init","2","240.1432","258.8836","277.624"
+"mixed-10mb","vendor","decode_events","2","353.5396","375.39795000000004","397.2563"
+"mixed-10mb","vendor","parser_init","2","287.2189","293.6087","299.9985"

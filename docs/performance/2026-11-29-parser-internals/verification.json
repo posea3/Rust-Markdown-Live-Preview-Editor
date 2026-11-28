@@ -1,0 +1,12 @@
+{
+  "outer_summary_groups": 1227,
+  "internal_summary_groups": 486,
+  "unique_fixture_files": 84,
+  "validated_outer_links_including_warmups": 380,
+  "matching_metadata_rows": 10764,
+  "matching_parser_work_rows": 1216,
+  "timing_comparisons": 1219,
+  "kernel_paired_stage_observations": 336,
+  "kernel_comparison_groups": 40,
+  "censored_vendor_phases": 1
+}
