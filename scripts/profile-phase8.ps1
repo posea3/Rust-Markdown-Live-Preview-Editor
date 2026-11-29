@@ -24,7 +24,7 @@ New-Item -ItemType Directory -Path $profileOutput -Force | Out-Null
 # Atomically claim an empty directory, including against another concurrent run.
 $profileClaim = [IO.File]::Open((Join-Path $profileOutput '.phase8-profile-run'), [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
 $profileClaim.Dispose()
-$profileCases = @('mixed-10kb', 'mixed-100kb', 'mixed-1mb', 'mixed-10mb', 'single-line')
+$profileCases = @('mixed-10kb', 'mixed-100kb', 'mixed-1mb', 'mixed-10mb', 'single-line', 'metadata-dense')
 $profileRecords = @()
 foreach ($profileFixture in $Fixtures) {
     if ($profileFixture -notin $profileCases) { throw ('Unknown fixture: ' + $profileFixture) }

@@ -27,11 +27,17 @@
 **Files:** markdown manifest/private allocation diagnostic; ime-lab manifest/example counters; new allocation extractor/tests; new lock snapshot; CI.
 **Interfaces:** ime-lab `allocation-profiling` installs stats_alloc System wrapper and emits outer records with six counters; `parse-allocation-profiling` also enables markdown streaming attribution. Inner ordered stages `source_text,parser_init,decode_events,syntax_and_parser_drop,source_drop,total`, six counters each. No per-event output; iterator-next uses fixed stack/Cell accumulators. Structural counts accompany completed calls outside attributed totals. Final aggregate end confirms completed records. Partial counters remain raw/censored, not completed summaries.
 
-- [ ] Write and observe RED for opt-in counters/streaming attribution and collector complete/torn/drop/warmup/negative cases; implement safe optional probes with calibrated allocator checks.
-- [ ] Verify full workspace and normal absence; freeze normal/allocation/detail binaries with source/lock/harness hashes and preserve before snapshot.
+- [x] Write and observe RED for opt-in counters/streaming attribution and collector complete/torn/drop/warmup/negative cases; implement safe optional probes with calibrated allocator checks.
+- [x] Verify full workspace and normal absence; freeze normal/allocation/detail binaries with source/lock/harness hashes and preserve before snapshot.
 - [ ] Serialize before cohorts and real interruption; audit counters/semantics and record exact optimization gate in this plan before changing production storage/copy behavior.
 
 ## Task 2 — Optimize the measured allocation bottleneck
+
+**Attribution gate, b99abc7:**10MBedit real streaming parse1,077,589allocations/129,384reallocations;605,399,354allocation/growth bytes and261,008,507deallocation/shrink bytes. Detailed totals match all300counter values across the five actual outer fixtures. Syntax/parser teardown accounts for991,371allocations and344,046,567allocation/growth bytes.1,982,739nodes have2,679,441child slots and301,720nonempty metadata values; each node128bytes, metadata88bytes. Child slots alone account for342,968,448bytes. Source preparation10,485,856bytes/15reallocations is smaller and remains measured future work.
+
+**Selected candidate:** private absent metadata uses no allocation; nonempty metadata owns a Box. Preserve existing public const accessor and exact Debug representation, canonical None equality and independent owned clones. Candidate48-byte nodes would save214,355,280child-slot bytes while adding26,551,360metadata bytes and301,720allocation calls on this fixture. Confirm actual results; do not present byte savings as fewer calls or universal speed gains. Add a real128plain-paragraph AST retained-request budget<=48,000bytes with a calibrated allocator (current storage predicts81,920), plus const/None/owned-clone/Debug contracts; mutate storage and metadata to demonstrate failure.
+
+**Control refinement:** original b99abc7 cohorts remain immutable. Add metadata-dense1,000,010byte source (250,000references+definition), no-layout1/5 in normal/allocation/detail before/after. Its before binaries receive a separate source identity; unchanged old fixture source bodies retain their content. Add normal10MB no-layout1sample controls to match instrumentation layout and use added-control before binary for ABBA. Keep any dense/small regressions and assess their tradeoff before final acceptance.
 
 **Files:** only the production storage/source path selected by Task1, focused work/semantic tests, any frozen oracle needed to preserve the public representation.
 **Interfaces:** existing `MarkdownParser::parse` and public SyntaxNode/DocumentSnapshot contracts remain unchanged. Before values and request counts choose the exact work bound; no wall-clock CI assertion.

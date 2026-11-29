@@ -54,7 +54,7 @@ struct Options {
 impl Options {
     fn parse() -> Result<Self, Box<dyn Error>> {
         let mut args = env::args().skip(1);
-        let name = args.next().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "usage: phase8_profile <mixed-10kb|mixed-100kb|mixed-1mb|mixed-10mb|single-line> [--samples N] [--warmups N] [--no-layout] [--source-visible] [--settle-ms N]"))?;
+        let name = args.next().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "usage: phase8_profile <mixed-10kb|mixed-100kb|mixed-1mb|mixed-10mb|single-line|metadata-dense> [--samples N] [--warmups N] [--no-layout] [--source-visible] [--settle-ms N]"))?;
         let fixture = Fixture::from_name(&name)
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "unknown fixture"))?;
         let mut result = Self {
@@ -365,6 +365,15 @@ fn main() -> Result<(), Box<dyn Error>> {
 #[cfg(test)]
 mod tests {
     use super::Fixture;
+
+    #[test]
+    fn metadata_dense_control_retains_exact_reference_count_and_source_bytes() {
+        let source = Fixture::from_name("metadata-dense").unwrap().source();
+        assert_eq!(source.len(), 1_000_010);
+        assert_eq!(source.chars().count(), 1_000_010);
+        assert_eq!(source.matches("[^a]").count(), 250_001);
+        assert!(source.ends_with("\n\n[^a]: x\n"));
+    }
 
     #[cfg(feature = "allocation-profiling")]
     #[test]
