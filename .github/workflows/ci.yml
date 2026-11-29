@@ -77,3 +77,5 @@ jobs:
         run: pwsh -NoProfile -File ./scripts/tests/phase8-allocation-audit.ps1
       - name: Constructor evidence audit regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-init-allocation-audit.ps1
+      - name: Metadata ownership extraction regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-ownership-eol.ps1
