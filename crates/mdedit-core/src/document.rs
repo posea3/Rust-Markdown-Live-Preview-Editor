@@ -6,6 +6,16 @@ use crate::{
     Transaction, TransactionError, TransactionKind,
 };
 
+fn rope_text(rope: &Rope) -> String {
+    // The byte length is exact, including UTF-8 and CRLF. Display's generic
+    // ToString path otherwise grows the output while traversing chunks.
+    let mut text = String::with_capacity(rope.byte_len());
+    for chunk in rope.chunks() {
+        text.push_str(chunk);
+    }
+    text
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Revision(u64);
 
@@ -56,7 +66,7 @@ impl Document {
 
     #[must_use]
     pub fn text(&self) -> String {
-        self.rope.to_string()
+        rope_text(&self.rope)
     }
 
     pub fn slice(&self, range: TextRange) -> Result<String, DocumentError> {
@@ -190,7 +200,7 @@ impl DocumentSnapshot {
 
     #[must_use]
     pub fn text(&self) -> String {
-        self.rope.to_string()
+        rope_text(&self.rope)
     }
 
     pub fn len(&self) -> Result<TextSize, TextRangeError> {

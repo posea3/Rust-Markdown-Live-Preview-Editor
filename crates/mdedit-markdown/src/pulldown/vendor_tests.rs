@@ -2,6 +2,36 @@ use super::*;
 use pulldown_cmark_reference as upstream;
 
 #[test]
+fn growing_tree_capacity_boundaries_match_upstream_events_and_ranges() {
+    let stanza =
+        "# 한🙂\r\n\r\n- [ ] **a**\n- `unclosed\n\n| a | b |\n| - | - |\n| [x](/y) | c |\n\n";
+    for bytes in [4095, 4096, 4097, 8191, 8192, 8193, 65535, 65536, 65537] {
+        let mut source = stanza.repeat(bytes / stanza.len() + 1);
+        let mut end = bytes;
+        while !source.is_char_boundary(end) {
+            end -= 1;
+        }
+        source.truncate(end);
+        for options in [Options::empty(), Options::all()] {
+            let actual = Parser::new_ext(&source, options)
+                .into_offset_iter()
+                .collect::<Vec<_>>();
+            let expected = upstream::Parser::new_ext(
+                &source,
+                upstream::Options::from_bits_retain(options.bits()),
+            )
+            .into_offset_iter()
+            .collect::<Vec<_>>();
+            assert_eq!(
+                format!("{actual:?}"),
+                format!("{expected:?}"),
+                "bytes={bytes}, options={options:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn kernel_benchmark_options_match_obsidian_dialect() {
     assert_eq!(options_for(MarkdownDialect::obsidian()).bits(), 0x0000_8d9e);
 }

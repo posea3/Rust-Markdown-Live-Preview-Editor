@@ -1,0 +1,2 @@
+# Preserve captured evidence and lock hashes across Windows/Linux checkouts.
+docs/performance/2026-11-29-parser-init-allocations/** -text

@@ -2148,7 +2148,9 @@ impl<'a> Allocations<'a> {
     pub fn new() -> Self {
         #[cfg(feature = "mdedit-allocation-profiling")]
         let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
-        let links = Vec::with_capacity(128);
+        // Links are resolved in the inline pass. Plain text and documents
+        // without links need no link storage at construction or iteration.
+        let links = Vec::new();
         Self {
             refdefs: RefDefs::default(),
             footdefs: FootnoteDefs::default(),

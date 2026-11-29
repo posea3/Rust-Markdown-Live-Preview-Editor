@@ -1,7 +1,6 @@
 //! The first pass resolves all block structure, generating an AST. Within a block, items
 //! are in a linear chain with potential inline markup identified.
 
-use std::cmp::max;
 use std::ops::Range;
 
 use crate::parse::{
@@ -31,9 +30,10 @@ pub(crate) fn run_first_pass<'a>(
 ) -> (Tree<Item>, Allocations<'a>) {
     #[cfg(feature = "mdedit-profiling")]
     let setup_timer = profile.timer(crate::mdedit_profile::Stage::InitSetup);
-    // This is a very naive heuristic for the number of nodes
-    // we'll need.
-    let start_capacity = max(128, text.len() / 32);
+    // Source length poorly predicts node density (a huge plain line needs
+    // only three nodes). Keep the initial request bounded; Vec growth handles
+    // dense input. See the mdedit Phase 8 initialization allocation evidence.
+    let start_capacity = 128;
     let lookup_table = create_lut(&options);
     #[cfg(all(target_arch = "x86_64", feature = "simd"))]
     let lookup_table = LookupTable {
