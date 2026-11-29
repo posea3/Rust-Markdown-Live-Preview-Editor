@@ -1,0 +1,18 @@
+{
+  "cohorts": 21,
+  "unique_fixture_files": 45,
+  "completed_pipeline_frames": 428,
+  "timing_summary_groups": 662,
+  "counter_summary_groups": 3756,
+  "complete_outer_counter_links": 1862,
+  "completed_detailed_calls": 124,
+  "matching_semantic_metadata_rows": 7343,
+  "matching_actual_streaming_counter_values": 744,
+  "verified_retention_models": 62,
+  "completed_constructor_calls": 124,
+  "verified_tree_request_models": 124,
+  "censored_constructor_calls": 1,
+  "timing_comparisons": 270,
+  "allocation_comparisons": 1872,
+  "censored_scopes": 2
+}

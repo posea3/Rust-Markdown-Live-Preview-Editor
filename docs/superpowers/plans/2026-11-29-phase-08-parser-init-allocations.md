@@ -41,13 +41,15 @@
 
 - [x] From the before gate set resource bounds for flattening and parser sparse/dense/mixed reservation. Observe RED for current production paths; include empty, chunked Unicode/CRLF old snapshots and capacity boundaries.
 - [x] Implement exact-capacity safe flattening and the smallest accepted reservation adjustment. Expected: targeted bounds PASS; upstream event/range and full four-dialect SyntaxSnapshot oracle PASS. Mutation restores old reservation/flattening and fails the corresponding bound.
-- [ ] Run workspace default/all-feature, vendor scalar/SIMD, fmt/check/clippy/doc/examples and all PowerShell suites. Commit, freeze optimized binaries. Expected: PASS, unchanged source/fixture/policy/lock identities.
+- [x] Run workspace default/all-feature, vendor scalar/SIMD, fmt/check/clippy/doc/examples and all PowerShell suites. Commit, freeze optimized binaries. Expected: PASS, unchanged source/fixture/policy/lock identities.
 
 ## Task 3 — Reproducible evidence and integration
+
+**Measurement refinement:** add confirm10-a1/b1/b2/a2 normal10MB ABBA controls, each no-layout0warmup/1sample/90s/1.5GB. The initial10MB timing differs widely and1MB ABBA has overlapping ranges and an unfavorable B1. Archive all21cohorts/45fixture files; extend exact audit membership and semantic pairing. Allocation reduction is the selected work objective; normal timing inference remains bounded by these observations.
 
 **Files:** docs/phase-08-parser-init-allocations.md; docs/performance/2026-11-29-parser-init-allocations raw records, portable audit and identities; roadmap/README/CI steps as needed.
 **Interfaces:** same cohorts/guards as spec; independent validation recomputes six-counter partitions, matched three-mode comparisons, semantic digests, exact sample membership and source/binary mapping.
 
-- [ ] Serialize after and normal ABBA; retain actual interruption. Expected: raw evidence supports every reported number, no partial timings included as complete.
-- [ ] Publish report with costs/limits and portable audit; test evidence mutation rejects missing samples, counter partition and provenance mismatch. Expected: all PASS and original evidence hashes unchanged.
+- [x] Serialize after and normal ABBA; retain actual interruption. Expected: raw evidence supports every reported number, no partial timings included as complete.
+- [x] Publish report with costs/limits and portable audit; test evidence mutation rejects missing samples, counter partition and provenance mismatch. Expected: all PASS and original evidence hashes unchanged.
 - [ ] One fresh whole-branch review; regrade first, one Critical/Important RED→GREEN/full-suite fix pass. Push and create draft above26, verify final-head push and PR three-OS CI; preserve rulings/minors then remove only this plan's temporary workspace. Expected: six CI jobs pass at exact final SHA, no merge.

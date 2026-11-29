@@ -55,4 +55,23 @@ $dir=Fixture 'no-records' "alloc-begin,1,streaming`n" 'timeout' 'False';Run $dir
 Run (Fixture 'interior-garbage' ($valid.Replace('init-shape,1,20','init-wrong,1,20')) 'timeout' 'False') $true
 Run (Fixture 'outside-parent-frame' ($valid.Replace("alloc-begin,1,streaming`n",''))) $true
 Run (Fixture 'malformed-torn-number' "alloc-begin,1,streaming`ninit-metric,1,tree_nodes,no" 'timeout' 'False') $true
+foreach($raw in @("kind,stage,items`n", "kind,stage,items`nmeta-setup,allocation_detail,")){
+ $dir=Fixture ('setup-before-mode-'+$cases) '' 'timeout' 'False'
+ [IO.File]::WriteAllText((Join-Path $dir 'f.csv'),$raw)
+ "fixture,kind,sample,phase,call,stage,complete,allocations,deallocations,reallocations,bytes_allocated,bytes_deallocated,bytes_reallocated`n"|Set-Content (Join-Path $dir 'allocation-parse.csv') -NoNewline
+ Run $dir
+ if(@(Import-Csv (Join-Path $dir 'init-summary.csv')).Count-or @(Import-Csv (Join-Path $dir 'init-censored.csv')).Count-ne 1){throw 'Unknown startup must be censored without completed summaries'}
+}
+$dir=Fixture 'later-setup-preserves-earlier' $valid
+ "fixture,status`nf,completed`ng,timeout`n"|Set-Content (Join-Path $dir 'processes.csv') -NoNewline
+ "kind,stage,items`n"|Set-Content (Join-Path $dir 'g.csv') -NoNewline
+ [IO.File]::WriteAllText((Join-Path $dir 'g.stages.log'),'')
+ Run $dir
+ if(@(Import-Csv (Join-Path $dir 'init-allocations.csv')|Where-Object complete -eq True).Count-ne 5){throw 'Later startup erased earlier completed constructor'}
+$dir=Fixture 'completed-missing-mode' $valid
+ "kind,stage,items`n"|Set-Content (Join-Path $dir 'f.csv') -NoNewline;Run $dir $true
+$dir=Fixture 'started-without-mode' $valid 'timeout' 'False'
+ "kind,stage,items`n"|Set-Content (Join-Path $dir 'f.csv') -NoNewline;Run $dir $true
+$dir=Fixture 'wrong-mode-interrupted' '' 'timeout' 'False'
+ "kind,stage,items`nmeta-setup,allocation_detail,0`n"|Set-Content (Join-Path $dir 'f.csv') -NoNewline;Run $dir $true
 Write-Output "PASS: $cases constructor allocation extraction cases ($root)"

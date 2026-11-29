@@ -20,13 +20,23 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
  $interrupted=$process.status-in @('timeout','memory_limit','failed')
  $raw=Read-Phase8Csv -LiteralPath (Join-Path $Directory ($process.fixture+'.csv')) -Interrupted $interrupted
  $mode=@($raw.Rows|Where-Object{$_.kind-ceq 'meta-setup'-and $_.stage-ceq 'allocation_detail'})
- if($mode.Count-ne 1-or $mode[0].items-cne '1'){throw 'Constructor extraction requires detailed allocation mode'}
- $expected=@{};foreach($parent in ($parents|Where-Object fixture -CEQ $process.fixture)){
+ $fixtureParents=@($parents|Where-Object fixture -CEQ $process.fixture)
+ $transcript=[IO.File]::ReadAllText([IO.Path]::GetFullPath((Join-Path $Directory ($process.fixture+'.stages.log'))))
+ if($mode.Count-ne 1-or $mode[0].items-cne '1'){
+  $started=@($raw.Rows|Where-Object kind -in @('setup','warmup','sample')).Count-gt 0-or $transcript-match '(?m)^(alloc|init)-'
+  if($interrupted-and $mode.Count-eq 0-and $fixtureParents.Count-eq 0-and -not $started){
+   # No confirmed mode or constructor exists yet. Preserve earlier fixtures
+   # without inventing a call ID or treating a torn setup row as completed.
+   $censored+=[pscustomobject]@{fixture=$process.fixture;kind='setup';sample='';phase='setup';call='';reason=('unidentified_setup_'+$process.status)}
+   continue
+  }
+  throw 'Constructor extraction requires detailed allocation mode'
+ }
+ $expected=@{};foreach($parent in $fixtureParents){
   if($expected.ContainsKey($parent.call)){throw 'Duplicate parent constructor identity'}
   $expected[$parent.call]=$parent
  }
  $frames=@{};$active=$null;$parseCall=$null
- $transcript=[IO.File]::ReadAllText([IO.Path]::GetFullPath((Join-Path $Directory ($process.fixture+'.stages.log'))))
  if($transcript.Length-gt 0-and -not $transcript.EndsWith("`n",[StringComparison]::Ordinal)-and -not $interrupted){throw 'Unconfirmed constructor transcript tail in completed process'}
  $lines=@($transcript-split '\r?\n');$last=$lines.Count-1
  while($last-ge 0-and $lines[$last]-eq ''){$last--}

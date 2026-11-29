@@ -1,0 +1,42 @@
+{
+  "source_before": "e514a9e0b749659cab397900615268d2eb0546bc",
+  "source_after": "30b28db3cd00baf316a745f96ab344575216d69d",
+  "workspace_default": {
+    "failed": 0,
+    "ignored": 1,
+    "passed": 325
+  },
+  "workspace_all_features": {
+    "failed": 0,
+    "ignored": 1,
+    "passed": 331
+  },
+  "vendor_scalar": 63,
+  "vendor_simd": 72,
+  "vendor_constructor_interval": 1,
+  "new_extractor_cases": 27,
+  "new_audit_cases": 4,
+  "old_allocation_cases": 34,
+  "old_audit_cases": 3,
+  "old_parser_cases": 22,
+  "generic_stage_cases": 21,
+  "legacy_stage_cases": 7,
+  "static_checks": "fmt root/vendor; all-target check; Clippy default/all-features -D warnings; rustdoc all-features -D warnings",
+  "examples": "three public consumers; allocator-only4tests; detailed4tests",
+  "mutations_killed": [
+    "old flatten source growth",
+    "source-length tree initial reserve",
+    "eager128link reserve"
+  ],
+  "frozen_binary_hashes_checked": 6,
+  "common_harness_fixture_runner_collector_lock_hashes_match": true,
+  "root_lock_sha256": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+  "tool_sha256": {
+    "scripts/tests/phase8-init-allocation-audit.ps1": "717E0FB0346D6F1F6C4A4DB6703A79966B9CB5EA0F0E19A4F0171A12A63FF8C8",
+    "scripts/extract-phase8-init-allocations.ps1": "AAD4F76B70FAF338CBD7CC5D835B40C91764B2B92D88E44D2F644D42F0174B8C",
+    "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+    "docs/performance/2026-11-29-parser-init-allocations/audit-evidence.ps1": "0510E592DF086C8F8E025FFAC743BDA61C0658EF46DFE3AB65530B6BFAE49A5C",
+    "scripts/tests/phase8-init-allocation-extraction.ps1": "A7528B3D5C14A2282DC4CA2B6576AB424FD2BB96163E3AEC96BEB6AEED2D54C3"
+  },
+  "ci": "Final exact-head push and PR three-OS status is recorded in the PR; no CI performance threshold."
+}
