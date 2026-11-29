@@ -230,6 +230,8 @@ pub struct Parser<'input, F = DefaultBrokenLinkCallback> {
     math_delims: MathDelims,
     #[cfg(feature = "mdedit-profiling")]
     mdedit_profile: crate::mdedit_profile::Profile,
+    #[cfg(feature = "mdedit-allocation-profiling")]
+    mdedit_init_allocations: crate::InitAllocationProfile,
 }
 
 impl<'input, F> std::fmt::Debug for Parser<'input, F> {
@@ -282,6 +284,8 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
         options: Options,
         broken_link_callback: Option<F>,
     ) -> Self {
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
         #[cfg(feature = "mdedit-profiling")]
         let mdedit_profile = crate::mdedit_profile::Profile::new();
         let (mut tree, allocs) = run_first_pass(
@@ -311,10 +315,36 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
             math_delims: MathDelims::new(),
             #[cfg(feature = "mdedit-profiling")]
             mdedit_profile: mdedit_profile.clone(),
+            #[cfg(feature = "mdedit-allocation-profiling")]
+            mdedit_init_allocations: Default::default(),
         };
         #[cfg(feature = "mdedit-profiling")]
         mdedit_profile.finish_init();
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        {
+            let mut parser = parser;
+            let mut profile = parser.tree.init_allocations();
+            profile.source_bytes = text.len();
+            profile.storage_vectors = parser.allocs.vector_requests;
+            profile.link_capacity = parser.allocs.links.capacity();
+            profile.cow_capacity = parser.allocs.cows.capacity();
+            profile.alignment_capacity = parser.allocs.alignments.capacity();
+            profile.heading_capacity = parser.allocs.headings.capacity();
+            profile.total = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
+            profile.other =
+                profile.total - profile.tree_nodes - profile.tree_spine - profile.storage_vectors;
+            parser.mdedit_init_allocations = profile;
+            parser
+        }
+        #[cfg(not(feature = "mdedit-allocation-profiling"))]
         parser
+    }
+
+    /// Frozen initialization request counters. The consumer must install the
+    /// stats_alloc System wrapper; normal builds do not include these probes.
+    #[cfg(feature = "mdedit-allocation-profiling")]
+    pub fn mdedit_init_allocations(&self) -> crate::InitAllocationProfile {
+        self.mdedit_init_allocations
     }
 
     /// Returns a reference to the internal `RefDefs` object, which provides access
@@ -2065,6 +2095,8 @@ pub(crate) struct Allocations<'a> {
     cows: Vec<CowStr<'a>>,
     alignments: Vec<Vec<Alignment>>,
     headings: Vec<HeadingAttributes<'a>>,
+    #[cfg(feature = "mdedit-allocation-profiling")]
+    vector_requests: stats_alloc::Stats,
 }
 
 /// Used by the heading attributes extension.
@@ -2114,18 +2146,26 @@ where
 
 impl<'a> Allocations<'a> {
     pub fn new() -> Self {
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
+        let links = Vec::with_capacity(128);
         Self {
             refdefs: RefDefs::default(),
             footdefs: FootnoteDefs::default(),
-            links: Vec::with_capacity(128),
+            links,
             cows: Vec::new(),
             alignments: Vec::new(),
             headings: Vec::new(),
+            #[cfg(feature = "mdedit-allocation-profiling")]
+            vector_requests: stats_alloc::INSTRUMENTED_SYSTEM.stats() - before,
         }
     }
 
     pub fn allocate_cow(&mut self, cow: CowStr<'a>) -> CowIndex {
         let ix = self.cows.len();
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        crate::mdedit_allocations::push(&mut self.cows, cow, &mut self.vector_requests);
+        #[cfg(not(feature = "mdedit-allocation-profiling"))]
         self.cows.push(cow);
         CowIndex(ix)
     }
@@ -2138,18 +2178,28 @@ impl<'a> Allocations<'a> {
         id: CowStr<'a>,
     ) -> LinkIndex {
         let ix = self.links.len();
-        self.links.push((ty, url, title, id));
+        let link = (ty, url, title, id);
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        crate::mdedit_allocations::push(&mut self.links, link, &mut self.vector_requests);
+        #[cfg(not(feature = "mdedit-allocation-profiling"))]
+        self.links.push(link);
         LinkIndex(ix)
     }
 
     pub fn allocate_alignment(&mut self, alignment: Vec<Alignment>) -> AlignmentIndex {
         let ix = self.alignments.len();
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        crate::mdedit_allocations::push(&mut self.alignments, alignment, &mut self.vector_requests);
+        #[cfg(not(feature = "mdedit-allocation-profiling"))]
         self.alignments.push(alignment);
         AlignmentIndex(ix)
     }
 
     pub fn allocate_heading(&mut self, attrs: HeadingAttributes<'a>) -> HeadingIndex {
         let ix = self.headings.len();
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        crate::mdedit_allocations::push(&mut self.headings, attrs, &mut self.vector_requests);
+        #[cfg(not(feature = "mdedit-allocation-profiling"))]
         self.headings.push(attrs);
         // This won't panic. `self.headings.len()` can't be `usize::MAX` since
         // such a long Vec cannot fit in memory.
