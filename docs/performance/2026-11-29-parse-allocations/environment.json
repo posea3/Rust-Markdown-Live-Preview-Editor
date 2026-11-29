@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-29 Asia/Seoul",
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)\nbinary: rustc\ncommit-hash: 1159e78c4747b02ef996e55082b704c09b970588\ncommit-date: 2025-09-14\nhost: x86_64-pc-windows-msvc\nrelease: 1.90.0\nLLVM version: 20.1.8",
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "logical_processors": 4,
+  "variants": {
+    "before": {
+      "commit": "b99abc7ecef58da461ae9ab58389ecedd5adc563",
+      "source_sha256": {
+        "harness": "46E2565FE48BFE7376F41533D672133CAFD48BA78BCB2D1F2C096555FB858E90",
+        "runner": "124218EFF2D8AB7B2BCE8ACEA3648066E64EA5D92953D0B1B16C9C64173A31C2",
+        "fixture": "7B8F65BC05F93014B544BE7D56E85783AFB1A2EE3CCC9672F1348FBF8D039C38",
+        "syntax": "A2557AB1384163DF1FB3FA93A5C22C0CF2728D16BDB6F3CC6B40BF52C11D6190",
+        "document": "AB4E70C5495564A7E7AFD2D66AB3822BA814FFAD847DD3F8E6B62DDEEFE75736",
+        "collector": "9AD9AC2104049039394DAC52BABAD6415C30F4E153A78BE6F1E512A5F7524049",
+        "lock": "1044CA39E6EAC519F223D04D4791D4A01F3F58568D31E3087593B0FD7B3B9419",
+        "allocation": "5BBCBC887004E54007E51D62A43C78903BED38EC2A47E6CF2C3897404947587C"
+      },
+      "binaries": {
+        "allocation": {
+          "sha256": "B4215362D6D3F266000F8D8A17A4ED6E90C4FC6CD2B0F154728302823ABB7792",
+          "binary": "allocation-before.exe",
+          "features": "allocation-profiling",
+          "layout": false
+        },
+        "detail": {
+          "sha256": "DC0821AC53AA98405B83080A1DED55936C52151FB1222AA441B6C43EDEEA15CF",
+          "binary": "detail-before.exe",
+          "features": "parse-allocation-profiling",
+          "layout": false
+        },
+        "normal": {
+          "sha256": "101AED886F4A6AD38B7FFE37F97B996F6C47C80939D1C2565072D7E1AB413576",
+          "binary": "normal-before.exe",
+          "features": "",
+          "layout": true
+        }
+      }
+    },
+    "control-before": {
+      "commit": "5adb5157ac6448de33009d246c459788c5bdaa0e",
+      "source_sha256": {
+        "document": "AB4E70C5495564A7E7AFD2D66AB3822BA814FFAD847DD3F8E6B62DDEEFE75736",
+        "syntax": "A2557AB1384163DF1FB3FA93A5C22C0CF2728D16BDB6F3CC6B40BF52C11D6190",
+        "harness": "629CAA583BEE754FDBEAE8F76A6123EC88EB1D1AE8B518CB6C123F6F6E854CE7",
+        "runner": "CF59791B7723C80CE592F6F21FEB05CBC3481A9F0E535A256BA594DCA9384789",
+        "allocation": "5BBCBC887004E54007E51D62A43C78903BED38EC2A47E6CF2C3897404947587C",
+        "collector": "9AD9AC2104049039394DAC52BABAD6415C30F4E153A78BE6F1E512A5F7524049",
+        "lock": "1044CA39E6EAC519F223D04D4791D4A01F3F58568D31E3087593B0FD7B3B9419",
+        "fixture": "29621F2ADA87A58B435116A3E01ED48BCF649D329317AB1F8C2892030285FDBC"
+      },
+      "binaries": {
+        "detail": {
+          "features": "parse-allocation-profiling",
+          "sha256": "D097F16ED5DC8FFC810B6EEFC2507E6A78FDFF1F6338F1C76722D69172A4C87F",
+          "layout": false,
+          "binary": "detail-control-before.exe"
+        },
+        "normal": {
+          "features": "",
+          "sha256": "3032C63ACB7AF6CD7607F935FA6E149F229DF2B63F86A9148CD8701FA5B07D5A",
+          "layout": true,
+          "binary": "normal-control-before.exe"
+        },
+        "allocation": {
+          "features": "allocation-profiling",
+          "sha256": "65A460AA8BBF5875E1F2F164294CCC1B8BE0580CA0731CACAF860DB73273F455",
+          "layout": false,
+          "binary": "allocation-control-before.exe"
+        }
+      }
+    },
+    "after": {
+      "source_sha256": {
+        "collector": "9AD9AC2104049039394DAC52BABAD6415C30F4E153A78BE6F1E512A5F7524049",
+        "fixture": "29621F2ADA87A58B435116A3E01ED48BCF649D329317AB1F8C2892030285FDBC",
+        "lock": "1044CA39E6EAC519F223D04D4791D4A01F3F58568D31E3087593B0FD7B3B9419",
+        "syntax": "C594E2FEC3986F8584DE61A2E34B65F6685DBEFA59D078C46F03C42100514501",
+        "allocation": "5BBCBC887004E54007E51D62A43C78903BED38EC2A47E6CF2C3897404947587C",
+        "harness": "629CAA583BEE754FDBEAE8F76A6123EC88EB1D1AE8B518CB6C123F6F6E854CE7",
+        "runner": "CF59791B7723C80CE592F6F21FEB05CBC3481A9F0E535A256BA594DCA9384789",
+        "document": "AB4E70C5495564A7E7AFD2D66AB3822BA814FFAD847DD3F8E6B62DDEEFE75736"
+      },
+      "binaries": {
+        "detail": {
+          "layout": false,
+          "sha256": "CB86EDF064DB14AFDA85889F4BD591BA0EF91254907165B81B45624CCCBE599B",
+          "binary": "detail-after.exe",
+          "features": "parse-allocation-profiling"
+        },
+        "allocation": {
+          "layout": false,
+          "sha256": "2CD334C234C15BEEBB090F10FE6D18A182469D2AB1313EAF55FB1BBBC05C3988",
+          "binary": "allocation-after.exe",
+          "features": "allocation-profiling"
+        },
+        "normal": {
+          "layout": true,
+          "sha256": "688A964DDE5641681F20EB5B351200C8C55E18C953F45DE51F8C4B85665BCF05",
+          "binary": "normal-after.exe",
+          "features": ""
+        }
+      },
+      "commit": "0bbe19d5adc59b418639578af0b4d46ced74ece0"
+    }
+  },
+  "cpu": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz",
+  "stats_source": "https://docs.rs/stats_alloc/0.1.10/src/stats_alloc/lib.rs.html",
+  "stats_alloc": "0.1.10",
+  "parent": "cbdd8e586274d5e248e536dc8f79820abc40ec7f",
+  "final_collector_sha256": "9AD9AC2104049039394DAC52BABAD6415C30F4E153A78BE6F1E512A5F7524049",
+  "final_audit_sha256": "F38F74EB16CD6887065F41825FF4F64C9BF7ACD598DAD543FA9DE0B0858C8E64"
+}

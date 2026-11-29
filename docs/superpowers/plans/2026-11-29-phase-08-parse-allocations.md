@@ -44,13 +44,13 @@
 
 - [x] Refine with measured category/size/call counts, then write a failing consumer-visible storage/work bound and complete const/Debug/owned-value tests.
 - [x] Implement the smallest selected change; targeted mutations must break semantic/work assertions, then restore.
-- [ ] Run default/all-feature fmt/check/clippy/doc/examples/workspace/vendor/extractor checks; freeze optimized normal/allocation/detail identity. Report saved bytes and any added calls/small regressions.
+- [x] Run default/all-feature fmt/check/clippy/doc/examples/workspace/vendor/extractor checks; freeze optimized normal/allocation/detail identity. Report saved bytes and any added calls/small regressions.
 
 ## Task 3 — Evidence and stacked integration
 
 **Files:** docs/phase-08-parse-allocations.md; docs/performance/2026-11-29-parse-allocations raw data/audit/identities; README/roadmap links.
 **Interfaces:** unchanged fixture/generator/policy/options and bounded protocol. Preserve normal vs allocation vs internal scopes; pair immutable before/after cohorts and normal ABBA controls.
 
-- [ ] Serialize after/ABBA cohorts; independently recompute completed summaries/counter sums, compare all semantic digests and validate actual guards/warmups/censors.
-- [ ] Publish portable raw evidence, report and limits, including unfavorable observations and added instrumentation/dependency/storage costs.
+- [x] Serialize after/ABBA cohorts; independently recompute completed summaries/counter sums, compare all semantic digests and validate actual guards/warmups/censors.
+- [x] Publish portable raw evidence, report and limits, including unfavorable observations and added instrumentation/dependency/storage costs.
 - [ ] One fresh read-only whole-branch review; one Critical/Important RED→GREEN/full-suite fix pass. Push stacked draft above #25; verify final-head push/PR three-OS CI. Final review/CI status lives in PR and ignored ledger, without status-only source commits.
