@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "feature/**"]
+    branches: ["main", "feature/**", "codex/**"]
   pull_request:
 
 jobs:
@@ -48,6 +48,14 @@ jobs:
         run: cargo test -p mdedit-markdown --features parser-vector-scans
       - name: Test vendor parser SIMD
         run: cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features simd,mdedit-profiling --lib
+      - name: Clippy streaming allocation profiling
+        run: cargo clippy -p mdedit-markdown --all-targets --features parse-allocation-profiling -- -D warnings
+      - name: Test streaming allocation profiling
+        run: cargo test -p mdedit-markdown --features parse-allocation-profiling
+      - name: Test allocation counter installation
+        run: cargo test -p mdedit-ime-lab --example phase8_profile --features allocation-profiling
+      - name: Test streaming allocation example
+        run: cargo test -p mdedit-ime-lab --example phase8_profile --features parse-allocation-profiling
       - name: Projection trace extraction regressions
         if: matrix.os == 'windows-latest'
         run: pwsh -NoProfile -File ./docs/performance/2026-11-28-projection-hotspots/extract-stages.tests.ps1
@@ -57,3 +65,6 @@ jobs:
       - name: Parser aggregate extraction regressions
         if: matrix.os == 'windows-latest'
         run: pwsh -NoProfile -File ./scripts/tests/phase8-parser-extraction.ps1
+      - name: Allocation extraction regressions
+        if: matrix.os == 'windows-latest'
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-allocation-extraction.ps1

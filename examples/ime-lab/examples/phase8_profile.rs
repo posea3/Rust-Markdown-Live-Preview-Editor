@@ -20,6 +20,29 @@ use mdedit_markdown::{
 mod phase8_fixture;
 use phase8_fixture::Fixture;
 
+#[cfg(feature = "allocation-profiling")]
+#[global_allocator]
+static PHASE8_ALLOCATOR: &stats_alloc::StatsAlloc<std::alloc::System> =
+    &stats_alloc::INSTRUMENTED_SYSTEM;
+
+#[cfg(feature = "allocation-profiling")]
+fn calibrate_allocator() -> Result<(), Box<dyn Error>> {
+    let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
+    let probe = black_box(vec![0xa5_u8; 4096]);
+    let live = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
+    black_box(&probe);
+    drop(probe);
+    let after = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
+    if live.allocations == 0
+        || live.bytes_allocated < 4096
+        || after.deallocations == 0
+        || after.bytes_deallocated < 4096
+    {
+        return Err(io::Error::other("allocation counter calibration failed").into());
+    }
+    Ok(())
+}
+
 struct Options {
     fixture: Fixture,
     samples: usize,
@@ -111,12 +134,31 @@ impl Clock {
             "begin,{},{},{},{},{}",
             self.fixture, self.kind, self.sample, phase, stage
         );
+        #[cfg(feature = "allocation-profiling")]
+        let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
         let start = Instant::now();
         let result = black_box(work());
         let elapsed = start.elapsed().as_nanos();
+        #[cfg(feature = "allocation-profiling")]
+        let counts = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
         println!(
             "{},{},{},{},{},{},0",
             self.fixture, self.kind, self.sample, phase, stage, elapsed
+        );
+        #[cfg(feature = "allocation-profiling")]
+        eprintln!(
+            "alloc-outer,{},{},{},{},{},{},{},{},{},{},{}",
+            self.fixture,
+            self.kind,
+            self.sample,
+            phase,
+            stage,
+            counts.allocations,
+            counts.deallocations,
+            counts.reallocations,
+            counts.bytes_allocated,
+            counts.bytes_deallocated,
+            counts.bytes_reallocated
         );
         result
     }
@@ -257,6 +299,8 @@ impl<'a> Pipeline<'a> {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let options = Options::parse()?;
+    #[cfg(feature = "allocation-profiling")]
+    calibrate_allocator()?;
     let source = options.fixture.source();
     println!("fixture,kind,sample,phase,stage,ns,items");
     let setup = Clock {
@@ -267,6 +311,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     setup.metric("setup", "schema_version", 2);
     setup.metric("setup", "source_bytes", source.len());
     setup.metric("setup", "source_chars", source.chars().count());
+    setup.metric(
+        "setup",
+        "allocation_counter",
+        usize::from(cfg!(feature = "allocation-profiling")),
+    );
+    setup.metric(
+        "setup",
+        "allocation_detail",
+        usize::from(cfg!(feature = "parse-allocation-profiling")),
+    );
     let mut fonts = if options.layout {
         Some(setup.measure("setup", "font_system", FontSystem::new))
     } else {
@@ -311,6 +365,19 @@ fn main() -> Result<(), Box<dyn Error>> {
 #[cfg(test)]
 mod tests {
     use super::Fixture;
+
+    #[cfg(feature = "allocation-profiling")]
+    #[test]
+    fn allocation_feature_installs_counter_for_real_retained_buffer_requests() {
+        let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
+        let probe = std::hint::black_box(vec![0xa5_u8; 4096]);
+        let live = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
+        assert!(live.allocations >= 1 && live.bytes_allocated >= 4096);
+        std::hint::black_box(&probe);
+        drop(probe);
+        let after = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
+        assert!(after.deallocations >= 1 && after.bytes_deallocated >= 4096);
+    }
 
     #[test]
     fn mixed_fixtures_reach_exact_byte_sizes_without_truncating_unicode() {
