@@ -2,7 +2,7 @@
 param([Parameter(Mandatory)][string]$Directory)
 $ErrorActionPreference='Stop'
 $names=@{init=@('init_total','init_setup','block_scan','line_scan');decode=@('event_next','inline_pass1','emphasis','emit_event')}
-$rows=@();$censored=@();$completed=@{};$outerRows=@();$unknown=0;$openOuter=@{}
+$rows=@();$censored=@();$completed=@{};$confirmedSegments=@{};$outerRows=@();$unknown=0;$openOuter=@{}
 foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
  $outerRows+=@(Import-Csv (Join-Path $Directory ($process.fixture+'.csv'))|Where-Object{$_.stage-eq 'parse'-and $_.kind-in @('warmup','sample')})
  $transcript=[IO.File]::ReadAllText([IO.Path]::GetFullPath((Join-Path $Directory ($process.fixture+'.stages.log'))))
@@ -12,6 +12,20 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
  for($index=0;$index-le $last;$index++){
   $line=$lines[$index];if($line-eq ''){continue};$p=$line-split ','
   $tail=$index-eq $last-and -not $transcript.EndsWith("`n",[StringComparison]::Ordinal)-and $process.status-in @('timeout','memory_limit','failed')
+   if($tail-and 'begin'.StartsWith($p[0],[StringComparison]::Ordinal)-and ($p[0]-cne 'begin'-or $p.Count-lt 6)){
+    if($null-ne $segment){throw 'New outer with incomplete parser phase'}
+    $valid=$p.Count-le 5-and ($p[0]-ceq 'begin'-or $p.Count-eq 1)
+    for($field=1;$field-lt $p.Count-and $valid;$field++){
+     $lastField=$field-eq $p.Count-1
+     if($field-eq 3){$valid=$p[$field]-match $(if($lastField){'^[0-9]*$'}else{'^[0-9]+$'});continue}
+     $choices=switch($field){1{@([string]$process.fixture)}2{@('warmup','sample')}4{@('load','edit')}}
+     $valid=@($choices|Where-Object{if($lastField){$_.StartsWith($p[$field],[StringComparison]::Ordinal)}else{$_-ceq $p[$field]}}).Count-gt 0
+    }
+    if(-not $valid){throw 'Malformed torn outer begin'}
+    # This begins a later outer call but does not identify it. Do not leave
+    # the preceding parse marked open or invent a new invocation/censor.
+    $outer=$null;$call=$null;$initDone=$false;$unknown++;continue
+   }
   if($p[0]-eq 'begin'){
    if($null-ne $segment){throw 'New outer with incomplete parser phase'}
    if($p.Count-ne 6){throw 'Malformed outer begin'}
@@ -35,7 +49,12 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
     $expected=if($p[0]-eq 'parser-metric'-and $null-ne $segment-and $next-lt 4){$names[$segment][$next]}elseif($p[0]-eq 'parser-end'){$segment}else{if($initDone){'decode'}else{'init'}}
     $valid=$valid-and $null-ne $expected-and $expected.StartsWith($p[2],[StringComparison]::Ordinal)
    }
-   if($p.Count-ge 4){$valid=$valid-and $(if($p[0]-eq 'parser-metric'){$p[3]-match '^[0-9]*$'}else{'complete'.StartsWith($p[3],[StringComparison]::Ordinal)})}
+    if($p.Count-ge 4){
+     $valid=$valid-and $(if($p[0]-eq 'parser-metric'){$p[3]-match '^[0-9]*$'}else{
+      $statuses=if($segment-eq 'decode'){@('complete','dropped')}else{@('complete')}
+      @($statuses|Where-Object{$_.StartsWith($p[3],[StringComparison]::Ordinal)}).Count-gt 0
+     })
+    }
    if($p.Count-ge 5){$valid=$valid-and $p[4]-match '^[0-9]*$'}
    if(-not $valid){throw 'Malformed torn parser record'}
    $unknown++;continue
@@ -62,6 +81,7 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
     if($process.status-eq 'completed'){throw 'Completed benchmark dropped its parser'}
     $censored+=[pscustomobject]@{fixture=$outer[1];kind=$outer[2];sample=$outer[3];phase=$outer[4];call=$call;segment=$segment;reason='dropped'}
    }
+    if($p[3]-eq 'complete'){$confirmedSegments[($key+'|'+$call+'|'+$segment)]=$true}
    $segment=$null
   }
  }
@@ -81,7 +101,9 @@ foreach($key in $completed.Keys){if(-not $outerKeys.ContainsKey($key)-and -not $
 if(@($rows|Group-Object fixture,kind,sample,phase,stage|Where-Object Count -gt 1).Count){throw 'Duplicate parser aggregate identity'}
 if($rows.Count){$rows|Export-Csv (Join-Path $Directory 'parser-metrics.csv') -NoTypeInformation -Encoding utf8}else{'"fixture","kind","sample","phase","call","segment","stage","ns","calls"'|Set-Content (Join-Path $Directory 'parser-metrics.csv')}
 if($censored.Count){$censored|Export-Csv (Join-Path $Directory 'parser-censored.csv') -NoTypeInformation -Encoding utf8}else{'"fixture","kind","sample","phase","call","segment","reason"'|Set-Content (Join-Path $Directory 'parser-censored.csv')}
-$summary=@(foreach($group in ($rows|Where-Object kind -eq 'sample'|Group-Object fixture,phase,stage)){
+$summary=@(foreach($group in ($rows|Where-Object{
+ $_.kind-eq 'sample'-and $confirmedSegments.ContainsKey((@($_.fixture,$_.kind,$_.sample,$_.phase,$_.call,$_.segment)-join '|'))
+}|Group-Object fixture,phase,stage)){
  $first=$group.Group[0];$values=@($group.Group|ForEach-Object{[double]$_.ns/1e6}|Sort-Object);$counts=@($group.Group|ForEach-Object{[long]$_.calls}|Sort-Object);$middle=[int][Math]::Floor($values.Count/2)
  [pscustomobject]@{fixture=$first.fixture;phase=$first.phase;stage=$first.stage;completed_samples=$values.Count;min_ms=$values[0];median_ms=if($values.Count%2){$values[$middle]}else{($values[$middle-1]+$values[$middle])/2};max_ms=$values[-1];min_calls=$counts[0];max_calls=$counts[-1]}
 })

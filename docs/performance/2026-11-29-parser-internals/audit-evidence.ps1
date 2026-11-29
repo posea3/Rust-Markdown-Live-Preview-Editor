@@ -6,8 +6,12 @@ $cohorts+=@('confirm-final-a1','confirm-final-b1','confirm-final-b2','confirm-fi
 $cohorts+=@('normal-default-warmed','normal-default-10mb','normal-default-core','profile-default-warmed','profile-default-10mb','kernel-default-warmed','kernel-default-10mb','kernel-default-core','confirm-default-a1','confirm-default-b1','confirm-default-b2','confirm-default-a2')
 $expected=@{parse=@('source_text','parser_init','decode_events','build_tree');parser=@('init_total','init_setup','block_scan','line_scan','event_next','inline_pass1','emphasis','emit_event')}
 $outerGroups=0;$innerGroups=0;$files=0;$outerCalls=0;$workMatches=0;$censors=0;$kernelPairs=@()
-function Audit-Summary($rows,$summary){
- $groups=@($rows|Where-Object kind -eq 'sample'|Group-Object fixture,phase,stage)
+function Audit-Summary($rows,$summary,$censored=@()){
+ $excluded=@{}
+ foreach($phase in $censored){$excluded[(@($phase.fixture,$phase.kind,$phase.sample,$phase.phase,$phase.call,$phase.segment)-join '|')]=$true}
+ $groups=@($rows|Where-Object{
+  $_.kind-eq 'sample'-and -not $excluded.ContainsKey((@($_.fixture,$_.kind,$_.sample,$_.phase,$_.call,$_.segment)-join '|'))
+ }|Group-Object fixture,phase,stage)
  if($groups.Count-ne $summary.Count){throw 'Summary group count differs'}
  foreach($group in $groups){
   $a=$group.Group[0];$b=@($summary|Where-Object{$_.fixture-eq $a.fixture-and $_.phase-eq $a.phase-and $_.stage-eq $a.stage})
@@ -67,7 +71,8 @@ foreach($cohort in $cohorts){
   foreach($scope in @('parser','parse')){
    $file=if($scope-eq 'parser'){'parser-metrics.csv'}else{'parse-stages.csv'}
    $inner=@(Import-Csv (Join-Path $dir $file))
-   $innerGroups+=Audit-Summary $inner @(Import-Csv (Join-Path $dir ($scope+'-summary.csv')))
+   $excluded=if($scope-eq 'parser'){@(Import-Csv (Join-Path $dir 'parser-censored.csv'))}else{@()}
+   $innerGroups+=Audit-Summary $inner @(Import-Csv (Join-Path $dir ($scope+'-summary.csv'))) $excluded
    foreach($outer in ($rows|Where-Object{$_.stage-eq 'parse'-and $_.kind-in @('warmup','sample')})){
     $matching=@($inner|Where-Object{$_.fixture-eq $outer.fixture-and $_.kind-eq $outer.kind-and $_.sample-eq $outer.sample-and $_.phase-eq $outer.phase})
     if(@($matching|Group-Object call).Count-ne 1-or ($matching.stage-join '|')-ne ($expected[$scope]-join '|')){throw 'Completed outer missing ordered inner call'}
