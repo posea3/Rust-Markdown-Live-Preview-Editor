@@ -29,7 +29,7 @@
 
 - [x] Write and observe RED for opt-in counters/streaming attribution and collector complete/torn/drop/warmup/negative cases; implement safe optional probes with calibrated allocator checks.
 - [x] Verify full workspace and normal absence; freeze normal/allocation/detail binaries with source/lock/harness hashes and preserve before snapshot.
-- [ ] Serialize before cohorts and real interruption; audit counters/semantics and record exact optimization gate in this plan before changing production storage/copy behavior.
+- [x] Serialize before cohorts and real interruption; audit counters/semantics and record exact optimization gate in this plan before changing production storage/copy behavior.
 
 ## Task 2 — Optimize the measured allocation bottleneck
 
@@ -42,8 +42,8 @@
 **Files:** only the production storage/source path selected by Task1, focused work/semantic tests, any frozen oracle needed to preserve the public representation.
 **Interfaces:** existing `MarkdownParser::parse` and public SyntaxNode/DocumentSnapshot contracts remain unchanged. Before values and request counts choose the exact work bound; no wall-clock CI assertion.
 
-- [ ] Refine with measured category/size/call counts, then write a failing consumer-visible storage/work bound and complete const/Debug/owned-value tests.
-- [ ] Implement the smallest selected change; targeted mutations must break semantic/work assertions, then restore.
+- [x] Refine with measured category/size/call counts, then write a failing consumer-visible storage/work bound and complete const/Debug/owned-value tests.
+- [x] Implement the smallest selected change; targeted mutations must break semantic/work assertions, then restore.
 - [ ] Run default/all-feature fmt/check/clippy/doc/examples/workspace/vendor/extractor checks; freeze optimized normal/allocation/detail identity. Report saved bytes and any added calls/small regressions.
 
 ## Task 3 — Evidence and stacked integration
