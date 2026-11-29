@@ -28,6 +28,17 @@ $cases=@(
  @{Name='known-begin-no-newline';Lines=$pending;Status='timeout';ParseRows=0;OuterRows=0;Censors=2;Summary=0;Newline=$false},
  @{Name='unknown-begin-prefix';Lines=@($outer,'alloc-begin,1,st');Status='timeout';ParseRows=0;OuterRows=0;Censors=1;Summary=0;Unknown=1;Newline=$false},
  @{Name='torn-later-outer';Lines=$full+@('begin,mixed-1');Status='timeout';Outer=$true;ParseRows=6;OuterRows=1;Censors=0;Summary=42;Unknown=1;Newline=$false},
+ @{Name='torn-outer-stage-empty';Lines=$full+@('begin,mixed-1mb,sample,0,edit,');Status='timeout';Outer=$true;ParseRows=6;OuterRows=1;Censors=0;Summary=42;Unknown=1;Newline=$false},
+ @{Name='torn-outer-stage-prefix';Lines=$full+@('begin,mixed-1mb,sample,0,edit,pa');Status='timeout';Outer=$true;ParseRows=6;OuterRows=1;Censors=0;Summary=42;Unknown=1;Newline=$false},
+ @{Name='known-outer-stage-no-newline';Lines=$full+@('begin,mixed-1mb,sample,0,edit,parse');Status='timeout';Outer=$true;ParseRows=6;OuterRows=1;Censors=1;Summary=42;Unknown=0;Newline=$false},
+ @{Name='reject-torn-outer-stage';Lines=$full+@('begin,mixed-1mb,sample,0,edit,wut');Status='timeout';Outer=$true;Reject=$true;Newline=$false},
+ @{Name='reject-interior-stage-prefix';Lines=$full+@('begin,mixed-1mb,sample,0,edit,pa');Status='completed';Outer=$true;Reject=$true;Newline=$true},
+ @{Name='torn-stdout-stage';Lines=$full+@('begin,mixed-1mb,sample,0,edit,parse');Status='timeout';Outer=$true;CsvTail='mixed-1mb,sample,0,edit,par';ParseRows=6;OuterRows=1;Censors=1;Summary=42;Unknown=1;Newline=$true},
+ @{Name='torn-stdout-duration';Lines=$full+@('begin,mixed-1mb,sample,0,edit,parse');Status='timeout';Outer=$true;CsvTail='mixed-1mb,sample,0,edit,parse,12';ParseRows=6;OuterRows=1;Censors=1;Summary=42;Unknown=1;Newline=$true},
+ @{Name='torn-stdout-full-row';Lines=$full+@('begin,mixed-1mb,sample,0,edit,parse');Status='timeout';Outer=$true;CsvTail='mixed-1mb,sample,0,edit,parse,100,0';ParseRows=6;OuterRows=1;Censors=1;Summary=42;Unknown=1;Newline=$true},
+ @{Name='interrupted-setup-mode';Lines=$full;Status='completed';Outer=$true;ExtraSetup='mode';ParseRows=6;OuterRows=1;Censors=0;Summary=42;Unknown=1;Newline=$true},
+ @{Name='interrupted-setup-header';Lines=$full;Status='completed';Outer=$true;ExtraSetup='header';ParseRows=6;OuterRows=1;Censors=0;Summary=42;Unknown=1;Newline=$true},
+ @{Name='interrupted-setup-before-mode';Lines=$full;Status='completed';Outer=$true;ExtraSetup='before-mode';ParseRows=6;OuterRows=1;Censors=0;Summary=42;Unknown=1;Newline=$true},
  @{Name='torn-foreign';Lines=$full+@('begin,mixed-1mb,sample,0,load,projection','p');Status='timeout';Outer=$true;ParseRows=6;OuterRows=1;Censors=1;Summary=42;Newline=$false},
  @{Name='inner-complete-outer-open';Lines=$partial+@('alloc-end,1,complete');Status='timeout';ParseRows=6;OuterRows=0;Censors=1;Summary=36;Newline=$true},
  @{Name='reject-missing-warmup';Lines=$full;Status='completed';Outer=$true;Warmup=$true;Reject=$true;Newline=$true},
@@ -51,7 +62,15 @@ foreach($case in $cases){
  if($case.Outer){$rows+=[pscustomobject]@{fixture='mixed-1mb';kind='sample';sample=0;phase='load';stage='parse';ns=100;items=0}}
  if($case.Warmup){$rows+=[pscustomobject]@{fixture='mixed-1mb';kind='warmup';sample=0;phase='load';stage='parse';ns=100;items=0}}
  $rows|Export-Csv (Join-Path $dir 'mixed-1mb.csv') -NoTypeInformation
+ if($case.ContainsKey('CsvTail')){[IO.File]::AppendAllText((Join-Path $dir 'mixed-1mb.csv'),$case.CsvTail)}
  $log=$case.Lines-join "`n";if($case.Newline){$log+="`n"};[IO.File]::WriteAllText((Join-Path $dir 'mixed-1mb.stages.log'),$log)
+ if($case.ContainsKey('ExtraSetup')){
+  @([pscustomobject]@{fixture='mixed-1mb';status=$case.Status},[pscustomobject]@{fixture='mixed-10mb';status='timeout'})|Export-Csv (Join-Path $dir 'processes.csv') -NoTypeInformation
+  $header="fixture,kind,sample,phase,stage,ns,items`n"
+  $setup=switch($case.ExtraSetup){'mode'{$header+'mixed-10mb,meta-setup,0,setup,allocation_counter,0,1'}'header'{'fixture,kind,sam'}'before-mode'{$header+"mixed-10mb,meta-setup,0,setup,schema_version,0,2`n"}}
+  [IO.File]::WriteAllText((Join-Path $dir 'mixed-10mb.csv'),$setup)
+  [IO.File]::WriteAllText((Join-Path $dir 'mixed-10mb.stages.log'),'')
+ }
  try{
   $rejected=$false
   try{$result=& (Join-Path $PSScriptRoot '../extract-phase8-allocations.ps1') -Directory $dir|ConvertFrom-Json}catch{$rejected=$true;$reason=$_.Exception.Message}

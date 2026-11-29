@@ -1,6 +1,7 @@
 #Requires -Version 7.0
 param([string]$Directory=$PSScriptRoot,[string]$Repository=([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))))
 $ErrorActionPreference='Stop'
+. (Join-Path $Repository 'scripts/phase8-csv-records.ps1')
 $metrics=@('allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated','bytes_reallocated')
 $innerStages=@('source_text','parser_init','decode_events','syntax_and_parser_drop','source_drop','total')
 $cohorts=@(Import-Csv (Join-Path $Directory 'cohorts.csv'))
@@ -46,7 +47,8 @@ foreach($cohort in $cohorts){
    if($process.status-ne 'timeout'-or [int]$process.timeout_seconds-ne 1){throw 'Actual interrupted control differs'}
   }elseif($process.status-ne 'completed'-or [int]$process.exit_code-ne 0){throw 'Unexpected incomplete main cohort'}
   if([long]$process.observed_peak_working_set_bytes-le 0-or [long]$process.observed_peak_working_set_bytes-gt 1500000000){throw 'Observed process peak outside published budget'}
-  $raw=@(Import-Csv (Join-Path $dir ($process.fixture+'.csv')));$fixtureFiles++
+  $csv=Read-Phase8Csv -LiteralPath (Join-Path $dir ($process.fixture+'.csv')) -Interrupted ($process.status-ne 'completed')
+  $raw=@($csv.Rows);$fixtureFiles++
   if(@($raw|Group-Object fixture,kind,sample,phase,stage|Where-Object Count -gt 1).Count){throw 'Duplicate raw timing/metadata identity'}
   if(@($raw|Where-Object{$_.fixture-cne $process.fixture}).Count){throw 'Raw CSV fixture mismatch'}
   if(@($raw|Where-Object{$_.stage-eq 'raw_fallback'-and [long]$_.items-ne 0}).Count){throw 'Unexpected raw fallback'}
@@ -60,6 +62,8 @@ foreach($cohort in $cohorts){
   if(Select-String -LiteralPath $log -Pattern '^(parse|parser|projection|extension)-'){throw 'Unrequested legacy diagnostic feature'}
   if($cohort.mode-eq 'normal'-and (Select-String -LiteralPath $log -Pattern '^alloc-')){throw 'Normal build emitted allocator diagnostics'}
   if($process.status-eq 'completed'){
+   $expectedTiming=@{}
+   if($cohort.layout-eq 'True'){$expectedTiming[(@($process.fixture,'setup','0','setup','font_system')-join '|')]=$true}
    foreach($kind in @('warmup','sample')){
     $count=if($kind-eq 'warmup'){[int]$cohort.warmups}else{[int]$cohort.samples}
     for($sample=0;$sample-lt $count;$sample++){
@@ -67,12 +71,19 @@ foreach($cohort in $cohorts){
       $timed=@($raw|Where-Object{$_.kind-eq $kind-and [int]$_.sample-eq $sample-and $_.phase-eq $phase})
       $expected=if($phase-eq 'load'){@('document','snapshot','parse','scan','blocks','delimiters','projection')}else{@('transaction','snapshot','parse','scan','blocks','delimiters','projection','caret_stops')}
       if($cohort.layout-eq 'True'){$expected=if($phase-eq 'load'){@('document','buffer_create','snapshot','parse','scan','blocks','delimiters','projection','buffer_set_text','shape_viewport')}else{@('transaction','snapshot','parse','scan','blocks','delimiters','projection','buffer_set_text','shape_viewport','caret_stops')}}
+      foreach($stage in $expected){$expectedTiming[(@($process.fixture,$kind,[string]$sample,$phase,$stage)-join '|')]=$true}
       if(($timed.stage-join '|')-cne ($expected-join '|')){throw 'Incomplete/reordered load/edit/warmup protocol'}
       if(@($timed|Where-Object{$_.ns-notmatch '^[0-9]+$'}).Count){throw 'Invalid completed timing'}
       if(@($raw|Where-Object{$_.kind-eq ('meta-'+$kind)-and [int]$_.sample-eq $sample-and $_.phase-eq $phase-and $_.stage-eq 'raw_fallback'-and $_.items-eq '0'}).Count-ne 1){throw 'Completed frame missing fallback diagnostic'}
       $frames++
      }
     }
+   }
+   $actualTiming=@($raw|Where-Object kind -in @('setup','warmup','sample'))
+   if($actualTiming.Count-ne $expectedTiming.Count){throw 'Timed row membership differs from requested protocol'}
+   foreach($timing in $actualTiming){
+    $key=@($timing.fixture,$timing.kind,$timing.sample,$timing.phase,$timing.stage)-join '|'
+    if(-not $expectedTiming.ContainsKey($key)){throw 'Timed row membership outside requested protocol'}
    }
   }
   $rows+=$raw

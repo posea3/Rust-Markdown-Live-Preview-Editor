@@ -32,6 +32,8 @@ From the repository root, PowerShell7:
 
 The audit enforces the complete cohort set, published guards/layout/warmup/sample settings, ordered complete frames and zero raw fallback. It recomputes timing/counter summaries, regenerates counter extraction from raw logs, validates inner sums/outer associations, matches semantics and real streaming counter totals, and checks the independent storage model. It writes derived comparison/verification files; use a scratch copy with `-Directory <copy> -Repository <checkout>` for read-only review. Regeneration should leave existing numeric CSV contents unchanged. The actual interrupted source row remains raw/censored and is excluded from completed summaries.
 
+Interrupted stdout is read at confirmed newline boundaries, including startup before mode flags. Torn sixth-field stage names never become invented censor names. Completed-process timed rows must exactly match the requested setup/warmup/sample/phase/stage set; a sixth sample cannot alter a five-sample median and still pass. New extractor/audit regressions run on all three CI platforms. The deferred cross-manifest identity check is described in the report; current frozen hashes were verified before archive creation.
+
 ## Reproduction
 
 Use the selected measured source commit and this lock snapshot, Rust 1.90, fresh directories and frozen executables. Current after examples:

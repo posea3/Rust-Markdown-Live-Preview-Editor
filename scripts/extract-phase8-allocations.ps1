@@ -1,7 +1,13 @@
 #Requires -Version 7.0
 param([Parameter(Mandatory)][string]$Directory)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'phase8-csv-records.ps1')
 $stages=@('source_text','parser_init','decode_events','syntax_and_parser_drop','source_drop','total')
+$outerStages=@{
+ setup=@('font_system')
+ load=@('document','buffer_create','snapshot','parse','scan','blocks','delimiters','projection','buffer_set_text','shape_viewport')
+ edit=@('transaction','snapshot','parse','scan','blocks','delimiters','projection','buffer_set_text','shape_viewport','caret_stops')
+}
 $metrics=@('allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated','bytes_reallocated')
 $outerRows=@();$parseRows=@();$shapes=@();$censored=@();$unknown=0
 function Key($parts){$parts-join '|'}
@@ -22,37 +28,45 @@ function Censor($scope,$identity,$call,$stage,$reason){
  [pscustomobject]@{scope=$scope;fixture=$identity[0];kind=$identity[1];sample=$identity[2];phase=$identity[3];call=$call;stage=$stage;reason=$reason}
 }
 foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
- $raw=@(Import-Csv (Join-Path $Directory ($process.fixture+'.csv')))
+ $interrupted=$process.status-in @('timeout','memory_limit','failed')
+ $csv=Read-Phase8Csv -LiteralPath (Join-Path $Directory ($process.fixture+'.csv')) -Interrupted $interrupted
+ $raw=@($csv.Rows);if($csv.UnconfirmedTail){$unknown++}
+ $transcript=[IO.File]::ReadAllText([IO.Path]::GetFullPath((Join-Path $Directory ($process.fixture+'.stages.log'))))
  $counter=@($raw|Where-Object{$_.kind-eq 'meta-setup'-and $_.stage-eq 'allocation_counter'})
  $detail=@($raw|Where-Object{$_.kind-eq 'meta-setup'-and $_.stage-eq 'allocation_detail'})
+ if($counter.Count-ne 1-or $detail.Count-ne 1){
+  $validObserved=$counter.Count-le 1-and $detail.Count-le 1-and ($counter.Count-eq 0-or $counter[0].items-eq '1')-and ($detail.Count-eq 0-or $detail[0].items-in @('0','1'))
+  $started=@($raw|Where-Object kind -in @('setup','warmup','sample')).Count-gt 0-or $transcript-match '(?m)^alloc-(outer|begin|metric|shape|end),'
+  if($interrupted-and $validObserved-and -not $started){if(-not $csv.UnconfirmedTail){$unknown++};continue}
+ }
  if($counter.Count-ne 1-or $counter[0].items-ne '1'-or $detail.Count-ne 1-or $detail[0].items-notin @('0','1')){throw 'Missing/calibration-incompatible allocation mode'}
- $detailed=$detail[0].items-eq '1';$interrupted=$process.status-in @('timeout','memory_limit','failed')
+ $detailed=$detail[0].items-eq '1'
  $timings=@{};$records=@{};$invocations=@{};$outer=$null;$active=$null
  foreach($row in ($raw|Where-Object kind -in @('setup','warmup','sample'))){
   $key=Key @($row.fixture,$row.kind,$row.sample,$row.phase,$row.stage)
   if($timings.ContainsKey($key)){throw 'Duplicate outer timing identity'}
   $timings[$key]=$row
  }
- $transcript=[IO.File]::ReadAllText([IO.Path]::GetFullPath((Join-Path $Directory ($process.fixture+'.stages.log'))))
  $lines=@($transcript-split '\r?\n');$last=$lines.Count-1
  while($last-ge 0-and $lines[$last]-eq ''){$last--}
  for($index=0;$index-le $last;$index++){
   $line=$lines[$index];if($line-eq ''){continue};$p=$line-split ','
   $tail=$interrupted-and $index-eq $last-and -not $transcript.EndsWith("`n",[StringComparison]::Ordinal)
-  if($tail-and 'begin'.StartsWith($p[0],[StringComparison]::Ordinal)-and ($p[0]-cne 'begin'-or $p.Count-lt 6)){
+  $knownOuterStage=$p.Count-eq 6-and $outerStages.ContainsKey($p[4])-and $p[5]-cin $outerStages[$p[4]]
+  if($tail-and 'begin'.StartsWith($p[0],[StringComparison]::Ordinal)-and ($p[0]-cne 'begin'-or -not $knownOuterStage)){
    if($null-ne $active){throw 'Later outer begin with pending allocation invocation'}
-   $valid=$p.Count-le 5-and ($p[0]-ceq 'begin'-or $p.Count-eq 1)
+   $valid=$p.Count-le 6-and ($p[0]-ceq 'begin'-or $p.Count-eq 1)
    for($field=1;$field-lt $p.Count-and $valid;$field++){
     $partial=$field-eq $p.Count-1
     if($field-eq 3){$null=Read-Number $p[$field] $false $partial;continue}
-    $choices=switch($field){1{@([string]$process.fixture)}2{@('setup','warmup','sample')}4{@('setup','load','edit')}}
+    $choices=switch($field){1{@([string]$process.fixture)}2{@('setup','warmup','sample')}4{@('setup','load','edit')}5{if($outerStages.ContainsKey($p[4])){@($outerStages[$p[4]])}else{@()}}}
     $valid=@($choices|Where-Object{Matches-Field $p[$field] $_ $partial}).Count-gt 0
    }
    if(-not $valid){throw 'Malformed torn outer begin'}
    $outer=$null;$unknown++;continue
   }
   if($p[0]-ceq 'begin'){
-   if($null-ne $active-or $p.Count-ne 6-or $p[1]-cne $process.fixture-or $p[2]-notin @('setup','warmup','sample')-or $p[4]-notin @('setup','load','edit')-or $p[5]-notmatch '^[a-z_]+$'){throw 'Malformed/nested outer begin'}
+   if($null-ne $active-or $p.Count-ne 6-or $p[1]-cne $process.fixture-or $p[2]-notin @('setup','warmup','sample')-or -not $knownOuterStage){throw 'Malformed/nested outer begin'}
    $null=Read-Number $p[3];$outer=@($p[1],$p[2],$p[3],$p[4],$p[5]);continue
   }
   $known=$p[0]-cin @('alloc-outer','alloc-begin','alloc-metric','alloc-shape','alloc-end')
