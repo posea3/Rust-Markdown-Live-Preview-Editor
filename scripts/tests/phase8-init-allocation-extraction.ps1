@@ -18,7 +18,12 @@ function Run($dir,$fails=$false) {
  if($failed-ne $fails){throw "Unexpected outcome: $dir failed=$failed expected=$fails"}
  $script:cases++
 }
-$valid=@'
+function Mutate([string]$text,[string]$from,[string]$to){
+ $changed=$text.Replace($from,$to)
+ if($changed-ceq $text){throw 'Fixture mutation did not change its input'}
+ return $changed
+}
+$valid=(@'
 alloc-begin,1,streaming
 init-metric,1,tree_nodes,1,0,2,80,0,-8
 init-metric,1,tree_spine,1,0,0,8,0,0
@@ -28,22 +33,22 @@ init-metric,1,total,4,1,2,100,20,-8
 init-shape,1,20,48,2,4,4,0,0,0,0
 init-end,1,complete
 alloc-end,1,complete
-'@+"`n"
+'@).Replace("`r`n","`n")+"`n"
 $dir=Fixture 'complete' $valid;Run $dir
 $rows=@(Import-Csv (Join-Path $dir 'init-allocations.csv'))
 if($rows.Count-ne 5-or @($rows|Where-Object complete -ne 'True').Count-or $rows[0].bytes_reallocated-ne '-8'){throw 'Completed/signed values lost'}
 if(@(Import-Csv (Join-Path $dir 'init-summary.csv')).Count-ne 30){throw 'Summary membership changed'}
-Run (Fixture 'counter-sum' ($valid.Replace('tree_spine,1,0,0,8','tree_spine,2,0,0,8'))) $true
-Run (Fixture 'parent-total' ($valid.Replace('other,1,1,0,4','other,1,1,0,5').Replace('total,4,1,2,100','total,4,1,2,101'))) $true
-Run (Fixture 'orphan' ($valid.Replace(',1,',',2,'))) $true
+Run (Fixture 'counter-sum' (Mutate $valid 'tree_spine,1,0,0,8' 'tree_spine,2,0,0,8')) $true
+Run (Fixture 'parent-total' (Mutate (Mutate $valid 'other,1,1,0,4' 'other,1,1,0,5') 'total,4,1,2,100' 'total,4,1,2,101')) $true
+Run (Fixture 'orphan' (Mutate $valid ',1,' ',2,')) $true
 Run (Fixture 'duplicate' ($valid+$valid)) $true
-Run (Fixture 'reorder' ($valid.Replace('tree_nodes','TEMP').Replace('tree_spine','tree_nodes').Replace('TEMP','tree_spine'))) $true
-Run (Fixture 'missing' ($valid.Replace("init-end,1,complete`n",''))) $true
-Run (Fixture 'bad-negative' ($valid.Replace('tree_nodes,1,0,2','tree_nodes,-1,0,2'))) $true
-Run (Fixture 'unknown-stage' ($valid.Replace('tree_nodes','surprise'))) $true
-Run (Fixture 'shape-capacity' ($valid.Replace('20,48,2,4,4','20,48,5,4,4'))) $true
-Run (Fixture 'bad-shape' ($valid.Replace('init-shape,1,20','init-shape,1,twenty'))) $true
-Run (Fixture 'complete-tail' $valid.TrimEnd()) $true
+Run (Fixture 'reorder' (Mutate (Mutate (Mutate $valid 'tree_nodes' 'TEMP') 'tree_spine' 'tree_nodes') 'TEMP' 'tree_spine')) $true
+Run (Fixture 'missing' (Mutate $valid "init-end,1,complete`n" '')) $true
+Run (Fixture 'bad-negative' (Mutate $valid 'tree_nodes,1,0,2' 'tree_nodes,-1,0,2')) $true
+Run (Fixture 'unknown-stage' (Mutate $valid 'tree_nodes' 'surprise')) $true
+Run (Fixture 'shape-capacity' (Mutate $valid '20,48,2,4,4' '20,48,5,4,4')) $true
+Run (Fixture 'bad-shape' (Mutate $valid 'init-shape,1,20' 'init-shape,1,twenty')) $true
+Run (Fixture 'complete-tail' (Mutate $valid "alloc-end,1,complete`n" 'alloc-end,1,complete')) $true
 foreach($suffix in @('init-metric,1,tree_nodes,1,','init-shape,1,20,48,','init-end,1,comp','init-')){
  $prefix=if($suffix.StartsWith('init-metric')){"alloc-begin,1,streaming`n"}elseif($suffix.StartsWith('init-shape')){($valid-split 'init-shape')[0]}elseif($suffix.StartsWith('init-end')){($valid-split 'init-end')[0]}else{"alloc-begin,1,streaming`n"}
  $dir=Fixture ('torn-'+$cases) ($prefix+$suffix) 'timeout' 'False';Run $dir
@@ -52,8 +57,8 @@ foreach($suffix in @('init-metric,1,tree_nodes,1,','init-shape,1,20,48,','init-e
 $dir=Fixture 'unconfirmed-parent' $valid 'timeout' 'False';Run $dir
 if(@(Import-Csv (Join-Path $dir 'init-summary.csv')).Count){throw 'Unconfirmed parent contributed summary'}
 $dir=Fixture 'no-records' "alloc-begin,1,streaming`n" 'timeout' 'False';Run $dir
-Run (Fixture 'interior-garbage' ($valid.Replace('init-shape,1,20','init-wrong,1,20')) 'timeout' 'False') $true
-Run (Fixture 'outside-parent-frame' ($valid.Replace("alloc-begin,1,streaming`n",''))) $true
+Run (Fixture 'interior-garbage' (Mutate $valid 'init-shape,1,20' 'init-wrong,1,20') 'timeout' 'False') $true
+Run (Fixture 'outside-parent-frame' (Mutate $valid "alloc-begin,1,streaming`n" '')) $true
 Run (Fixture 'malformed-torn-number' "alloc-begin,1,streaming`ninit-metric,1,tree_nodes,no" 'timeout' 'False') $true
 foreach($raw in @("kind,stage,items`n", "kind,stage,items`nmeta-setup,allocation_detail,")){
  $dir=Fixture ('setup-before-mode-'+$cases) '' 'timeout' 'False'
@@ -74,4 +79,11 @@ $dir=Fixture 'started-without-mode' $valid 'timeout' 'False'
  "kind,stage,items`n"|Set-Content (Join-Path $dir 'f.csv') -NoNewline;Run $dir $true
 $dir=Fixture 'wrong-mode-interrupted' '' 'timeout' 'False'
  "kind,stage,items`nmeta-setup,allocation_detail,0`n"|Set-Content (Join-Path $dir 'f.csv') -NoNewline;Run $dir $true
+$dir=Fixture 'stage-started-before-mode' "begin,f,sample,0,load,document`n" 'timeout' 'False'
+ "kind,stage,items`nmeta-setup,allocation_counter,1`n"|Set-Content (Join-Path $dir 'f.csv') -NoNewline
+ # The first extractor currently permits this unknown mode startup. The
+ # constructor extractor must not call a confirmed document begin 'setup'.
+ & (Join-Path $repo 'scripts/extract-phase8-allocations.ps1') -Directory $dir|Out-Null
+ Run $dir $true
+$dir=Fixture 'raw-crlf' (Mutate $valid "`n" "`r`n");Run $dir
 Write-Output "PASS: $cases constructor allocation extraction cases ($root)"

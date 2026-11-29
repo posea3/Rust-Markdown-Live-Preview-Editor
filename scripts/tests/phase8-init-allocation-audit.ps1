@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+param([ValidateSet('All','Source','Tool','Confirmation','History')][string]$Only='All')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $source=Join-Path $repo 'docs/performance/2026-11-29-parser-init-allocations'
@@ -14,6 +15,7 @@ function Reject($dir,$message){
  try{& (Join-Path $source 'audit-evidence.ps1') -Directory $dir -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}
  if($null-eq $failure-or $failure-notlike $message){throw "Expected $message; observed $failure"}
 }
+if($Only-eq 'All'){
 $dir=Copy-Evidence 'good'
 & (Join-Path $source 'audit-evidence.ps1') -Directory $dir -Repository $repo|Out-Null
 $verification=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
@@ -35,4 +37,38 @@ $changed=([regex]$pattern).Replace($text,{param($match)$match.Groups[1].Value+([
 if($changed-ceq $text){throw 'Partition mutation did not apply'}
 [IO.File]::WriteAllText($path,$changed)
 Reject $dir '*Constructor counters do not partition*'
-Write-Output "PASS: valid archive and3 rejected evidence mutations ($root)"
+}
+if($Only-in @('All','Source')){
+ $dir=Copy-Evidence 'source-pin';$path=Join-Path $dir 'environment.json'
+ $identity=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable
+ $identity.variants.before.source_sha256['scripts/profile-phase8.ps1']='0'*64
+ $identity|ConvertTo-Json -Depth 12|Set-Content $path
+ Reject $dir '*Captured source identity differs*'
+}
+if($Only-in @('All','Tool')){
+ $dir=Copy-Evidence 'tool-pin';$path=Join-Path $dir 'validation.json'
+ $validation=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable
+ $validation.tool_sha256['scripts/extract-phase8-init-allocations.ps1']='0'*64
+ $validation|ConvertTo-Json -Depth 12|Set-Content $path
+ Reject $dir '*Validation tool identity differs*'
+}
+if($Only-in @('All','Confirmation')){
+ $dir=Copy-Evidence 'paired-confirmation-drift'
+ foreach($name in @('confirm-a1','confirm-b1')){
+  $path=Join-Path $dir "$name/mixed-1mb.csv";$rows=@(Import-Csv $path)
+  $changed=@($rows|Where-Object{$_.kind-eq 'meta-sample'-and $_.sample-eq '0'-and $_.phase-eq 'edit'-and $_.stage-eq 'syntax_digest_hi'})
+  if($changed.Count-ne 1-or $changed[0].items-eq '0'){throw 'Confirmation mutation did not target a nonzero digest'}
+  $changed[0].items='0';$rows|Export-Csv $path -NoTypeInformation
+ }
+ Reject $dir '*Confirmation metadata differs from primary workload*'
+}
+if($Only-in @('All','History')){
+ $dir=Copy-Evidence 'unavailable-history';$path=Join-Path $dir 'environment.json'
+ $identity=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$identity.variants.before.source_commit='0'*40
+ $identity|ConvertTo-Json -Depth 12|Set-Content $path
+ $path=Join-Path $dir 'cohorts.csv';$rows=@(Import-Csv $path)
+ foreach($row in $rows){if($row.variant-eq 'before'){$row.source_commit='0'*40}}
+ $rows|Export-Csv $path -NoTypeInformation
+ Reject $dir '*Historical source commit unavailable*'
+}
+Write-Output "PASS: archive audit $Only cases ($root)"

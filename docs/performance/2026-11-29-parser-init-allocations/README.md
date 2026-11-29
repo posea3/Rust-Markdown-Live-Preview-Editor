@@ -8,15 +8,18 @@ Each fixture's `.csv` and `.stages.log` are raw evidence. `summary.csv` is the r
 
 environment.json retains capture-time collector hashes. validation.json pins the final extraction/audit tools, including the later fix preserving earlier fixtures when a new child stops before confirming its mode. Raw measurements and frozen runtime source identities are unchanged; all derived records have been re-audited with the final tool.
 
+The audit verifies26historical source pins against raw Git blobs and8current tool pins against their files. It accepts the recorded LF or CRLF checkout representation without rewriting capture hashes. Both measured commits must exist in the supplied Git checkout; a shallow clone must fetch history (`git fetch --unshallow`). CI checkout uses `fetch-depth:0`. Missing revisions or mismatched pins fail explicitly.
+
 Run from repository root with PowerShell7:
 
 ```powershell
 & docs/performance/2026-11-29-parser-init-allocations/audit-evidence.ps1
 & scripts/tests/phase8-init-allocation-extraction.ps1
+& scripts/tests/phase8-init-allocation-eol.ps1
 & scripts/tests/phase8-init-allocation-audit.ps1
 ```
 
-The audit regenerates derived files, so use a scratch copy to preserve a read-only review. `-Directory <copy> -Repository <repo>` supports relocation. It independently checks all timing groups and allocator summaries against raw confirmed records, exact requested sample identities, source/binary/feature/lock mapping, semantic digests, cross-mode outer/inner totals, constructor partition/source/capacity models, unchanged SyntaxSnapshot retained requests and the actual interruption. Integrity tests reject provenance mismatch, an extra sample and a corrupted constructor partition.
+The audit regenerates derived files, so use a scratch copy to preserve a read-only review. `-Directory <copy> -Repository <repo>` supports relocation. It independently checks all timing groups and allocator summaries against raw confirmed records, exact requested sample identities, source/binary/feature/lock mapping, semantic digests, cross-mode outer/inner totals, constructor partition/source/capacity models, unchanged SyntaxSnapshot retained requests and the actual interruption. Every ABBA row is also compared to its matching primary fixture/variant/sample. Integrity tests reject cohort provenance mismatch, an extra sample, a corrupted constructor partition, false source/tool hashes, unavailable source history and paired confirmation digest drift. All29extractor cases run from LF and CRLF source copies; malformed confirmed stage starts cannot be relabeled as unknown setup.
 
 To recapture, use separate checkouts at the exact source commits in environment.json and the pinned Cargo.lock.snapshot as root Cargo.lock. Build each mode separately, freezing the resulting executable before the next build:
 

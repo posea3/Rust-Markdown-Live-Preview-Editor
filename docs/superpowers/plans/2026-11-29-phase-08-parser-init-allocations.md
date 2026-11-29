@@ -47,6 +47,8 @@
 
 **Measurement refinement:** add confirm10-a1/b1/b2/a2 normal10MB ABBA controls, each no-layout0warmup/1sample/90s/1.5GB. The initial10MB timing differs widely and1MB ABBA has overlapping ranges and an unfavorable B1. Archive all21cohorts/45fixture files; extend exact audit membership and semantic pairing. Allocation reduction is the selected work objective; normal timing inference remains bounded by these observations.
 
+**Final review refinement:**29extractor cases run from LF and CRLF source copies, with effective fixture mutations checked. Audit all26captured source hashes against historical Git blobs and8tool hashes against current files, allowing captured LF/CRLF representation and explicitly requiring historical commits (CI fetch-depth0). Match ABBA metadata to its primary fixture/variant/sample; reject confirmed document begin without required mode. Archive integrity suite: valid+7mutations. Focused snapshot multi-KiB cross-chunk replacement remains a deferred Minor; no production contract bug was found.
+
 **Files:** docs/phase-08-parser-init-allocations.md; docs/performance/2026-11-29-parser-init-allocations raw records, portable audit and identities; roadmap/README/CI steps as needed.
 **Interfaces:** same cohorts/guards as spec; independent validation recomputes six-counter partitions, matched three-mode comparisons, semantic digests, exact sample membership and source/binary mapping.
 

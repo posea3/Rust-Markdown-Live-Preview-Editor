@@ -13,6 +13,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.90.0
@@ -59,7 +61,7 @@ jobs:
       - name: Test constructor allocation attribution
         run: cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features mdedit-allocation-profiling --test mdedit_allocations
       - name: Constructor allocation extraction regressions
-        run: pwsh -NoProfile -File ./scripts/tests/phase8-init-allocation-extraction.ps1
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-init-allocation-eol.ps1
       - name: Projection trace extraction regressions
         if: matrix.os == 'windows-latest'
         run: pwsh -NoProfile -File ./docs/performance/2026-11-28-projection-hotspots/extract-stages.tests.ps1

@@ -23,7 +23,7 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
  $fixtureParents=@($parents|Where-Object fixture -CEQ $process.fixture)
  $transcript=[IO.File]::ReadAllText([IO.Path]::GetFullPath((Join-Path $Directory ($process.fixture+'.stages.log'))))
  if($mode.Count-ne 1-or $mode[0].items-cne '1'){
-  $started=@($raw.Rows|Where-Object kind -in @('setup','warmup','sample')).Count-gt 0-or $transcript-match '(?m)^(alloc|init)-'
+  $started=@($raw.Rows|Where-Object kind -in @('setup','warmup','sample')).Count-gt 0-or $transcript-match '(?m)^(begin,|(alloc|init)-)'
   if($interrupted-and $mode.Count-eq 0-and $fixtureParents.Count-eq 0-and -not $started){
    # No confirmed mode or constructor exists yet. Preserve earlier fixtures
    # without inventing a call ID or treating a torn setup row as completed.

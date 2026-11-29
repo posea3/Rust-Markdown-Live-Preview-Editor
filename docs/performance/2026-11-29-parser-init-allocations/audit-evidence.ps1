@@ -2,6 +2,7 @@
 param([string]$Directory=$PSScriptRoot,[string]$Repository=([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))))
 $ErrorActionPreference='Stop'
 . (Join-Path $Repository 'scripts/phase8-csv-records.ps1')
+. (Join-Path $Repository 'scripts/phase8-evidence-identities.ps1')
 $metrics=@('allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated','bytes_reallocated')
 $innerStages=@('source_text','parser_init','decode_events','syntax_and_parser_drop','source_drop','total')
 $cohorts=@(Import-Csv (Join-Path $Directory 'cohorts.csv'))
@@ -9,6 +10,7 @@ $expectedCohorts=@(foreach($phase in @('before','after')){foreach($mode in @('no
 $expectedCohorts+=@('detail-before-censored','confirm-a1','confirm-b1','confirm-b2','confirm-a2','confirm10-a1','confirm10-b1','confirm10-b2','confirm10-a2')
 if($cohorts.Count-ne 21-or (Compare-Object @($cohorts.cohort|Sort-Object) @($expectedCohorts|Sort-Object))){throw 'Incomplete/duplicate cohort manifest'}
 $environment=Get-Content (Join-Path $Directory 'environment.json') -Raw|ConvertFrom-Json -AsHashtable
+$verifiedIdentities=Test-Phase8EvidenceIdentities $Directory $Repository $environment
 $lockHash=(Get-FileHash (Join-Path $Directory 'Cargo.lock.snapshot') -Algorithm SHA256).Hash
 $rawByCohort=@{};$outerByCohort=@{};$parseByCohort=@{};$shapeByCohort=@{}
 $fixtureFiles=0;$timingGroups=0;$counterGroups=0;$outerLinks=0;$completeCalls=0;$censorCount=0;$frames=0
@@ -160,6 +162,15 @@ foreach($phase in @('before','after')){
  }
 }
 foreach($pair in @(@('confirm-a1','confirm-b1'),@('confirm-a2','confirm-b2'),@('confirm10-a1','confirm10-b1'),@('confirm10-a2','confirm10-b2'))){$metadataMatches+=Compare-Metadata $pair[0] $pair[1]}
+$confirmationMatches=0
+foreach($control in ($cohorts|Where-Object cohort -Match '^confirm(?:10)?-')){
+ $suffix=if($control.cohort-like 'confirm10-*'){'10mb'}else{'warmed'}
+ $primary='normal-'+$control.variant+'-'+$suffix
+ $a=@($rawByCohort[$control.cohort]|Where-Object kind -like 'meta-*'|Select-Object fixture,kind,sample,phase,stage,items|ConvertTo-Csv -NoTypeInformation)
+ $b=@($rawByCohort[$primary]|Where-Object{$_.fixture-ceq $control.fixtures-and $_.kind-like 'meta-*'}|Select-Object fixture,kind,sample,phase,stage,items|ConvertTo-Csv -NoTypeInformation)
+ if(Compare-Object $a $b){throw ('Confirmation metadata differs from primary workload: '+$control.cohort+'/'+$primary)}
+ $confirmationMatches+=$a.Count-1
+}
 $initByCohort=@{};$initShapesByCohort=@{};$initCalls=0;$initCensors=0;$treeModels=0
 foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
  $dir=Join-Path $Directory $cohort.cohort
@@ -209,5 +220,5 @@ foreach($suffix in @('warmed','10mb')){
 $timingComparisons|Export-Csv (Join-Path $Directory 'timing-comparison.csv') -NoTypeInformation -Encoding utf8
 $allocationComparisons|Export-Csv (Join-Path $Directory 'allocation-comparison.csv') -NoTypeInformation -Encoding utf8
 $retentionModels|Export-Csv (Join-Path $Directory 'retention-model.csv') -NoTypeInformation -Encoding utf8
-[pscustomobject]@{cohorts=$cohorts.Count;unique_fixture_files=$fixtureFiles;completed_pipeline_frames=$frames;timing_summary_groups=$timingGroups;counter_summary_groups=$counterGroups;complete_outer_counter_links=$outerLinks;completed_detailed_calls=$completeCalls;matching_semantic_metadata_rows=$metadataMatches;matching_actual_streaming_counter_values=$totalCounterMatches;verified_retention_models=$shapePairs;completed_constructor_calls=$initCalls;verified_tree_request_models=$treeModels;censored_constructor_calls=$initCensors;timing_comparisons=$timingComparisons.Count;allocation_comparisons=$allocationComparisons.Count;censored_scopes=$censorCount}|ConvertTo-Json|Set-Content (Join-Path $Directory 'verification.json') -Encoding utf8
+[pscustomobject]@{cohorts=$cohorts.Count;unique_fixture_files=$fixtureFiles;completed_pipeline_frames=$frames;timing_summary_groups=$timingGroups;counter_summary_groups=$counterGroups;complete_outer_counter_links=$outerLinks;completed_detailed_calls=$completeCalls;matching_semantic_metadata_rows=$metadataMatches;confirmation_primary_metadata_matches=$confirmationMatches;verified_source_pins=$verifiedIdentities.sources;verified_tool_pins=$verifiedIdentities.tools;matching_actual_streaming_counter_values=$totalCounterMatches;verified_retention_models=$shapePairs;completed_constructor_calls=$initCalls;verified_tree_request_models=$treeModels;censored_constructor_calls=$initCensors;timing_comparisons=$timingComparisons.Count;allocation_comparisons=$allocationComparisons.Count;censored_scopes=$censorCount}|ConvertTo-Json|Set-Content (Join-Path $Directory 'verification.json') -Encoding utf8
 Get-Content (Join-Path $Directory 'verification.json')
