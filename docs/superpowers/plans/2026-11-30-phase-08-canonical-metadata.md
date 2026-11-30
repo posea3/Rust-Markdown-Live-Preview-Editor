@@ -31,15 +31,15 @@
 **Interfaces:** storage-begin call/meta-row-count/child-row-count; ordered storage-meta(call,category,nodes,boxes,bytes), storage-children(call,category,nodes,elements,slots,one,wide), storage-end. At most16meta+4child rows. Fixed post-timing profile, no normal traversal. Join existing allocation shape, numeric residual, builder completion and enclosing completion.
 
 - [x] Profile/classification tests RED→GREEN; strict collector tests RED→GREEN under LF/CRLF including parent-position/duplicate/torn/pending controls. Full syntax/static tests pass. Commit/freeze three before binaries.
-- [ ] Capture six before fixtures, interruption and exact hashes; verify actual-streaming agreement and record boxed/common and math-first one/wide distributions before selecting production changes.
+- [x] Capture six before fixtures, interruption and exact hashes; verify actual-streaming agreement and record boxed/common and math-first one/wide distributions before selecting production changes. Seven before cohorts;62parse frames/372Stats fields agree;10MB edit129308selected boxes,43103single-child math paragraphs, no wide math paragraphs.
 
 ## Task3 — measured canonical values and child hint
 
 **Files:** syntax.rs/new syntax/metadata_storage.rs/resource/semantic tests.
 **Interfaces:** private tag uses padding; metadata() returns immutable canonical references for exactly the selected empty values. Public enum/types and None semantics unchanged. push_child hint1only for measured math-first Paragraph; all other policies stay.
 
-- [ ] Resource/layout/const/transition/ownership/wide tests fail on old implementation; implement canonical3values and selected hint only after Task2. Expected: no size increase, exact values, lower requests/capacity; old-box and old-hint mutants fail.
-- [ ] Run full default/allfeature/static/vendor/examples/PS checks, commit/freeze after. Expected: no unreported failure or regression.
+- [x] Resource/layout/const/transition/ownership/wide tests fail on old implementation; implement canonical3values and selected hint only after Task2. Three unit/two public resource tests pass; old-box/old-hint mutants each fail both unit and public budgets; node budget stays48bytes on MSVC64.
+- [x] Run full default/allfeature/static/vendor/examples/PS checks, commit/freeze after.329default/346allfeature (one ignored each), vendor63/72/1, examples4each/3public, docs/static and compatibility PS checks pass; after binaries freeze at the following production commit.
 
 ## Task4 — evidence and integration
 
