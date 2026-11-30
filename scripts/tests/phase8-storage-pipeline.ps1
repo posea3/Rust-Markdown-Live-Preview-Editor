@@ -25,4 +25,31 @@ foreach($case in @(@('s','s',$false),@('st','st',$false),@('cr',"s`r",$false),@(
  }
  $cases++
 }
+$meta=$trace.IndexOf('storage-meta,2,',[StringComparison]::Ordinal)
+$child=$trace.IndexOf('storage-children,2,',[StringComparison]::Ordinal)
+foreach($case in @(
+ @('bad-count',$start,'storage-begin,2,17,'),
+ @('bad-child-count',$start,'storage-begin,2,7,5'),
+ @('bad-boxes',$meta,"storage-meta,2,heading_empty,1,2,176`r"),
+ @('bad-bytes',$meta,'storage-meta,2,heading_empty,1,1,9'),
+ @('bad-owner',$child,'storage-children,2,paragraph_math,1,1,4,0,0')
+)){
+ $dir=Join-Path $root $case[0];New-Item -ItemType Directory $dir|Out-Null
+ $process=Import-Csv (Join-Path $source 'processes.csv')|Where-Object fixture -eq 'mixed-10kb'|Select-Object *
+ $process.status='timeout';$process.exit_code='-1';$process|Export-Csv (Join-Path $dir 'processes.csv') -NoTypeInformation
+ $stdout|Export-Csv (Join-Path $dir 'mixed-10kb.csv') -NoTypeInformation
+ [IO.File]::WriteAllText((Join-Path $dir 'mixed-10kb.stages.log'),$trace.Substring(0,$case[1])+$case[2])
+ $failed=$false;try{& (Join-Path $repo 'scripts/extract-phase8-storage-pipeline.ps1') -Directory $dir|Out-Null}catch{$failed=$true}
+ if(-not $failed){throw "Impossible composed prefix accepted: $($case[0])"};$cases++
+}
+$dir=Join-Path $root 'completed-no-owner';New-Item -ItemType Directory $dir|Out-Null
+$process=Import-Csv (Join-Path $source 'processes.csv')|Where-Object fixture -eq 'single-line'
+$process|Export-Csv (Join-Path $dir 'processes.csv') -NoTypeInformation
+Copy-Item -LiteralPath (Join-Path $source 'single-line.csv') -Destination (Join-Path $dir 'single-line.csv')
+$plain=[IO.File]::ReadAllText((Join-Path $source 'single-line.stages.log'))
+$bad=$plain.Replace('storage-children,1,paragraph_other,1,1,4,1,0','storage-children,1,paragraph_other,1,1,4,0,0')
+if($bad-ceq $plain){throw 'Completed distribution mutation did not apply'}
+[IO.File]::WriteAllText((Join-Path $dir 'single-line.stages.log'),$bad)
+$failed=$false;try{& (Join-Path $repo 'scripts/extract-phase8-storage-pipeline.ps1') -Directory $dir|Out-Null}catch{$failed=$true}
+if(-not $failed){throw 'Impossible completed child distribution accepted'};$cases++
 Write-Output "PASS: $cases storage pipeline cuts/nested-record cases ($root)"

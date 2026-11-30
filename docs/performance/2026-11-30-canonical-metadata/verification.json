@@ -28,5 +28,6 @@
   "censored_scopes": 2,
   "completed_storage_calls": 124,
   "censored_storage_calls": 1,
-  "verified_storage_category_pairs": 490
+  "verified_storage_category_pairs": 490,
+  "verified_storage_builder_frames": 124
 }

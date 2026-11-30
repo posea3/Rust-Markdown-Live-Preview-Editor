@@ -27,7 +27,9 @@ foreach($case in @(
 Run (Fixture early ($block+"`n"+$prefix+"`nalloc-end,1,complete`n")) $true
 Run (Fixture duplicate ($prefix+"`n"+$block+"`n"+$block+"`nalloc-end,1,complete`n")) $true
 Run (Fixture duplicate-tail ($prefix+"`n"+$block+"`nstorage-m") timeout False) $true
-foreach($tail in @('s','storage-begin,1,','storage-meta,1,head','storage-children,1,paragraph_m','storage-end,1,comp')){
+foreach($tail in @('s','storage-begin,1,','storage-meta,1,head','storage-children,1,paragraph_m','storage-end,1,comp',
+ 'storage-begin,1,0','storage-begin,1,2,0','storage-meta,1,heading_empty,1,1,8','storage-meta,1,heading_empty,1,1,08',
+ 'storage-children,1,paragraph_math,1,1,0','storage-children,1,paragraph_math,1,1,4,1,0')){
  $head=if($tail.StartsWith('storage-end')){($valid-split 'storage-end')[0]}elseif($tail.StartsWith('storage-children')){$prefix+"`nstorage-begin,1,2,2`nstorage-meta,1,heading_empty,1,1,88`nstorage-meta,1,quote_plain,1,1,88`n"}elseif($tail.StartsWith('storage-meta')){$prefix+"`nstorage-begin,1,2,2`n"}else{$prefix+"`n"}
  $dir=Fixture ('tail-'+$cases) ($head+$tail) timeout False;Run $dir
  if(@(Import-Csv (Join-Path $dir 'storage-meta.csv')|Where-Object complete -eq True).Count){throw 'Unconfirmed storage entered complete data'}
@@ -42,4 +44,22 @@ foreach($tag in @('storage-begin','storage-meta','storage-children','storage-end
  if(@(Import-Csv (Join-Path $dir 'storage-meta.csv')|Where-Object complete -eq True).Count-ne 2-or @(Import-Csv (Join-Path $dir 'storage-censored.csv')).Count-ne 1){throw 'CR cut lost earlier completed call'}
 }
 Run (Fixture partial-bound ($prefix+"`nstorage-begin,1,2,2`nstorage-meta,1,heading_empty,3,3,264`n") timeout False) $true
+foreach($case in @(
+ @('tail-meta-count','storage-begin,1,17,'),@('tail-child-count','storage-begin,1,2,5'),
+ @('tail-boxes',"storage-begin,1,2,2`nstorage-meta,1,heading_empty,1,2,176`r"),
+ @('tail-bytes',"storage-begin,1,2,2`nstorage-meta,1,heading_empty,1,1,9"),
+ @('tail-meta-parent',"storage-begin,1,2,2`nstorage-meta,1,heading_empty,3,"),
+ @('tail-child-parent',"storage-begin,1,0,1`nstorage-children,1,other,5,"),
+ @('tail-child-bounds',"storage-begin,1,2,2`nstorage-meta,1,heading_empty,1,1,88`nstorage-meta,1,quote_plain,1,1,88`nstorage-children,1,paragraph_math,1,5,4,"),
+ @('tail-no-owner',"storage-begin,1,2,2`nstorage-meta,1,heading_empty,1,1,88`nstorage-meta,1,quote_plain,1,1,88`nstorage-children,1,paragraph_math,1,1,4,0,0")
+)){Run (Fixture $case[0] ($prefix+"`n"+$case[1]) timeout False) $true}
+foreach($case in @(
+ @('no-wide-owner','paragraph_math,1,1,4,1,0','paragraph_math,1,1,4,0,0'),
+ @('math-empty-node','paragraph_math,1,1,4,1,0','paragraph_math,2,1,4,1,0'),
+ @('nonmath-no-owner','other,3,2,4,0,1','other,3,2,4,0,0')
+)){
+ $bad=Change $valid $case[1] $case[2]
+ if($case[0]-eq 'math-empty-node'){$bad=Change $bad 'other,3,2,4' 'other,2,2,4'}
+ Run (Fixture $case[0] $bad) $true
+}
 Write-Output "PASS: $cases storage extraction cases ($root)"

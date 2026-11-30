@@ -277,7 +277,7 @@ foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
   $builderCalls++
  }
 }
-$storageInputs=@{};$storageCalls=0;$storageCensors=0;$storageCategoryPairs=0
+$storageInputs=@{};$storageCalls=0;$storageCensors=0;$storageCategoryPairs=0;$storageBuilderFrames=0
 foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
  $dir=Join-Path $Directory $cohort.cohort
  $storedFrames=@(Import-Csv (Join-Path $dir 'storage-frames.csv'))
@@ -299,6 +299,9 @@ foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
  foreach($parent in $parents){
   $entry=$inputs[(Identity $parent)]
   if($null-eq $entry-or $entry.frame.call-cne $parent.call-or [int]$entry.frame.meta_rows-ne $entry.metadata.Count-or [int]$entry.frame.child_rows-ne $entry.child_categories.Count){throw 'Missing storage frame/categories'}
+  $profile=@($builderShapes[$cohort.cohort]|Where-Object{(Identity $_)-ceq (Identity $parent)-and $_.call-ceq $parent.call-and $_.complete-ceq 'True'})
+  if($profile.Count-ne 1){throw 'Missing storage/builder census pair'}
+  Test-Phase8StorageBuilderShape $entry.child_categories $profile[0];$storageBuilderFrames++
   $storageCalls++
  }
  $storageCensors+=@(Import-Csv (Join-Path $dir 'storage-censored.csv')).Count
@@ -389,5 +392,6 @@ $retentionModels|Export-Csv (Join-Path $Directory 'retention-model.csv') -NoType
 [pscustomobject]@{cohorts=$cohorts.Count;unique_fixture_files=$fixtureFiles;completed_pipeline_frames=$frames;timing_summary_groups=$timingGroups;counter_summary_groups=$counterGroups;complete_outer_counter_links=$outerLinks;completed_detailed_calls=$completeCalls;matching_semantic_metadata_rows=$metadataMatches;confirmation_primary_metadata_matches=$confirmationMatches;verified_source_pins=$verifiedIdentities.sources;verified_tool_pins=$verifiedIdentities.tools;matching_actual_streaming_counter_values=$totalCounterMatches;verified_retention_models=$shapePairs;verified_ownership_input_frames=$ownershipInputFrames;completed_builder_calls=$builderCalls;builder_summary_groups=$builderSummaryGroups;censored_builder_calls=$builderCensors;completed_ownership_calls=$ownershipCalls;ownership_comparisons=$ownershipComparisons.Count;ownership_summary_groups=$ownershipGroups;censored_ownership_calls=$ownershipCensors;completed_constructor_calls=$initCalls;verified_tree_request_models=$treeModels;censored_constructor_calls=$initCensors;timing_comparisons=$timingComparisons.Count;allocation_comparisons=$allocationComparisons.Count;censored_scopes=$censorCount}|ConvertTo-Json|Set-Content (Join-Path $Directory 'verification.json') -Encoding utf8
 $verification=Get-Content (Join-Path $Directory 'verification.json') -Raw|ConvertFrom-Json -AsHashtable
 $verification.completed_storage_calls=$storageCalls;$verification.censored_storage_calls=$storageCensors;$verification.verified_storage_category_pairs=$storageCategoryPairs
+$verification.verified_storage_builder_frames=$storageBuilderFrames
 $verification|ConvertTo-Json|Set-Content (Join-Path $Directory 'verification.json') -Encoding utf8
 Get-Content (Join-Path $Directory 'verification.json')

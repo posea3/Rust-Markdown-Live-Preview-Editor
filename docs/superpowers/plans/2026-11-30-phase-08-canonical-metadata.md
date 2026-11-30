@@ -46,7 +46,9 @@
 **Files:** new archive/auditor/models/integrity/identity/report; README/roadmap/CI.
 **Interfaces:** matched21cohort protocol, per-frame category and box/child delta model, old protocols/tools preserved.
 
-- [x] Capture after/ABBA, audit original+adversarial evidence and pins/membership; publish favorable/adverse results and limits.21cohorts/45fixturefiles/124complete storage calls/62retention models/490category pairs/744counter fields/49source+18tool pins;27LF/CRLF extraction,6pipeline,21pure model and8archive-integrity cases pass. Both adverse1MBABBA pairs and all process data remain published.
+- [x] Capture after/ABBA, audit original+adversarial evidence and pins/membership; publish favorable/adverse results and limits.21cohorts/45fixturefiles/124complete storage calls/62retention models/490category pairs/744counter fields/49source+18tool pins;44LF/CRLF extraction,12pipeline,32pure model and9archive-integrity cases pass. Both adverse1MBABBA pairs and all process data remain published.
 - [ ] One fresh full-branch review; one Important/Critical RED→GREEN/full-suite fix pass, defer unrequested Minor. Draft above29; verify6final-head CIjobs/new steps; collect rulings/minors and remove only owned temporary directory.
 
 Final review and hosted integration outcomes are recorded in the PR after the last source commit; this plan is the implementation-time snapshot, not a source commit carrying CI status.
+
+Final review at2a22579: zeroCritical; all3Important fixed in one RED→GREEN/full-suite pass. Regeneration call ordering is one deferred cosmetic Minor. Full default329/all-feature346 plus vendor/static/examples/docs/extraction checks pass. Original/partition/metadata integrity cases and remaining6segmented cases pass; hosted CI runs the unsegmented All suite. Draft/final-head CI outcomes follow in the PR.

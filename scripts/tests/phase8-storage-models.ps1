@@ -63,4 +63,17 @@ foreach($case in @('cancelling','inventory','duplicate')){
  $failed=$false;try{Test-Phase8UnchangedCounters $fixed $changed}catch{$failed=$true}
  if(-not $failed){throw "Invalid unchanged partition accepted: $case"};$cases++
 }
+$invalid=Copy-Model $control
+$invalid.child_categories[0].one=0
+$failed=$false;try{$null=Test-Phase8StorageRetention $invalid (Copy-Model $invalid)}catch{$failed=$true}
+if(-not $failed){throw 'Child elements without one/wide owners accepted'};$cases++
+$builder=@{paragraphs=1;paragraph_one=1;paragraph_two=0;paragraph_many=0;paragraph_slots=4;list_items=0;list_one=0;list_two=0;list_slots=0}
+$rows=@(@{category='paragraph_other';nodes=1;elements=1;slots=4;one=1;wide=0},@{category='other';nodes=2;elements=1;slots=1;one=1;wide=0})
+Test-Phase8StorageBuilderShape $rows $builder
+$cases++
+foreach($field in @('paragraphs','paragraph_one','paragraph_two','paragraph_many','paragraph_slots','list_items','list_one','list_two','list_slots')){
+ $bad=Copy-Model $builder;$bad[$field]++
+ $failed=$false;try{Test-Phase8StorageBuilderShape $rows $bad}catch{$failed=$true}
+ if(-not $failed){throw "Builder/storage contradiction accepted: $field"};$cases++
+}
 Write-Output "PASS: $cases storage request/category/capacity models"

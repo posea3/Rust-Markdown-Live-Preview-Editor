@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([ValidateSet('All','Partition','Metadata','Children','Source','Tool','Drift','Constructor')][string]$Only='All')
+param([ValidateSet('All','Partition','Metadata','Children','Source','Tool','Drift','Constructor','Pair')][string]$Only='All')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $source=Join-Path $repo 'docs/performance/2026-11-30-canonical-metadata'
@@ -11,7 +11,7 @@ if($Only-eq 'All'){
  $dir=Copy-Evidence good
  & (Join-Path $source 'audit-evidence.ps1') -Directory $dir -Repository $repo|Out-Null
  $v=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
- if($v.cohorts-ne 21-or $v.completed_builder_calls-ne 124-or $v.censored_builder_calls-ne 1-or $v.verified_retention_models-ne 62-or $v.verified_source_pins-ne 49-or $v.verified_tool_pins-ne 18-or $v.completed_storage_calls-ne 124-or $v.censored_storage_calls-ne 1){throw 'Published storage archive membership differs'}
+ if($v.cohorts-ne 21-or $v.completed_builder_calls-ne 124-or $v.censored_builder_calls-ne 1-or $v.verified_retention_models-ne 62-or $v.verified_source_pins-ne 49-or $v.verified_tool_pins-ne 18-or $v.completed_storage_calls-ne 124-or $v.censored_storage_calls-ne 1-or $v.verified_storage_builder_frames-ne 124){throw 'Published storage archive membership differs'}
  Write-Output 'PASS original storage archive'
 }
 if($Only-in @('All','Partition')){
@@ -39,7 +39,7 @@ if($Only-in @('All','Children')){
  if([regex]::Matches($text,$pattern).Count-ne 2){throw 'Child drift targets missing'}
  $text=([regex]$pattern).Replace($text,{param($m)$delta=if($m.Groups[2].Value-eq 'paragraph_math'){-1}else{1};$m.Groups[1].Value+([long]$m.Groups[3].Value+$delta)})
  [IO.File]::WriteAllText($path,$text)
- Reject $dir @('*Math paragraph capacity differs*','*Child slot change outside selected math policy*')
+ Reject $dir @('*Math paragraph capacity differs*','*Child slot change outside selected math policy*','*Storage categories differ from builder census*')
  Write-Output 'PASS child category drift (warmup, cancelling totals)'
 }
 if($Only-in @('All','Source')){
@@ -71,5 +71,17 @@ if($Only-in @('All','Constructor')){
  [IO.File]::WriteAllText($path,$changed)
  Reject $dir '*Unchanged parse/constructor component differs*'
  Write-Output 'PASS cancelling constructor component drift'
+}
+if($Only-in @('All','Pair')){
+ $dir=Copy-Evidence pair
+ foreach($variant in @('before','after')){
+  $path=Join-Path $dir "detail-$variant-warmed/mixed-10kb.stages.log";$text=[IO.File]::ReadAllText($path)
+  $pattern='(?m)^(storage-children,1,(paragraph_other|list_item),[0-9]+,[0-9]+,)([0-9]+)'
+  if([regex]::Matches($text,$pattern).Count-ne 2){throw 'Paired census targets missing'}
+  $text=([regex]$pattern).Replace($text,{param($m)$delta=if($m.Groups[2].Value-eq 'paragraph_other'){1}else{-1};$m.Groups[1].Value+([long]$m.Groups[3].Value+$delta)})
+  [IO.File]::WriteAllText($path,$text)
+ }
+ Reject $dir '*Storage categories differ from builder census*'
+ Write-Output 'PASS paired absolute census drift (same totals/deltas)'
 }
 Write-Output "PASS: storage archive audit $Only cases ($root)"

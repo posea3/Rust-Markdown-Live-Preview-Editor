@@ -1,3 +1,21 @@
+function Test-Phase8StorageChildDistribution($Row){
+ $nodes=[decimal]$Row.nodes;$elements=[decimal]$Row.elements;$slots=[decimal]$Row.slots;$one=[decimal]$Row.one;$wide=[decimal]$Row.wide
+ if($nodes-lt 1-or $elements-lt 0-or $slots-lt 0-or $one-lt 0-or $wide-lt 0-or $elements-gt $slots-or $one+$wide-gt $nodes-or $one+2*$wide-gt $elements-or ($wide-eq 0-and $elements-ne $one)-or ($Row.category-ceq 'paragraph_math'-and $one+$wide-ne $nodes)){throw 'Invalid storage child shape'}
+}
+
+function Test-Phase8StorageBuilderShape($Rows,$Builder){
+ $index=@{}
+ foreach($row in $Rows){if($index.ContainsKey($row.category)){throw 'Duplicate storage builder category'};$index[$row.category]=$row}
+ foreach($name in @('paragraph_math','paragraph_other','list_item')){if(-not $index.ContainsKey($name)){$index[$name]=[pscustomobject]@{nodes=0;one=0;wide=0;slots=0}}}
+ $math=$index.paragraph_math;$paragraph=$index.paragraph_other;$list=$index.list_item
+ if([decimal]$math.nodes+[decimal]$paragraph.nodes-ne [decimal]$Builder.paragraphs-or
+    [decimal]$math.one+[decimal]$paragraph.one-ne [decimal]$Builder.paragraph_one-or
+    [decimal]$math.wide+[decimal]$paragraph.wide-ne [decimal]$Builder.paragraph_two+[decimal]$Builder.paragraph_many-or
+    [decimal]$math.slots+[decimal]$paragraph.slots-ne [decimal]$Builder.paragraph_slots-or
+    [decimal]$list.nodes-ne [decimal]$Builder.list_items-or [decimal]$list.one-ne [decimal]$Builder.list_one-or
+    [decimal]$list.wide-lt [decimal]$Builder.list_two-or [decimal]$list.slots-ne [decimal]$Builder.list_slots){throw 'Storage categories differ from builder census'}
+}
+
 function Test-Phase8UnchangedCounters($BeforeRows,$AfterRows){
  $indexes=@()
  foreach($rows in @($BeforeRows,$AfterRows)){
@@ -31,7 +49,7 @@ function Test-Phase8StorageRetention([hashtable]$Before,[hashtable]$After){
   }
   foreach($row in $model.child_categories){
    if($children.ContainsKey($row.category)){throw 'Duplicate child category'};$children[$row.category]=$row
-   if([long]$row.elements-gt [long]$row.slots-or [long]$row.one+[long]$row.wide-gt [long]$row.nodes-or [long]$row.one+2*[long]$row.wide-gt [long]$row.elements){throw 'Child category bounds differ'}
+   Test-Phase8StorageChildDistribution $row
    $nodes+=[long]$row.nodes;$slots+=[long]$row.slots;$elements+=[long]$row.elements
   }
   if($metaNodes-ne [long]$model.shape.metadata_nodes-or $heap-ne [long]$model.shape.metadata_heap_bytes){throw 'Metadata categories differ from syntax shape'}
