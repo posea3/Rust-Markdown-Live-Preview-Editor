@@ -1,0 +1,2 @@
+"scope","fixture","kind","sample","phase","call","stage","complete","allocations","deallocations","reallocations","bytes_allocated","bytes_deallocated","bytes_reallocated"
+"parse","mixed-10mb","sample","0","load","1","source_text","False","3","2","0","10000096","96","0"

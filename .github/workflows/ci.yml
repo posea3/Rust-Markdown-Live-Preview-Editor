@@ -83,3 +83,7 @@ jobs:
         run: pwsh -NoProfile -File ./scripts/tests/phase8-ownership-audit.ps1
       - name: Builder allocation extraction regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-eol.ps1
+      - name: Builder allocation request models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-models.ps1
+      - name: Builder allocation evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-audit.ps1
