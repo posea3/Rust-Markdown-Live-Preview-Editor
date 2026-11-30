@@ -1,0 +1,52 @@
+{
+  "storage_integrity_cases": 8,
+  "tool_sha256": {
+    "scripts/extract-phase8-builder.ps1": "54FE23315F9D18D5C32ED5CABCE3DA6F6B0EC0DD530183650F1A255FC9C77382",
+    "scripts/extract-phase8-builder-pipeline.ps1": "51869D3D5B903959F4F945701BE50CC27743355F03D30FFA2594CBCE5FB85B93",
+    "scripts/tests/phase8-storage-pipeline.ps1": "A2FB2DEB06004D8C5DDD5BAC3FCCD4ACDEBCBEED6956C54000F963112927C3BA",
+    "scripts/phase8-storage-models.ps1": "71D89439B813548D68D8B67DEDD9E88F3627FC598DFCD0636E8461433321ADB5",
+    "docs/performance/2026-11-30-canonical-metadata/audit-evidence.ps1": "0B125AB074029E707D6F348402E1D1A4D0FC6334A5D85E8FA31AD6CCA270A5D0",
+    "scripts/phase8-evidence-identities.ps1": "2D33F1010B382F08C06612BE3519AFD2204B72D676F80294D529141E75E43EBD",
+    "scripts/tests/phase8-storage-extraction.ps1": "D663DA2A7AEF66BFA6E37067DA7238672703757A7C5CE7AD6A2BA111F01C0276",
+    "scripts/extract-phase8-ownership.ps1": "077E3EE545FF2A6AA2A47FF57826D9132EB1D4D375CA598543F156D3658D4212",
+    "scripts/phase8-storage-identities.ps1": "7862EA230BD798AFB048B3CF7A1FFC76A84976009D078E57754214DB52A5F8F5",
+    "scripts/tests/phase8-storage-eol.ps1": "8C8765A6643D0745A595BB6BB07187F37063B15A24FE734012C4643E05266CA3",
+    "scripts/extract-phase8-builder-parents.ps1": "76473C947B99D1B27C3F5A0F78B7A1682DAFEB0585AB850C408F8D455F9F9A9A",
+    "scripts/extract-phase8-init-allocations.ps1": "74AA0DE95B1DC318D2BAA195482B479ABF7E8D40CDB629DEC46D4D1AC7D03532",
+    "scripts/extract-phase8-storage-pipeline.ps1": "067D5A31324EBE4262B2911E6FA5D20355D241A2F303F7069D46326BD8084D2D",
+    "scripts/tests/phase8-storage-audit.ps1": "4B4877B07BE1D7846018C0F8A406F824CEC33BC138FD6C38D1AFB39E379C8E99",
+    "scripts/extract-phase8-storage.ps1": "35C9EFB2081A5E86AA9DC0A7D0EF9802BB838FDEB7FC16EAB8357D932AB3755D",
+    "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
+    "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+    "scripts/tests/phase8-storage-models.ps1": "443F7BCF43D87CC9A61F6E42CD4491A40C52A88CBB6BD20F8C470A9BC36C6518"
+  },
+  "resource_red": "old common metadata90112backing bytes; public headings189952>114688 and math342528>209920 retained requests",
+  "static_checks": "fmt/check/clippy default+all/docs/vendor/counter examples4each/public examples3/prior extraction+allocation audit and storage extraction",
+  "vendor_interval": 1,
+  "storage_pipeline_cases": 6,
+  "old_hint_mutant": "unit/public failed, restored",
+  "workspace_default": {
+    "passed": 329,
+    "ignored": 1,
+    "failed": 0
+  },
+  "workspace_all_features": {
+    "passed": 346,
+    "ignored": 1,
+    "failed": 0
+  },
+  "old_box_mutant": "unit/public failed, restored",
+  "ci": "Final source SHA and exact-head three-OS push/PR checks are recorded in the PR.",
+  "vendor_simd": 72,
+  "storage_extractor_cases": 27,
+  "root_lock_sha256": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+  "vendor_scalar": 63,
+  "source_after": "73937ee8ab9c34f7ea103f5ba4ad37967333ff0b",
+  "source_before": "3c9a07168e31936a8b921dcb9b7ba63405edc9aa",
+  "checkout_endings": [
+    "LF",
+    "CRLF"
+  ],
+  "storage_request_model_cases": 21,
+  "resource_acceptance": "129308fewer allocation requests and17585936fewer requested/retained bytes in10MB edit; no latency gain; both paired1MBABBA after medians adverse"
+}

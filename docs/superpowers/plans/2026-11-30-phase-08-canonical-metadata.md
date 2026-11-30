@@ -46,5 +46,7 @@
 **Files:** new archive/auditor/models/integrity/identity/report; README/roadmap/CI.
 **Interfaces:** matched21cohort protocol, per-frame category and box/child delta model, old protocols/tools preserved.
 
-- [ ] Capture after/ABBA, audit original+adversarial evidence and pins/membership; publish favorable/adverse results and limits.
+- [x] Capture after/ABBA, audit original+adversarial evidence and pins/membership; publish favorable/adverse results and limits.21cohorts/45fixturefiles/124complete storage calls/62retention models/490category pairs/744counter fields/49source+18tool pins;27LF/CRLF extraction,6pipeline,21pure model and8archive-integrity cases pass. Both adverse1MBABBA pairs and all process data remain published.
 - [ ] One fresh full-branch review; one Important/Critical RED→GREEN/full-suite fix pass, defer unrequested Minor. Draft above29; verify6final-head CIjobs/new steps; collect rulings/minors and remove only owned temporary directory.
+
+Final review and hosted integration outcomes are recorded in the PR after the last source commit; this plan is the implementation-time snapshot, not a source commit carrying CI status.
