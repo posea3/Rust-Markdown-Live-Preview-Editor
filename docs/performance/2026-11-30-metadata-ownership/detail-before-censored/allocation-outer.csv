@@ -1,0 +1,4 @@
+"scope","fixture","kind","sample","phase","call","stage","complete","allocations","deallocations","reallocations","bytes_allocated","bytes_deallocated","bytes_reallocated"
+"outer","mixed-10mb","sample","0","load","","document","True","10427","3","12","10527192","68144","65520"
+"outer","mixed-10mb","sample","0","load","","snapshot","True","0","0","0","0","0","0"
+"outer","mixed-10mb","sample","0","load","","parse","True","1379311","43117","129387","383953074","227366203","264722768"

@@ -1,0 +1,2 @@
+"fixture","kind","sample","phase","call","complete","declared_cells","emitted_cells","calls","input_bytes","output_capacity","allocations","deallocations","reallocations","bytes_allocated","bytes_deallocated","bytes_reallocated"
+"mixed-10mb","sample","0","load","1","True","5","5","215515","905163","1077575","129309","0","0","1077575","0","0"

@@ -54,5 +54,5 @@
 **Files:** new performance report/archive/auditor/integrity tests; README/roadmap/CI links.
 **Interfaces:** matched before/after source/fixture/protocol and normal ABBA; source/tool canonical identities, exact membership, ownership partition and capacity/request models; old archive checks remain unchanged.
 
-- [ ] Capture after and confirmation; derive all comparisons from confirmed raw records. Validate original and adversarial evidence, source/tool pins and confirmation→primary identity. Expected: no fabricated partial data, raw evidence supports all favorable/unfavorable claims.
+- [x] Capture after and confirmation; derive all comparisons from confirmed raw records. Validate original and adversarial evidence, source/tool pins and confirmation→primary identity. Expected: no fabricated partial data, raw evidence supports all favorable/unfavorable claims.
 - [ ] Publish report and portable archive. One fresh whole-branch review; regrade once, one Important/Critical RED→GREEN/full-suite fix pass; defer Minor. Push draft above27 and verify final-head six CI jobs including new suites on eachOS. Preserve rulings/minors, delete only this plan's temporary directory.

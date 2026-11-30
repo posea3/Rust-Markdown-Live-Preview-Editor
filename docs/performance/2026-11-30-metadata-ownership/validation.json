@@ -1,0 +1,58 @@
+{
+  "source_before": "f90a80c0e10ed3e94b7e2c5c9a5c9e3154c9d1c2",
+  "source_after": "5f5786ccf3d2100c92b3185d21289ed1bd14f2a5",
+  "workspace_default": {
+    "passed": 326,
+    "ignored": 1,
+    "failed": 0
+  },
+  "workspace_all_features": {
+    "passed": 335,
+    "ignored": 1,
+    "failed": 0
+  },
+  "vendor_scalar": 63,
+  "vendor_simd": 72,
+  "vendor_interval": 1,
+  "ownership_extractor_cases": 22,
+  "checkout_endings": [
+    "LF",
+    "CRLF"
+  ],
+  "ownership_integrity_cases": 9,
+  "metadata_strings_tested": 16,
+  "field_groups": 13,
+  "representations": 3,
+  "cross_chunk_replacement": {
+    "minimum_actual_chunks": 4,
+    "output_reallocations": 0,
+    "start": 45000,
+    "end": 75000,
+    "extra_request_budget": 512,
+    "replacement_bytes": 30720,
+    "inverse_and_snapshots": true
+  },
+  "killed_mutations": [
+    "narrow range",
+    "generic rope flatten",
+    "copy boxed",
+    "copy link",
+    "small overreserve",
+    "lost label"
+  ],
+  "static_checks": "fmt/check/clippy default+all features/rustdoc/public examples/counter examples and prior PS suites",
+  "root_lock_sha256": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+  "tool_sha256": {
+    "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+    "docs/performance/2026-11-30-metadata-ownership/audit-evidence.ps1": "F6AB8227D412720EECD23E153A50B3FFB38C332E55C06AFC1E0DEEB96EA166FA",
+    "scripts/extract-phase8-init-allocations.ps1": "74AA0DE95B1DC318D2BAA195482B479ABF7E8D40CDB629DEC46D4D1AC7D03532",
+    "scripts/tests/phase8-ownership-extraction.ps1": "6ABE82BA561874ADABCFFBE1363D8910ABA66452380ED5CC6F08125442ABD336",
+    "scripts/tests/phase8-ownership-audit.ps1": "F199D9EC884F4D1602AC7E25FBE10B2BD8C00C7BDBE8B843E8A90178CB63AEE5",
+    "scripts/phase8-ownership-identities.ps1": "77322F2F5D1A4BE17F1190E6C12F708E331D8C9909100DAA6D266044000C4313",
+    "scripts/tests/phase8-ownership-eol.ps1": "563EEFD09BFD32F9D57A04F6381CA394224DFAB1F2B8EF31C83DDC54CFFF20C8",
+    "scripts/phase8-evidence-identities.ps1": "2D33F1010B382F08C06612BE3519AFD2204B72D676F80294D529141E75E43EBD",
+    "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
+    "scripts/extract-phase8-ownership.ps1": "BB2248A9AD610B034D623F8A445EB227164D5DF6AB9F874268D016D275B87038"
+  },
+  "ci": "Final source SHA and push/PR three-OS checks are recorded in the PR."
+}
