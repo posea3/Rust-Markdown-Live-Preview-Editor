@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([ValidateSet('All','Source','Tool','Confirmation','History','Ownership')][string]$Only='All')
+param([ValidateSet('All','Source','Tool','Confirmation','History','Ownership','Distribution')][string]$Only='All')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $source=Join-Path $repo 'docs/performance/2026-11-30-metadata-ownership'
@@ -19,7 +19,7 @@ if($Only-eq 'All'){
 $dir=Copy-Evidence 'good'
 & (Join-Path $source 'audit-evidence.ps1') -Directory $dir -Repository $repo|Out-Null
 $verification=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
-if($verification.cohorts-ne 21-or $verification.completed_constructor_calls-ne 125-or $verification.completed_ownership_calls-ne 125-or $verification.verified_source_pins-ne 32-or $verification.verified_tool_pins-ne 10-or $verification.matching_actual_streaming_counter_values-ne 744){throw 'Published archive membership changed'}
+if($verification.cohorts-ne 21-or $verification.completed_constructor_calls-ne 125-or $verification.completed_ownership_calls-ne 125-or $verification.verified_source_pins-ne 32-or $verification.verified_tool_pins-ne 10-or $verification.verified_ownership_input_frames-ne 62-or $verification.matching_actual_streaming_counter_values-ne 744){throw 'Published archive membership changed'}
 $dir=Copy-Evidence 'provenance'
 $rows=@(Import-Csv (Join-Path $dir 'cohorts.csv'));$rows[0].source_commit='0000000000000000000000000000000000000000';$rows|Export-Csv (Join-Path $dir 'cohorts.csv') -NoTypeInformation
 Reject $dir '*provenance differs*'
@@ -79,5 +79,22 @@ if($Only-in @('All','Ownership')){
  if($changed-ceq $text){throw 'Ownership capacity mutation did not apply'}
  [IO.File]::WriteAllText($path,$changed)
  Reject $dir '*Actual ownership allocation/capacity model differs*'
+}
+if($Only-in @('All','Distribution')){
+ foreach($case in @(@{name='sample-calls';call=3;column=4;variant='after';sign=-1},@{name='warmup-calls';call=1;column=4;variant='after';sign=-1},@{name='sample-input';call=3;column=5;variant='before';sign=1})){
+  $dir=Copy-Evidence ('ownership-'+$case.name);$path=Join-Path $dir ('detail-'+$case.variant+'-warmed/mixed-10kb.stages.log')
+  $text=[IO.File]::ReadAllText($path);$pattern='(?m)^ownership-metric,'+$case.call+',(fenced_info|link_destination),borrowed,[^\r\n]+'
+  $matches=[regex]::Matches($text,$pattern)
+  if($matches.Count-ne 2){throw 'Distribution mutation did not target two fields'}
+  $changed=([regex]$pattern).Replace($text,{
+   param($match)
+   $parts=$match.Value-split ',';$delta=if($parts[2]-eq 'fenced_info'){$case.sign}else{-$case.sign}
+   $parts[$case.column]=[string]([long]$parts[$case.column]+$delta)
+   return $parts-join ','
+  })
+  if($changed-ceq $text){throw 'Distribution mutation did not apply'}
+  [IO.File]::WriteAllText($path,$changed)
+  Reject $dir '*Ownership input distribution changed within frame*'
+ }
 }
 Write-Output "PASS: archive audit $Only cases ($root)"

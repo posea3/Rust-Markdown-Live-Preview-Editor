@@ -196,13 +196,25 @@ foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
   $initCalls++;$treeModels++
  }
 }
-$ownershipFrames=@{};$ownershipCells=@{};$ownershipCalls=0;$ownershipGroups=0;$ownershipCensors=0
+$ownershipFrames=@{};$ownershipCells=@{};$ownershipInputs=@{};$ownershipCalls=0;$ownershipGroups=0;$ownershipCensors=0;$ownershipInputFrames=0
 $ownershipMetrics=@('calls','input_bytes','output_capacity')+$metrics
 foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
  $dir=Join-Path $Directory $cohort.cohort
  & (Join-Path $Repository 'scripts/extract-phase8-ownership.ps1') -Directory $dir|Out-Null
  $cells=@(Import-Csv (Join-Path $dir 'ownership.csv'));$ownedFrames=@(Import-Csv (Join-Path $dir 'ownership-frames.csv'))
  $ownershipFrames[$cohort.cohort]=$ownedFrames;$ownershipCells[$cohort.cohort]=$cells
+ $inputs=@{}
+ foreach($frame in $ownedFrames){
+  if($frame.complete-cne 'True'){continue};$identity=Identity $frame
+  if($inputs.ContainsKey($identity)){throw 'Duplicate completed ownership input frame'}
+  $inputs[$identity]=@{}
+ }
+ foreach($cell in $cells){
+  if($cell.complete-cne 'True'){continue};$identity=Identity $cell;$key=$cell.field+'|'+$cell.representation
+  if(-not $inputs.ContainsKey($identity)-or $inputs[$identity].ContainsKey($key)){throw 'Orphan/duplicate ownership input cell'}
+  $inputs[$identity][$key]=$cell
+ }
+ $ownershipInputs[$cohort.cohort]=$inputs
  $ownershipCensors+=@(Import-Csv (Join-Path $dir 'ownership-censored.csv')).Count
  $summary=@(Import-Csv (Join-Path $dir 'ownership-summary.csv'));$summaryIndex=@{}
  foreach($row in $summary){$key=@($row.fixture,$row.phase,$row.field,$row.representation,$row.metric)-join '|';if($summaryIndex.ContainsKey($key)){throw 'Duplicate ownership summary'};$summaryIndex[$key]=$row}
@@ -245,6 +257,13 @@ foreach($suffix in @('warmed','10mb')){
   $capacitySaved=[long]$ownedA[0].output_capacity-[long]$ownedB[0].output_capacity
   if($oldNet-$newNet-ne $capacitySaved-or [long]$a[0].allocations-[long]$b[0].allocations-ne [long]$ownedA[0].allocations-[long]$ownedB[0].allocations-or [long]$a[0].bytes_allocated-[long]$b[0].bytes_allocated-ne [long]$ownedA[0].bytes_allocated-[long]$ownedB[0].bytes_allocated){throw 'Actual ownership allocation/capacity model differs'}
   foreach($field in @('calls','input_bytes')){if($ownedA[0].$field-cne $ownedB[0].$field){throw 'Metadata input ownership changed'}}
+  $identity=Identity $shape;$left=$ownershipInputs['detail-before-'+$suffix][$identity];$right=$ownershipInputs['detail-after-'+$suffix][$identity]
+  if($null-eq $left-or $null-eq $right-or $left.Count-ne $right.Count){throw 'Ownership input distribution changed within frame'}
+  foreach($key in $left.Keys){
+   if(-not $right.ContainsKey($key)){throw 'Ownership input distribution changed within frame'}
+   foreach($field in @('calls','input_bytes')){if($left[$key].$field-cne $right[$key].$field){throw 'Ownership input distribution changed within frame'}}
+  }
+  $ownershipInputFrames++
   $retentionModels+=[pscustomobject]@{fixture=$shape.fixture;kind=$shape.kind;sample=$shape.sample;phase=$shape.phase;before_net_requested_bytes=$oldNet;after_net_requested_bytes=$newNet;metadata_capacity_saved_bytes=$capacitySaved}
   $shapePairs++
  }
@@ -272,5 +291,5 @@ $ownershipComparisons|Export-Csv (Join-Path $Directory 'ownership-comparison.csv
 $timingComparisons|Export-Csv (Join-Path $Directory 'timing-comparison.csv') -NoTypeInformation -Encoding utf8
 $allocationComparisons|Export-Csv (Join-Path $Directory 'allocation-comparison.csv') -NoTypeInformation -Encoding utf8
 $retentionModels|Export-Csv (Join-Path $Directory 'retention-model.csv') -NoTypeInformation -Encoding utf8
-[pscustomobject]@{cohorts=$cohorts.Count;unique_fixture_files=$fixtureFiles;completed_pipeline_frames=$frames;timing_summary_groups=$timingGroups;counter_summary_groups=$counterGroups;complete_outer_counter_links=$outerLinks;completed_detailed_calls=$completeCalls;matching_semantic_metadata_rows=$metadataMatches;confirmation_primary_metadata_matches=$confirmationMatches;verified_source_pins=$verifiedIdentities.sources;verified_tool_pins=$verifiedIdentities.tools;matching_actual_streaming_counter_values=$totalCounterMatches;verified_retention_models=$shapePairs;completed_ownership_calls=$ownershipCalls;ownership_comparisons=$ownershipComparisons.Count;ownership_summary_groups=$ownershipGroups;censored_ownership_calls=$ownershipCensors;completed_constructor_calls=$initCalls;verified_tree_request_models=$treeModels;censored_constructor_calls=$initCensors;timing_comparisons=$timingComparisons.Count;allocation_comparisons=$allocationComparisons.Count;censored_scopes=$censorCount}|ConvertTo-Json|Set-Content (Join-Path $Directory 'verification.json') -Encoding utf8
+[pscustomobject]@{cohorts=$cohorts.Count;unique_fixture_files=$fixtureFiles;completed_pipeline_frames=$frames;timing_summary_groups=$timingGroups;counter_summary_groups=$counterGroups;complete_outer_counter_links=$outerLinks;completed_detailed_calls=$completeCalls;matching_semantic_metadata_rows=$metadataMatches;confirmation_primary_metadata_matches=$confirmationMatches;verified_source_pins=$verifiedIdentities.sources;verified_tool_pins=$verifiedIdentities.tools;matching_actual_streaming_counter_values=$totalCounterMatches;verified_retention_models=$shapePairs;verified_ownership_input_frames=$ownershipInputFrames;completed_ownership_calls=$ownershipCalls;ownership_comparisons=$ownershipComparisons.Count;ownership_summary_groups=$ownershipGroups;censored_ownership_calls=$ownershipCensors;completed_constructor_calls=$initCalls;verified_tree_request_models=$treeModels;censored_constructor_calls=$initCensors;timing_comparisons=$timingComparisons.Count;allocation_comparisons=$allocationComparisons.Count;censored_scopes=$censorCount}|ConvertTo-Json|Set-Content (Join-Path $Directory 'verification.json') -Encoding utf8
 Get-Content (Join-Path $Directory 'verification.json')

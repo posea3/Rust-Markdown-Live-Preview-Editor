@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+param([ValidateSet('All','CrDelimiter','PartialBounds')][string]$Only='All')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $root=Join-Path $repo ('target/phase-08-metadata-ownership/extraction-'+[guid]::NewGuid().ToString('N'))
@@ -23,6 +24,7 @@ $valid=@('alloc-begin,1,streaming','ownership-begin,1,2',
  'ownership-metric,1,inline_code,boxed,1,24,24,1,1,0,24,24,0',
  'ownership-end,1,complete','alloc-end,1,complete')-join "`n"
 $valid+="`n"
+if($Only-eq 'All'){
 $dir=Fixture complete $valid;Run $dir
 $rows=@(Import-Csv (Join-Path $dir 'ownership.csv'))
 if($rows.Count-ne 2-or @($rows|Where-Object complete -ne True).Count-or $rows[1].representation-ne 'boxed'){throw 'Lost representation/complete rows'}
@@ -58,4 +60,33 @@ $dir=Fixture 'pending-before-residual' "alloc-begin,1,streaming`n" timeout False
 "scope,fixture,kind,sample,phase,call,stage,reason`nparse,f,sample,0,edit,1,syntax_and_parser_drop,timeout`n"|Set-Content (Join-Path $dir 'allocation-censored.csv') -NoNewline
 Run $dir
 if(@(Import-Csv (Join-Path $dir 'ownership-censored.csv')).Count-ne 1){throw 'Known pending parser call lost its ownership censor'}
+}
+if($Only-in @('All','CrDelimiter')){
+ $next=[regex]::Replace($valid,'(?m)^((?:alloc-begin|ownership-(?:begin|metric|end)|alloc-end)),1,','${1},2,')
+ foreach($tag in @('ownership-begin','ownership-metric','ownership-end')){
+  $line=[regex]::Match($next,"(?m)^$tag,[^\n]*\n")
+  if(-not $line.Success){throw 'Missing delimiter-cut record'}
+  $crTrace=($valid+$next.Substring(0,$line.Index+$line.Length-1)).Replace("`n","`r`n")+"`r"
+  $dir=Fixture ('cr-cut-'+$tag) $crTrace timeout
+  Add-Content (Join-Path $dir 'allocation-parse.csv') 'f,sample,1,edit,2,syntax_and_parser_drop,False,5,2,3,100,50,-4'
+  Run $dir
+  $frames=@(Import-Csv (Join-Path $dir 'ownership-frames.csv'));$cells=@(Import-Csv (Join-Path $dir 'ownership.csv'))
+  $summary=@(Import-Csv (Join-Path $dir 'ownership-summary.csv'));$censors=@(Import-Csv (Join-Path $dir 'ownership-censored.csv'))
+  if($frames.Count-ne 2-or @($frames|Where-Object{$_.call-eq '1'-and $_.complete-eq 'True'}).Count-ne 1-or @($frames|Where-Object{$_.call-eq '2'-and $_.complete-eq 'False'}).Count-ne 1){throw 'CR delimiter cut lost completed or pending frame'}
+  if(@($cells|Where-Object{$_.call-eq '1'-and $_.complete-eq 'True'}).Count-ne 2-or @($cells|Where-Object{$_.call-eq '2'-and $_.complete-eq 'True'}).Count){throw 'CR delimiter cut changed confirmed observations'}
+  if($summary.Count-ne 18-or @($summary|Where-Object completed_samples -ne '1').Count-or $censors.Count-ne 1-or $censors[0].call-ne '2'){throw 'Unconfirmed CR delimiter entered summaries or lost censor'}
+ }
+ $dir=Fixture 'cr-cut-invalid-completion' (Mutate $crTrace 'ownership-end,2,complete' 'ownership-end,2,invalid') timeout
+ Add-Content (Join-Path $dir 'allocation-parse.csv') 'f,sample,1,edit,2,syntax_and_parser_drop,False,5,2,3,100,50,-4'
+ Run $dir $true
+}
+if($Only-in @('All','PartialBounds')){
+ $limits=@(5,2,3,100,50)
+ for($counter=0;$counter-lt $limits.Count;$counter++){
+  $parts='ownership-metric,1,heading,borrowed,1,4,8,1,0,0,8,0,0'-split ','
+  $parts[7+$counter]=[string]($limits[$counter]+1)
+  $trace=(@('alloc-begin,1,streaming','ownership-begin,1,2',($parts-join ','))-join "`n")+"`n"
+  Run (Fixture ('partial-bound-'+$counter) $trace timeout False) $true
+ }
+}
 Write-Output "PASS: $cases ownership extraction cases ($root)"

@@ -59,12 +59,16 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
  $frames=@{};$active=$null;$parseCall=$null
  $lines=@($text-split '\r?\n');$last=$lines.Count-1;while($last-ge 0-and $lines[$last]-eq ''){$last--}
  for($index=0;$index-le $last;$index++){
-  $parts=$lines[$index]-split ','
+  $line=$lines[$index];$unconfirmed=$interrupted-and $index-eq $last-and -not $text.EndsWith("`n",[StringComparison]::Ordinal)
+  # A final CR can be the first byte of a torn CRLF delimiter. Its payload
+  # still needs strict prefix validation and must remain unconfirmed.
+  if($unconfirmed-and $line.EndsWith("`r",[StringComparison]::Ordinal)){$line=$line.Substring(0,$line.Length-1)}
+  $parts=$line-split ','
   if($parts[0]-ceq 'alloc-begin'){$parseCall=$parts[1];continue}
   if($parts[0]-ceq 'alloc-end'){$parseCall=$null;continue}
   if(-not $parts[0].StartsWith('ownership-',[StringComparison]::Ordinal)){continue}
   if($null-eq $parseCall){throw 'Ownership record outside parent frame'}
-  if($interrupted-and $index-eq $last-and -not $text.EndsWith("`n",[StringComparison]::Ordinal)){Tail $parts $active $parseCall;continue}
+  if($unconfirmed){Tail $parts $active $parseCall;continue}
   if($parts.Count-lt 2-or $parts[1]-cne $parseCall-or -not $expected.ContainsKey($parts[1])){throw 'Orphan ownership identity'}
   $call=$parts[1];$parent=$expected[$call]
   if($parts[0]-ceq 'ownership-begin'){
@@ -84,14 +88,16 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
    $record=[pscustomobject]$row;$active.rows+=@($record);$rows+=@($record);$active.last=$ordinal;continue
   }
   if($parts[0]-cne 'ownership-end'-or $parts.Count-ne 3-or $parts[2]-cne 'complete'-or $active.rows.Count-ne $active.count){throw 'Malformed ownership completion'}
-  foreach($counter in $counters[0..4]){
-   $sum=[decimal]0;foreach($row in $active.rows){$sum+=[decimal]$row.$counter}
-   if($sum-gt [decimal]$parent.$counter){throw 'Ownership requests exceed syntax residual'}
-  }
   $active.ended=$true;$active=$null
  }
  foreach($call in $expected.Keys){
   $parent=$expected[$call];$frame=$frames[$call];$complete=$null-ne $frame-and $frame.ended-and $parent.complete-ceq 'True'
+  if($null-ne $frame){
+   foreach($counter in $counters[0..4]){
+    $sum=[decimal]0;foreach($row in $frame.rows){$sum+=[decimal]$row.$counter}
+    if($sum-gt [decimal]$parent.$counter){throw 'Ownership requests exceed syntax residual'}
+   }
+  }
   if($parent.complete-ceq 'True'-and -not $complete){throw 'Completed parse missing ownership attribution'}
   if(-not $complete-and -not $interrupted){throw 'Incomplete ownership in completed process'}
   if($complete){foreach($row in $frame.rows){$row.complete=$true}}
