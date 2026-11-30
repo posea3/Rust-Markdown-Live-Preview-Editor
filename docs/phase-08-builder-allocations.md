@@ -76,3 +76,5 @@ These are remaining measurements and profile-gated implementation candidates, no
 | Native measurement / integration | GPU, presentation and input latency; exact/foreign heap; Windows/macOS native and IME acceptance; integrate the authorized PR stack and rerun main CI/performance regressions before declaring Phase8complete. |
 
 Phase9then remains the library/1.0gate: API stability, accessibility semantics, fuzz/no-panic corpus, dependency-upgrade acceptance, adapter documentation and final platform/IME acceptance. See the [roadmap](roadmap.md).
+
+Final review fixes validate numeric-parent order at the transcript byte position, reject duplicates after builder completion (including torn prefixes), and route detailed reanalysis through a builder-aware parent fork/pipeline. This recovers a lone b cut after an earlier completed call without changing historical collectors or raw logs. Collector31LF/CRLF, pipeline6end-to-end interruption/nested-state cases, request-model6and archive-integrity6cases cover the composed behavior. Final source verification remains327default/339all-feature passes (one ignored each), with vendor/static/public-example checks.

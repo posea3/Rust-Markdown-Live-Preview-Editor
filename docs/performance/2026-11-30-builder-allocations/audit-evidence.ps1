@@ -102,7 +102,11 @@ foreach($cohort in $cohorts){
  $rawByCohort[$cohort.cohort]=$rows
  $timingGroups+=Audit-Timings $rows @(Import-Csv (Join-Path $dir 'summary.csv'))
  if($cohort.mode-ne 'normal'){
-  & (Join-Path $Repository 'scripts/extract-phase8-allocations.ps1') -Directory $dir|Out-Null
+  if($cohort.mode-eq 'detail'){
+   & (Join-Path $Repository 'scripts/extract-phase8-builder-pipeline.ps1') -Directory $dir|Out-Null
+  }else{
+   & (Join-Path $Repository 'scripts/extract-phase8-allocations.ps1') -Directory $dir|Out-Null
+  }
   $outer=@(Import-Csv (Join-Path $dir 'allocation-outer.csv'));$inner=@(Import-Csv (Join-Path $dir 'allocation-parse.csv'));$shape=@(Import-Csv (Join-Path $dir 'allocation-shape.csv'));$censors=@(Import-Csv (Join-Path $dir 'allocation-censored.csv'))
   $outerByCohort[$cohort.cohort]=$outer;$parseByCohort[$cohort.cohort]=$inner;$shapeByCohort[$cohort.cohort]=$shape
   $counterGroups+=Audit-Counters $outer $inner @(Import-Csv (Join-Path $dir 'allocation-summary.csv'))
@@ -175,7 +179,6 @@ foreach($control in ($cohorts|Where-Object cohort -Match '^confirm(?:10)?-')){
 $initByCohort=@{};$initShapesByCohort=@{};$initCalls=0;$initCensors=0;$treeModels=0
 foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
  $dir=Join-Path $Directory $cohort.cohort
- & (Join-Path $Repository 'scripts/extract-phase8-init-allocations.ps1') -Directory $dir|Out-Null
  $init=@(Import-Csv (Join-Path $dir 'init-allocations.csv'));$initShape=@(Import-Csv (Join-Path $dir 'init-shape.csv'))
  $initByCohort[$cohort.cohort]=$init;$initShapesByCohort[$cohort.cohort]=$initShape
  $initSummary=@(Import-Csv (Join-Path $dir 'init-summary.csv'))
@@ -201,7 +204,6 @@ $ownershipFrames=@{};$ownershipCells=@{};$ownershipInputs=@{};$ownershipCalls=0;
 $ownershipMetrics=@('calls','input_bytes','output_capacity')+$metrics
 foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
  $dir=Join-Path $Directory $cohort.cohort
- & (Join-Path $Repository 'scripts/extract-phase8-ownership.ps1') -Directory $dir|Out-Null
  $cells=@(Import-Csv (Join-Path $dir 'ownership.csv'));$ownedFrames=@(Import-Csv (Join-Path $dir 'ownership-frames.csv'))
  $ownershipFrames[$cohort.cohort]=$ownedFrames;$ownershipCells[$cohort.cohort]=$cells
  $inputs=@{}
@@ -245,7 +247,6 @@ foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
 $builderByCohort=@{};$builderShapes=@{};$builderCalls=0;$builderCensors=0;$builderSummaryGroups=0
 foreach($cohort in ($cohorts|Where-Object mode -eq 'detail')){
  $dir=Join-Path $Directory $cohort.cohort
- & (Join-Path $Repository 'scripts/extract-phase8-builder.ps1') -Directory $dir|Out-Null
  $records=@(Import-Csv (Join-Path $dir 'builder-allocations.csv'));$shapes=@(Import-Csv (Join-Path $dir 'builder-shape.csv'))
  $builderByCohort[$cohort.cohort]=$records;$builderShapes[$cohort.cohort]=$shapes
  $builderCensors+=@(Import-Csv (Join-Path $dir 'builder-censored.csv')).Count

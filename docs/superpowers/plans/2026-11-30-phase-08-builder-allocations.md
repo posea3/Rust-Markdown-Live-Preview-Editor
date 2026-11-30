@@ -49,4 +49,4 @@
 **Interfaces:** existing main/ABBA protocol; new builder partition and per-frame shapes, retained child-capacity model, provenance/pins/membership. Source fields unchanged except selected implementation; final tools pinned separately.
 
 - [x] Capture after/ABBA; derive/audit all figures including adverse samples and actual interruption. Original+adversarial evidence and prior suites pass.
-- [ ] Publish report and remaining-stage roadmap; one fresh full-range review, one Important/Critical test-first fix pass, defer Minor. Draft above28, verify6exact-head CIjobs/new steps, collect rulings/minors, remove only owned temporary directory.
+- [x] Publish report and remaining-stage roadmap; one fresh full-range review, one Important/Critical test-first fix pass, defer Minor. Draft above28, verify6exact-head CIjobs/new steps, collect rulings/minors, remove only owned temporary directory.

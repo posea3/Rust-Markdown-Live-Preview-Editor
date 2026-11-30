@@ -39,17 +39,25 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
  }
   foreach($parent in $pendingParents|Where-Object fixture -CEQ $process.fixture){
   if(-not $expected.ContainsKey($parent.call)){$expected[$parent.call]=[pscustomobject]@{fixture=$parent.fixture;kind=$parent.kind;sample=$parent.sample;phase=$parent.phase;call=$parent.call;complete='False';known=$false}}
- } $frames=@{};$active=$null;$parseCall=$null
+ } $frames=@{};$active=$null;$parseCall=$null;$numericSeen=@{}
  if($transcript.Length-gt 0-and -not $transcript.EndsWith("`n",[StringComparison]::Ordinal)-and -not $interrupted){throw 'Unconfirmed builder transcript tail in completed process'}
  $lines=@($transcript-split '\r?\n');$last=$lines.Count-1
  while($last-ge 0-and $lines[$last]-eq ''){$last--}
  for($index=0;$index-le $last;$index++){
   $line=$lines[$index];if($interrupted-and $index-eq $last-and -not $transcript.EndsWith("`n",[StringComparison]::Ordinal)-and $line.EndsWith("`r",[StringComparison]::Ordinal)){$line=$line.Substring(0,$line.Length-1)};$p=$line-split ','
+  $tail=$interrupted-and $index-eq $last-and -not $transcript.EndsWith("`n",[StringComparison]::Ordinal)
   if($p[0]-ceq 'alloc-begin'){$parseCall=$p[1];continue}
   if($p[0]-ceq 'alloc-end'){$parseCall=$null;continue}
-  if(-not $line.StartsWith('builder-',[StringComparison]::Ordinal)){continue}
+  if($p[0]-ceq 'alloc-metric'-and $p.Count-ge 3-and $p[2]-ceq 'syntax_and_parser_drop'-and -not $tail){
+   if($p.Count-ne 9-or $null-eq $parseCall-or $p[1]-cne $parseCall-or -not $expected.ContainsKey($parseCall)-or -not $expected[$parseCall].known-or $numericSeen.ContainsKey($parseCall)){throw 'Missing/duplicate numeric builder parent at transcript position'}
+   for($n=0;$n-lt 6;$n++){$value=Number $p[$n+3] ($n-eq 5);if($value-ne (Number $expected[$parseCall].($metrics[$n]) ($n-eq 5))){throw 'Numeric builder parent differs from allocation table'}}
+   $numericSeen[$parseCall]=$true;continue
+  }
+  $prefix=$tail-and $p.Count-eq 1-and $p[0].Length-gt 0-and 'builder-'.StartsWith($p[0],[StringComparison]::Ordinal)
+  if(-not $line.StartsWith('builder-',[StringComparison]::Ordinal)-and -not $prefix){continue}
   if($null-eq $parseCall){throw 'Builder record outside parent allocation frame'}
-  $tail=$interrupted-and $index-eq $last-and -not $transcript.EndsWith("`n",[StringComparison]::Ordinal)
+  if(-not $numericSeen.ContainsKey($parseCall)){throw 'Builder record precedes numeric parent'}
+  if($frames.ContainsKey($parseCall)-and $frames[$parseCall].ended){throw 'Builder record follows completed frame'}
   if($tail){
    $token=if($null-eq $active-or $active.rows.Count-lt 6){'builder-metric'}elseif($null-eq $active.shape){'builder-shape'}else{'builder-end'}
    if(-not $token.StartsWith($p[0],[StringComparison]::Ordinal)-or ($p.Count-gt 1-and $p[0]-cne $token)){throw 'Malformed builder tail'}

@@ -11,7 +11,7 @@ if($Only-eq 'All'){
  $dir=Copy-Evidence good
  & (Join-Path $source 'audit-evidence.ps1') -Directory $dir -Repository $repo|Out-Null
  $v=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
- if($v.cohorts-ne 21-or $v.completed_builder_calls-ne 124-or $v.censored_builder_calls-ne 1-or $v.verified_retention_models-ne 62-or $v.verified_source_pins-ne 38-or $v.verified_tool_pins-ne 13){throw 'Published builder archive membership differs'}
+ if($v.cohorts-ne 21-or $v.completed_builder_calls-ne 124-or $v.censored_builder_calls-ne 1-or $v.verified_retention_models-ne 62-or $v.verified_source_pins-ne 38-or $v.verified_tool_pins-ne 16){throw 'Published builder archive membership differs'}
 }
 if($Only-in @('All','Partition')){
  $dir=Copy-Evidence partition;$path=Join-Path $dir 'detail-before-warmed/mixed-10kb.stages.log';$text=[IO.File]::ReadAllText($path)

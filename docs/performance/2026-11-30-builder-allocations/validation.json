@@ -1,44 +1,48 @@
 {
-  "builder_integrity_cases": 6,
+  "builder_request_model_cases": 6,
+  "vendor_interval": 1,
+  "source_before": "a3c084525703b802a365e9cec00016bda2d553f0",
+  "tool_sha256": {
+    "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
+    "scripts/extract-phase8-ownership.ps1": "077E3EE545FF2A6AA2A47FF57826D9132EB1D4D375CA598543F156D3658D4212",
+    "scripts/extract-phase8-builder.ps1": "54FE23315F9D18D5C32ED5CABCE3DA6F6B0EC0DD530183650F1A255FC9C77382",
+    "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+    "scripts/extract-phase8-init-allocations.ps1": "74AA0DE95B1DC318D2BAA195482B479ABF7E8D40CDB629DEC46D4D1AC7D03532",
+    "docs/performance/2026-11-30-builder-allocations/audit-evidence.ps1": "AF5CBE92ACE78A05F649DA7FC7E7F717CA6E1015C3D7C891ECC7D96099C7E098",
+    "scripts/tests/phase8-builder-pipeline.ps1": "490CE7FD4EF1DC8F9BC37397F16B3D334C563AEFA16A5C8FEBFDA9FB9B34C78B",
+    "scripts/extract-phase8-builder-pipeline.ps1": "51869D3D5B903959F4F945701BE50CC27743355F03D30FFA2594CBCE5FB85B93",
+    "scripts/tests/phase8-builder-extraction.ps1": "C74AB08F8F432588D72090CEE0212A22C19353D74C456F2EEC3D5BF7E1C8C4DB",
+    "scripts/phase8-builder-identities.ps1": "B3777BC6DE8B920822A61E915B1042653DCFDE111E313916C736287B7A248452",
+    "scripts/tests/phase8-builder-models.ps1": "139B5E948C4790519498D14497BFEF846F428D9C1E07DFEBB5A051EAA66A44F1",
+    "scripts/tests/phase8-builder-eol.ps1": "B86B300B3590B395FFEADA8B27D35346D835ADF9B4A47E97FAE3729E51A9FF9E",
+    "scripts/phase8-builder-models.ps1": "A2E9DC17242F4950165B8BBFDE715859F63F44F1A8669EB7C01D683E530B3C9F",
+    "scripts/tests/phase8-builder-audit.ps1": "330423864D0DD40AB47AB5EA8F11A1E64526E3393B78DBCE92527561692A688E",
+    "scripts/extract-phase8-builder-parents.ps1": "76473C947B99D1B27C3F5A0F78B7A1682DAFEB0585AB850C408F8D455F9F9A9A",
+    "scripts/phase8-evidence-identities.ps1": "2D33F1010B382F08C06612BE3519AFD2204B72D676F80294D529141E75E43EBD"
+  },
+  "workspace_default": {
+    "ignored": 1,
+    "failed": 0,
+    "passed": 327
+  },
   "root_lock_sha256": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
   "resource_red": "4096slots exceeds2048budget",
-  "tool_sha256": {
-    "scripts/phase8-builder-models.ps1": "A2E9DC17242F4950165B8BBFDE715859F63F44F1A8669EB7C01D683E530B3C9F",
-    "scripts/tests/phase8-builder-eol.ps1": "B86B300B3590B395FFEADA8B27D35346D835ADF9B4A47E97FAE3729E51A9FF9E",
-    "scripts/phase8-evidence-identities.ps1": "2D33F1010B382F08C06612BE3519AFD2204B72D676F80294D529141E75E43EBD",
-    "scripts/tests/phase8-builder-models.ps1": "139B5E948C4790519498D14497BFEF846F428D9C1E07DFEBB5A051EAA66A44F1",
-    "scripts/tests/phase8-builder-audit.ps1": "77EB0FCB89D292E5A3B02C23E48095E2E8CE1F11333AE34CEF1DF1F4EBBD8021",
-    "scripts/extract-phase8-builder.ps1": "EDCBF7FFD7C075158D48C836D5207D83038121F4E2BC64B7F646012C8CD09120",
-    "scripts/extract-phase8-init-allocations.ps1": "74AA0DE95B1DC318D2BAA195482B479ABF7E8D40CDB629DEC46D4D1AC7D03532",
-    "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
-    "scripts/tests/phase8-builder-extraction.ps1": "6DA61327BD253AF9F43CEA4EC2F205D11DF8598009D9A279F7FAABB036D8F1E0",
-    "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
-    "docs/performance/2026-11-30-builder-allocations/audit-evidence.ps1": "4F6596509553BE81069F61DC36FC142F8A10F22DD116FCFC95A8630A9EA75EA7",
-    "scripts/extract-phase8-ownership.ps1": "077E3EE545FF2A6AA2A47FF57826D9132EB1D4D375CA598543F156D3658D4212",
-    "scripts/phase8-builder-identities.ps1": "438BE437978F9C12943A233E6C45CF34258353DEC7228F83235B1F73AB2E7EC7"
-  },
-  "ci": "Final source SHA and exact-head three-OS push/PR checks are recorded in the PR.",
   "vendor_scalar": 63,
-  "old_hint_mutant": "failed then restored",
-  "vendor_simd": 72,
-  "source_after": "7f48f4a87d5a38d4c20d899a661f5deae52e809b",
-  "workspace_default": {
-    "failed": 0,
-    "passed": 327,
-    "ignored": 1
-  },
-  "builder_extractor_cases": 25,
-  "builder_request_model_cases": 6,
+  "ci": "Final source SHA and exact-head three-OS push/PR checks are recorded in the PR.",
+  "builder_pipeline_cases": 6,
   "workspace_all_features": {
+    "ignored": 1,
     "failed": 0,
-    "passed": 339,
-    "ignored": 1
+    "passed": 339
   },
-  "source_before": "a3c084525703b802a365e9cec00016bda2d553f0",
-  "static_checks": "fmt/check/clippy default+all/rustdoc/public examples/counter examples/prior and new PS extraction",
+  "old_hint_mutant": "failed then restored",
+  "builder_integrity_cases": 6,
+  "source_after": "7f48f4a87d5a38d4c20d899a661f5deae52e809b",
+  "builder_extractor_cases": 31,
   "checkout_endings": [
     "LF",
     "CRLF"
   ],
-  "vendor_interval": 1
+  "vendor_simd": 72,
+  "static_checks": "fmt/check/clippy default+all/rustdoc/public examples/counter examples/prior and new PS extraction"
 }
