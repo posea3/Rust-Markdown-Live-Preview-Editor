@@ -137,7 +137,8 @@ impl SyntaxNode {
                 | SyntaxKind::Subscript
                 | SyntaxKind::Link
                 | SyntaxKind::Image => 1,
-                SyntaxKind::List { .. }
+                SyntaxKind::ListItem
+                | SyntaxKind::List { .. }
                 | SyntaxKind::Table
                 | SyntaxKind::TableHead
                 | SyntaxKind::TableRow => 2,
@@ -222,6 +223,40 @@ impl SyntaxSnapshot {
 #[cfg(test)]
 mod storage_tests {
     use super::*;
+
+    #[test]
+    fn list_item_child_storage_is_bounded_for_one_or_two_children_and_wide_items_stay_exact() {
+        let range = TextRange::empty(TextSize::ZERO);
+        let mut slots = 0;
+        for index in 0..1024 {
+            let mut item = SyntaxNode::new(SyntaxKind::ListItem, range);
+            assert_eq!(item.children.capacity(), 0);
+            for _ in 0..1 + index % 2 {
+                item.push_child(SyntaxNode::new(SyntaxKind::Text, range));
+            }
+            assert_eq!(item.children.len(), 1 + index % 2);
+            slots += item.children.capacity();
+        }
+        assert!(
+            slots <= 2048,
+            "one/two-child list items retained {slots} slots"
+        );
+        for count in [0, 1, 2, 3, 4, 5, 257] {
+            let mut item = SyntaxNode::new(SyntaxKind::ListItem, range);
+            for index in 0..count {
+                item.push_child(SyntaxNode::new(
+                    SyntaxKind::Heading((index % 6 + 1) as u8),
+                    range,
+                ));
+            }
+            let clone = item.clone();
+            drop(item);
+            assert_eq!(clone.children().len(), count);
+            for (index, node) in clone.children().iter().enumerate() {
+                assert_eq!(node.kind(), SyntaxKind::Heading((index % 6 + 1) as u8));
+            }
+        }
+    }
 
     #[test]
     fn metadata_const_access_and_explicit_none_remain_canonical() {

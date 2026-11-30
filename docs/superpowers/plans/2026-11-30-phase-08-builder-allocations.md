@@ -34,14 +34,14 @@
 **Files:** new performance archive/Cargo.lock.snapshot, frozen binaries in owned temporary directory.
 **Interfaces:** same fixture/harness/runner/lock across modes/variants; detail totals equal allocator-only; child requests/slots explain retained capacity.
 
-- [ ] Capture six before fixtures in all3modes, actual guarded interruption; record exact source/binary identities and measured candidate gate. Expected: semantic and numeric controls agree before production changes.
+- [x] Capture six before fixtures in all3modes, actual guarded interruption; record exact source/binary identities and measured candidate gate. Expected: semantic and numeric controls agree before production changes.
 
 ## Task3 — measured child capacity
 
 **Files:** syntax.rs and resource/semantic tests, selected bounded hint only.
 **Interfaces:** retain node layout and push_child/public contracts; no exact per-parent pre-count or extra traversal in normal builds.
 
-- [ ] Choose hint from Task2 distribution, write resource bound failing on old policy and empty/wide/clone tests. Observe RED; implement minimal hint, observe GREEN and old-hint mutant failure. Full workspace/default+all features/static/vendor/examples pass; commit and freeze after.
+- [x] Choose hint from Task2 distribution, write resource bound failing on old policy and empty/wide/clone tests. Observe RED; implement minimal hint, observe GREEN and old-hint mutant failure. Full workspace/default+all features/static/vendor/examples pass; commit and freeze after.
 
 ## Task4 — evidence and integration
 
