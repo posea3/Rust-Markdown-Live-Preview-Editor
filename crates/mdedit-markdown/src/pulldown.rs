@@ -16,6 +16,8 @@ use crate::{
 pub struct PulldownCmarkParser;
 
 #[cfg(all(test, feature = "parse-allocation-profiling"))]
+mod builder_tests;
+#[cfg(all(test, feature = "parse-allocation-profiling"))]
 mod ownership_tests;
 #[cfg(test)]
 mod reference;
@@ -33,7 +35,22 @@ mod profile;
 #[cfg(feature = "parse-allocation-profiling")]
 mod allocation;
 #[cfg(feature = "parse-allocation-profiling")]
+mod builder;
+#[cfg(feature = "parse-allocation-profiling")]
 mod ownership;
+
+macro_rules! builder_work {
+    ($profile:expr, $scope:ident, $work:expr) => {{
+        #[cfg(feature = "parse-allocation-profiling")]
+        {
+            builder::measure($profile, builder::Scope::$scope, || $work)
+        }
+        #[cfg(not(feature = "parse-allocation-profiling"))]
+        {
+            $work
+        }
+    }};
+}
 
 macro_rules! metadata_string {
     ($profile:expr, $field:ident, $value:ident) => {{
@@ -105,6 +122,8 @@ fn build_snapshot<'a>(
         events,
         #[cfg(feature = "parse-allocation-profiling")]
         None,
+        #[cfg(feature = "parse-allocation-profiling")]
+        None,
     )
 }
 
@@ -113,16 +132,21 @@ fn build_snapshot_impl<'a>(
     source: &'a str,
     events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
     #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
+    #[cfg(feature = "parse-allocation-profiling")] builder_profile: Option<&builder::Counters>,
 ) -> SyntaxSnapshot {
     let Ok(source_len) = TextSize::try_from_usize(source.len()) else {
         unreachable!("DocumentSnapshot already enforces the mdedit source-size limit");
     };
     let whole_range =
         TextRange::new(TextSize::ZERO, source_len).expect("zero-to-source-length range is ordered");
-    let mut stack = vec![OpenNode {
-        node: SyntaxNode::new(SyntaxKind::Document, whole_range),
-        expected_end: None,
-    }];
+    let mut stack = builder_work!(
+        builder_profile,
+        Stack,
+        vec![OpenNode {
+            node: SyntaxNode::new(SyntaxKind::Document, whole_range),
+            expected_end: None,
+        }]
+    );
 
     for (event, byte_range) in events {
         let Some(range) = checked_range(source, byte_range) else {
@@ -136,15 +160,24 @@ fn build_snapshot_impl<'a>(
         match event {
             Event::Start(tag) => {
                 let expected_end = tag.to_end();
-                stack.push(OpenNode {
-                    node: node_from_tag(
+                let node = builder_work!(
+                    builder_profile,
+                    Payload,
+                    node_from_tag(
                         tag,
                         range,
                         #[cfg(feature = "parse-allocation-profiling")]
                         profile,
-                    ),
-                    expected_end: Some(expected_end),
-                });
+                    )
+                );
+                builder_work!(
+                    builder_profile,
+                    Stack,
+                    stack.push(OpenNode {
+                        node,
+                        expected_end: Some(expected_end),
+                    })
+                );
             }
             Event::End(end) => {
                 if stack.len() == 1 {
@@ -163,23 +196,36 @@ fn build_snapshot_impl<'a>(
                         RawFallbackReason::MismatchedEndTag,
                     );
                 }
-                stack
-                    .last_mut()
-                    .expect("document root remains")
-                    .node
-                    .push_child(open.node);
+                builder_work!(
+                    builder_profile,
+                    Children,
+                    stack
+                        .last_mut()
+                        .expect("document root remains")
+                        .node
+                        .push_child(open.node)
+                );
             }
             leaf => {
-                stack
-                    .last_mut()
-                    .expect("document root remains")
-                    .node
-                    .push_child(node_from_event(
+                let node = builder_work!(
+                    builder_profile,
+                    Payload,
+                    node_from_event(
                         leaf,
                         range,
                         #[cfg(feature = "parse-allocation-profiling")]
                         profile,
-                    ));
+                    )
+                );
+                builder_work!(
+                    builder_profile,
+                    Children,
+                    stack
+                        .last_mut()
+                        .expect("document root remains")
+                        .node
+                        .push_child(node)
+                );
             }
         }
     }

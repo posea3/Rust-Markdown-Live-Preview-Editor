@@ -81,3 +81,5 @@ jobs:
         run: pwsh -NoProfile -File ./scripts/tests/phase8-ownership-eol.ps1
       - name: Metadata ownership evidence audit regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-ownership-audit.ps1
+      - name: Builder allocation extraction regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-eol.ps1
