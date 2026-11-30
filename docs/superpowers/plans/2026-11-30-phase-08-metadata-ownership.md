@@ -34,16 +34,20 @@
 **Files:** markdown private ownership module and builder observer hooks; allocation emitter; new ownership extractor/tests/EOL runner; shared fixture helper if needed; lock snapshot and CI.
 **Interfaces:** per-parse observer, no TLS. Ordered ownership-begin with declared count,at most39nonzero ownership-metric rows,ownership-end inside the completed alloc call, emitted outside totals. Each row: call,field,representation,calls,input_bytes,output_capacity and six counters. Old alloc/init protocols unchanged. Collector requires confirmed parent completion and checks summed unsigned counters are subsets of syntax residual, with malformed/orphan/torn/unknown-start tests.
 
-- [ ] Add focused counter/observer and collector tests; observe missing behavior RED. Implement feature-only probes, maintaining default before conversion expressions and drop order. Expected: field/class counts correct and distinct invocations isolated; default no markers.
-- [ ] Freeze same-harness normal/allocation/detail before executables at an instrumentation-only commit. Capture guarded six-fixture cohorts; include boxed-heavy control if needed, actual interruption and exact identities. Expected: detailed totals equal allocation-only counts; all semantics/constructor sums and fixture bytes match. Write measured gate here before production changes.
+- [x] Add focused counter/observer and collector tests; observe missing behavior RED. Implement feature-only probes, maintaining default before conversion expressions and drop order. Expected: field/class counts correct and distinct invocations isolated; default no markers.
+- [x] Freeze same-harness normal/allocation/detail before executables at an instrumentation-only commit. Capture guarded six-fixture cohorts; include boxed-heavy control if needed, actual interruption and exact identities. Expected: detailed totals equal allocation-only counts; all semantics/constructor sums and fixture bytes match. Write measured gate here before production changes.
 
 ## Task3 — Consume measured owned metadata
+
+**Before gate f90a80c:**10MBedit has43,103boxed display-math strings (560,339bytes) copied again;43,103borrowed fenced infos retain344,824bytes for172,412content bytes. Dense250,001footnote labels retain2,000,008bytes for250,001bytes. All372main before detailed/actual-streaming counters match. Select consuming CowStr::into_string: Boxed pointer reuse across every metadata string field; borrowed/inlined independent owned values. Expect10MB43,103fewer allocations and172,412retained bytes saved; dense1,750,007retained bytes saved. Counts/capacities, not a universal CPU claim, are the optimization gate.
+
+**Interruption observation:** the1s control terminated at2.59s after one fully observed parse, during subsequent untimed metadata work. Retain its completed scopes and zero fabricated parser censors. Main before/after comparisons exclude this interrupted cohort; synthetic partial/torn cases cover interrupted conversion frames.
 
 **Files:** private production metadata conversion; ownership/semantic/resource tests.
 **Interfaces:** consume CowStr::into_string where justified; source-independent public String metadata unchanged. Observer remains explicit; no state cache.
 
-- [ ] Choose exact resource bound from Task2; test boxed buffer reuse and borrowed/inline owned values across all fields, value ordering/clone/source-drop. Observe old-path RED.
-- [ ] Implement only selected ownership consumption; restoration/corruption mutants fail independent resource/semantic assertions. Expected: measured allocation/capacity reductions, no grammar/range/fallback changes. Full default/allfeature/static/vendor/public-example checks pass. Commit and freeze after.
+- [x] Choose exact resource bound from Task2; test boxed buffer reuse and borrowed/inline owned values across all fields, value ordering/clone/source-drop. Observe old-path RED.
+- [x] Implement only selected ownership consumption; restoration/corruption mutants fail independent resource/semantic assertions. Expected: measured allocation/capacity reductions, no grammar/range/fallback changes. Full default/allfeature/static/vendor/public-example checks pass. Commit and freeze after.
 
 ## Task4 — Reproducible evidence and integration
 

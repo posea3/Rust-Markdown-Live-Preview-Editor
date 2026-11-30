@@ -43,12 +43,12 @@ macro_rules! metadata_string {
                 $profile,
                 ownership::Field::$field,
                 ownership::describe(&$value),
-                || $value.to_string(),
+                || $value.into_string(),
             )
         }
         #[cfg(not(feature = "parse-allocation-profiling"))]
         {
-            $value.to_string()
+            $value.into_string()
         }
     }};
 }
@@ -292,11 +292,16 @@ fn node_from_tag(
             title,
             id,
         } => {
-            #[cfg(feature = "parse-allocation-profiling")]
-            let metadata =
-                profiled_link_metadata(link_type, &dest_url, &title, &id, profile, false);
-            #[cfg(not(feature = "parse-allocation-profiling"))]
-            let metadata = link_metadata(link_type, dest_url.as_ref(), title.as_ref(), id.as_ref());
+            let metadata = link_metadata(
+                link_type,
+                dest_url,
+                title,
+                id,
+                #[cfg(feature = "parse-allocation-profiling")]
+                profile,
+                #[cfg(feature = "parse-allocation-profiling")]
+                false,
+            );
             SyntaxNode::new(SyntaxKind::Link, range).with_metadata(SyntaxMetadata::Link(metadata))
         }
         Tag::Image {
@@ -305,10 +310,16 @@ fn node_from_tag(
             title,
             id,
         } => {
-            #[cfg(feature = "parse-allocation-profiling")]
-            let metadata = profiled_link_metadata(link_type, &dest_url, &title, &id, profile, true);
-            #[cfg(not(feature = "parse-allocation-profiling"))]
-            let metadata = link_metadata(link_type, dest_url.as_ref(), title.as_ref(), id.as_ref());
+            let metadata = link_metadata(
+                link_type,
+                dest_url,
+                title,
+                id,
+                #[cfg(feature = "parse-allocation-profiling")]
+                profile,
+                #[cfg(feature = "parse-allocation-profiling")]
+                true,
+            );
             SyntaxNode::new(SyntaxKind::Image, range).with_metadata(SyntaxMetadata::Image(metadata))
         }
         Tag::MetadataBlock(kind) => SyntaxNode::new(SyntaxKind::MetadataBlock, range)
@@ -355,21 +366,6 @@ fn node_from_event(
     }
 }
 
-#[cfg(not(feature = "parse-allocation-profiling"))]
-fn link_metadata(
-    link_type: LinkType,
-    destination: &str,
-    title: &str,
-    reference: &str,
-) -> SyntaxLinkMetadata {
-    SyntaxLinkMetadata::new(
-        link_kind(link_type),
-        destination.to_owned(),
-        title.to_owned(),
-        reference.to_owned(),
-    )
-}
-
 fn link_kind(link_type: LinkType) -> SyntaxLinkType {
     match link_type {
         LinkType::Inline => SyntaxLinkType::Inline,
@@ -387,41 +383,55 @@ fn link_kind(link_type: LinkType) -> SyntaxLinkType {
     }
 }
 
-#[cfg(feature = "parse-allocation-profiling")]
-fn profiled_link_metadata(
+fn link_metadata(
     link_type: LinkType,
-    destination: &pulldown_cmark::CowStr<'_>,
-    title: &pulldown_cmark::CowStr<'_>,
-    reference: &pulldown_cmark::CowStr<'_>,
-    profile: Option<&ownership::Counters>,
-    image: bool,
+    destination: pulldown_cmark::CowStr<'_>,
+    title: pulldown_cmark::CowStr<'_>,
+    reference: pulldown_cmark::CowStr<'_>,
+    #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
+    #[cfg(feature = "parse-allocation-profiling")] image: bool,
 ) -> SyntaxLinkMetadata {
-    use ownership::Field;
-    let fields = if image {
-        [
-            Field::ImageDestination,
-            Field::ImageTitle,
-            Field::ImageReference,
-        ]
-    } else {
-        [
-            Field::LinkDestination,
-            Field::LinkTitle,
-            Field::LinkReference,
-        ]
-    };
-    SyntaxLinkMetadata::new(
-        link_kind(link_type),
-        ownership::measure(profile, fields[0], ownership::describe(destination), || {
-            destination.as_ref().to_owned()
-        }),
-        ownership::measure(profile, fields[1], ownership::describe(title), || {
-            title.as_ref().to_owned()
-        }),
-        ownership::measure(profile, fields[2], ownership::describe(reference), || {
-            reference.as_ref().to_owned()
-        }),
-    )
+    #[cfg(feature = "parse-allocation-profiling")]
+    {
+        use ownership::Field;
+        let fields = if image {
+            [
+                Field::ImageDestination,
+                Field::ImageTitle,
+                Field::ImageReference,
+            ]
+        } else {
+            [
+                Field::LinkDestination,
+                Field::LinkTitle,
+                Field::LinkReference,
+            ]
+        };
+        SyntaxLinkMetadata::new(
+            link_kind(link_type),
+            ownership::measure(
+                profile,
+                fields[0],
+                ownership::describe(&destination),
+                || destination.into_string(),
+            ),
+            ownership::measure(profile, fields[1], ownership::describe(&title), || {
+                title.into_string()
+            }),
+            ownership::measure(profile, fields[2], ownership::describe(&reference), || {
+                reference.into_string()
+            }),
+        )
+    }
+    #[cfg(not(feature = "parse-allocation-profiling"))]
+    {
+        SyntaxLinkMetadata::new(
+            link_kind(link_type),
+            destination.into_string(),
+            title.into_string(),
+            reference.into_string(),
+        )
+    }
 }
 
 const fn block_quote_kind(kind: BlockQuoteKind) -> SyntaxBlockQuoteKind {
