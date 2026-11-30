@@ -38,6 +38,10 @@ mod allocation;
 mod builder;
 #[cfg(feature = "parse-allocation-profiling")]
 mod ownership;
+#[cfg(feature = "parse-allocation-profiling")]
+mod storage;
+#[cfg(all(test, feature = "parse-allocation-profiling"))]
+mod storage_shape_tests;
 
 macro_rules! builder_work {
     ($profile:expr, $scope:ident, $work:expr) => {{

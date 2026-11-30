@@ -89,3 +89,5 @@ jobs:
         run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-models.ps1
       - name: Builder allocation evidence audit regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-audit.ps1
+      - name: Storage extraction regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-eol.ps1
