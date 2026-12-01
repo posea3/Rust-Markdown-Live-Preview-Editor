@@ -1,0 +1,15 @@
+{
+  "run_id": "becda5ffc90b49ec8afd38b7566da369",
+  "role": "stages",
+  "features": "native-host-profiling",
+  "formal": true,
+  "source_dirty": false,
+  "schema": 2,
+  "build_manifest_sha256": "B9DB80BD4C2B01CF9F6013FAF0DF164A0DBADD5DCA45C0399F5043D80256F203",
+  "fixture": "mixed-10kb",
+  "started_utc": "2026-12-01T23:27:21.4948093+00:00",
+  "warmups": 1,
+  "source_commit": "89b7d302563515e1028633a67efc94275c847dba",
+  "binary_sha256": "96CCCCEAB0BCA12BF075AED90E90BCEF106E5560190D424758C7CD18D6D6C931",
+  "samples": 3
+}

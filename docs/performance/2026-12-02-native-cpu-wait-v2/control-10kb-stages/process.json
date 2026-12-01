@@ -1,0 +1,15 @@
+{
+  "run_id": "becda5ffc90b49ec8afd38b7566da369",
+  "pid": 21380,
+  "status": "completed",
+  "exit_code": 0,
+  "done": true,
+  "elapsed_ms": 5244.5217,
+  "observed_peak_working_set_bytes": 185851904,
+  "timeout_seconds": 90,
+  "shutdown_grace_seconds": 5,
+  "max_working_set_bytes": 1500000000,
+  "ui_cpu_100ns": 16250000,
+  "process_cpu_100ns": 18906250,
+  "error": ""
+}

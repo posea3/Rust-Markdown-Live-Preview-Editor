@@ -1,53 +1,53 @@
 # Phase8 — native editor CPU and non-executing time (Slice13)
 
-This continues draft PR31. The two requested deferred items are resolved: the TarReader audit declares PowerShell 7.3/.NET 7+ and checks runtime capability before use; the original constructor log is pinned and all 40 round/position/case/count/duration observations are validated against its historical benchmark source. Four medians after excluding rounds 0/1 reproduce. The estimate remains a microkernel result, not exclusive native CPU attribution.
+Windows protocol2 captures on 2026-12-02 show that the two total-only 1MB first edits take **13.587/13.637s wall and 13.438/13.469s reported UI CPU**. UI computation dominates these observations. The largest stage-mode CPU regions sit in rendering preparation, outside the parser scopes. No production CPU optimization or historical Slice11 cause is established.
 
-## Actual native path
+The deferred audit items are also resolved: the TarReader audit declares and checks PowerShell 7.3/.NET 7+, and the constructor reader requires one ordered release/test envelope around all40 observations, the exact test name and one terminal success. It rejects an early success, unrelated test envelope and subsequent failure. The original raw log and historical benchmark source remain pinned; four warmup-excluded medians reproduce.
 
-Measurements on 2026-12-02 Asia/Seoul use the real winit editor, EditorSession insertion, LivePreviewState, cosmic-text, glyphon and wgpu. The observer verifies its named-pipe client's owned PID and window-owning UI thread, including creation identities. No machine-wide trace, power or affinity change, dependency or Rust unsafe code is introduced. The native-host-profiling feature and scenario are absent from feature-off builds.
+## Corrected native measurement
 
-The single frozen executable has SHA256 DE52EE5987C774D761AEC0F39CD0C1E5A06F52671F90B09CC943664072ED8699, built from fd723d845ed5408d97cee0b982b89f05a45c2621. It runs total-only and stage modes using the same byte-identical fixtures. The host is Intel i5-3570; the recorded adapter is NVIDIA GeForce GTX 1060 3GB, Dx12, Fifo. The code requests a 960×680 logical-pixel window. These observations are specific to this host and scenario.
+The feature-only scenario uses the actual winit editor, EditorSession insertion, LivePreviewState, cosmic-text, glyphon and wgpu. One frozen binary serves both total-only and stage roles: producer **89b7d302563515e1028633a67efc94275c847dba**, SHA256 **96CCCCEAB0BCA12BF075AED90E90BCEF106E5560190D424758C7CD18D6D6C931**. Cargo compiler-artifact JSON supplies its executable path, including alternate target directories. Each formal capture requires a frozen manifest binding the binary and producer sources; an arbitrary executable cannot inherit the checkout HEAD.
 
-An internal scheduled event inserts x at source offset0, then waits through actual RedrawRequested/render/present return. Source and rendered display hashes are verified after timing; Undo/redraw/settling happen outside the edit interval. This is native application work, not OS keyboard/IME acceptance or physical photon presentation latency. Surface retries cannot complete a sample until present is actually called.
+The observer verifies its named-pipe client's owned PID, window-owning UI thread and process/thread creation identities. The host is Intel i5-3570 with NVIDIA GeForce GTX1060 3GB, Dx12/Fifo. Recorded physical viewport is960×680, scale1, top scroll. Actual caret/selection and viewport/scroll/reservation identities are recorded before each edit and after each successful frame/reset.
 
-Host wall clocks start after begin acknowledgement and freeze before end output. The external observer reads UI-thread user/kernel and process CPU counters before/after those boundaries. CPU brackets include a little boundary work; process CPU includes other application threads. [GetThreadTimes](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getthreadtimes) and [GetProcessTimes](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes) report accumulated execution in100ns units. Units do not establish endpoint accuracy. Busy/sleep/empty controls expose quantization: a representative80ms busy interval reports93.75ms UI CPU, while an80ms sleep interval reports0. Short scopes must not be treated as precise exclusive CPU costs.
+An internal event inserts x at source offset0 and waits through RedrawRequested/render/queue.present return. Root wall freezes and the external CPU end snapshot is acknowledged **before** evaluating projection-current, source/display hashes, context or fresh references. A fresh EditorSession and BlockCache compute the expected display from the known fixture/caret and observed widget reservations; the observed display/cache is not an input. This checks stale/cache drift, while sharing production projection rules and observed widget geometry. Async assets can legitimately change reservation context after startup, so reset identity uses its own recorded reservation-bound reference.
 
-## Bounded outcomes and accepted first edits
+Undo runs outside the edit interval. The next edit **and done** remain blocked until a real restored queue.present and its source/revision/reference/context proof. This also covers the final reset and surface retries longer than the former250ms timer;250ms settling begins after reset proof. Total/stage native smoke tests each exercise three edits and all three reset presents, then exit naturally. Internal driving and present return do not constitute OS keyboard/IME acceptance or physical photon latency.
 
-The original 12-process schedule uses 3 samples/1 edit warmup. Both 10KB and 100KB roles complete. All eight 1MB processes reach the 90s guard before finishing the complete sequence; their raw data remains unaccepted. Their whole-thread lifetime CPU observations range 77.1–87.1s during roughly 90.1s guarded runs. They are not pooled into complete-run timing statistics.
+The query-only observer reads [thread execution counters](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getthreadtimes) and [process execution counters](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes) in100ns units. Those units do not establish endpoint accuracy. CPU brackets include boundary overhead; process CPU includes other application threads. Controls and a31.25ms counter allowance prevent treating short scopes as exact costs. For example, confirm-0-total records80.002ms busy/78.125ms UI CPU,80.592ms sleep/0 CPU, and0.0013ms empty/0 CPU. The10KB total-only edit median is10.221ms wall/15.625ms UI CPU, exposing accounting granularity.
 
-The sequence also redraws Undo restorations outside the measured edit interval. To obtain complete native runs within the same guard, four additional balanced 1MB processes measure one first edit after startup with 0 edit warmups. All four finish and exit naturally. This is a different context from the censored 3/1 series, not warmed multi-edit latency acceptance.
+## First-edit results and limits
 
-| Cohort | Role | Edit wall ms | UI CPU ms | Process CPU ms | Counter-relative non-CPU lower ms |
-|---|---|---:|---:|---:|---:|
-|confirm-0-total|total|13801.4344|13500|13531.25|270.1844|
-|confirm-0-stages|stages|16973.4809|13718.75|13750|3223.4809|
-|confirm-1-stages|stages|23347.2102|14562.5|14593.75|8753.4602|
-|confirm-1-total|total|16316.0662|13781.25|13828.125|2503.5662|
+Four fresh balanced1MB processes use1sample/0edit warmups; each completes all startup/edit/reset/reference work and exits0 within the unchanged90s/1.5GB guard. Four10KB/100KB control processes use3samples/1edit warmup. Captures ran sequentially without concurrent builds/tests. These are host/scenario-specific observations, not warmed multi-edit acceptance.
 
-There is substantial native UI computation: total-only edits consume about13.5–13.8s reported UI CPU. Their wall times vary more,13.8–16.3s. Stage mode adds observer handshakes and its larger wall gaps cannot be attributed solely to the ordinary editor or compared as a speed gain.
+| Cohort | Wall ms | UI CPU ms | Process CPU ms | Counter-relative non-CPU lower ms |
+|---|---:|---:|---:|---:|
+|confirm-0-total|13586.803|13437.500|13437.500|118.053|
+|confirm-0-stages|14278.154|13515.625|13531.250|731.279|
+|confirm-1-stages|15032.749|13890.625|13921.875|1110.874|
+|confirm-1-total|13636.682|13468.750|13515.625|136.682|
 
-The lower residual is computed per interval as max(0,host_wall−UI_CPU−31.25ms), then summarized. The margin is two observed15.625ms accounting ticks, not an exact scheduler error bound. This is conservative relative to the reported counters. It cannot distinguish ready-but-descheduled time, blocking, faults or specific GPU waits, identify another process, or explain Slice11's historical1MB incident.
+The last column is max(0, host wall − reported UI CPU −31.25ms). It is counter-relative residual time, not exact scheduler, blocking, fault or GPU-wait attribution. Stage mode adds observer handshakes and remains separate from total-only measurements. The two total-only observations indicate substantial UI execution; comparing protocol versions does not establish a speedup.
 
-## Where the remaining UI work lies
+The original protocol1 archive retains all16 processes, including eight90s-censored1MB3sample/1warmup runs and four shorter confirmations. Review found that its projection-current check preceded the end snapshot and reset/caret/viewport/fresh-reference proof was absent. It is now [explicitly exploratory](phase-08-native-cpu-wait-v1.md). A restricted legacy extractor can reproduce only its original byte-pinned raw manifest/cohorts. Missing proof is not reconstructed, fresh protocol1 captures are not certified, and protocol1/2 timings are not pooled.
 
-The two stage confirmations account for13718.75/14562.5ms UI CPU at the edit root. Immediate child scopes account for3046.875/3062.5ms. The remaining reported CPU between probes is10671.875/11500ms. Nested parent/child intervals are inclusive and must not be summed together.
+## Remaining UI CPU regions
 
-The [scope-gap table](performance/2026-12-02-native-cpu-wait/scope-gaps.csv) partitions root reported UI CPU into disjoint immediate child scopes plus gaps. For the accepted1MB sample, the two largest gaps are:
+In each1MB stage sample, disjoint immediate child scopes plus counter gaps exactly reconcile the reported root UI CPU. The largest gaps are:
 
 | Observer boundaries | confirm-0-stages UI CPU ms | confirm-1-stages UI CPU ms |
 |---|---:|---:|
-|accessibility.end → text_prepare.begin|5296.875|5828.125|
-|text_prepare.end → surface_acquire.begin|5375|5671.875|
+|accessibility.end → text_prepare.begin|5343.750|5453.125|
+|text_prepare.end → surface_acquire.begin|5234.375|5437.500|
 
-The first source region constructs table/card text specifications, buffers and text areas before glyphon's prepare call. The second builds selection/widget geometry, image/math draw requests and renderer batches before surface acquisition. These are measured boundary regions, not a proof assigning every instruction to an individual helper. Counter bookends and protocol work also lie between probes.
+Together these regions account for10578.125/10890.625ms reported UI CPU. The first constructs table/card text specifications, buffers and text areas before glyphon preparation. The second builds selection/widget geometry, image/math draw requests and renderer batches before surface acquisition. These are observed boundary regions, not instruction-level attribution to individual helpers; bookends/protocol work also lie between probes.
 
-Per accepted frame, summed parse scopes report109.375ms UI CPU in each stage confirmation, while layout-refresh scopes report2343.75/2234.375ms and widget-reservation scopes687.5/828.125ms. Those are nested/inclusive categories, not an additive exclusive breakdown. The next useful profiling target is inside the two rendering-preparation regions; this evidence does not justify another guessed parser representation change.
+Summed per-frame parse scopes report93.75ms UI CPU in each stage sample. Layout-refresh categories report2187.5/2218.75ms and widget reservations750/765.625ms. Categories can be nested/inclusive and must not be summed into an exclusive breakdown. These observations prioritize profiling the two rendering-preparation regions before another parser representation change.
 
 ## Evidence, validation and remaining work
 
-The [portable archive](performance/2026-12-02-native-cpu-wait/README.md) preserves 16 cohorts: 8 complete and 8 censored, 16 accepted primary samples, 4 edit warmups and 364 accepted intervals. It verifies 315 producer source files, 13 current analysis tools, 128 original raw files, three fixture/display identity groups and all completed native intervals/frames. Censored traces are byte-pinned and guard/identity checked; they are not certified as completed sample tables. Root CPU/direct-scope/gap partitions and process lifetime observations are checked independently.
+The [corrected portable archive](performance/2026-12-02-native-cpu-wait-v2/README.md) contains8complete cohorts,16primary samples,4edit warmups,20observed reset presents,68context records and364intervals. It checks320producer source pins,18current tools,80original raw files and3fixture/reservation display groups. The stage graph requires parser children under layout refresh and valid acquire/retry/submit/present order. CPU checks reconcile UI/process subsets, endpoints/lifetimes and80ms controls. Fresh run markers/capture/producer manifests, known-source display references, caret/viewport/reset membership, guards and torn tails are checked. Archive failures invalidate root and all prior per-run success outputs before validation.
 
-Local default/all-feature workspace tests pass331/353 with2ignored diagnostics each. Runtime/constructor cases21, native protocol/C# cases20, original archive cases29, and native archive positive/adversarial cases11 cover the tools. Native total and stage smoke tests exercise the real Windows window, counters, render and natural exit. Exact final-head hosted CI and final review outcomes are recorded in the PR.
+The single final review found eight Important issues (including the regraded constructor envelope). One RED→GREEN/full-suite fix pass covers them. Local tests pass331default/355all-features (2ignored each),89native (1ignored), vendor63/72/1, fmt/check/Clippy, public examples/docs and compatibility suites. Runtime/constructor24, native protocol35, artifact provenance6, original parse archive29 and both native archive integrity suites cover the tools. Exact final-head hosted CI is recorded in the PR. The unused December1 native .gitattributes rule is deferred polish; the actual December2 and protocol2 directories have explicit byte-preserving rules.
 
-No production CPU optimization is retained. Slice11's storage savings remain intact and its historical adverse timing remains unresolved. Next measure the internals of text/buffer preparation and widget/draw geometry, then consider a measured fix with matched native before/after data. Revision-safe background work, block/projection reuse, viewport/layout caches, giant-line shaping and native/platform acceptance remain Phase8 work; Phase9hardening remains in the [roadmap](roadmap.md).
+Next profile text/buffer construction and widget/draw geometry inside the two measured regions, then evaluate a matched native before/after fix. Revision-safe background/incremental work, block/projection reuse, viewport/layout caches, giant-line shaping, native/platform validation and PR-stack integration remain Phase8 work. Phase9hardening remains in the [roadmap](roadmap.md). Earlier storage savings remain intact.

@@ -43,8 +43,8 @@ Interface: unique run/PID/window/UI-thread handshake; acknowledged nested begin/
 
 ## Task4 — review and integration
 
-- [ ] One fresh full-range review; one Important/Critical RED→GREEN/full-suite fix pass; collect all rulings/minors.
-- [ ] Commit/push/draft above31; verify exact-head six CI jobs/new steps and record outcomes in PR after last source commit. Collect decisions and remove only target/phase-08-native-cpu-wait.
+- [x] One fresh full-range review; eight Important findings fixed in one RED→GREEN/full-suite pass. Protocol2 producer89b7d30/frozen96CCCCEA;8complete corrected cohorts with320source/18tools/80raw pins,20reset presents/68contexts;35protocol/6provenance/24constructor/29old-archive/11legacy-native/11corrected-native cases GREEN. Rust331default/355all/89native and all static/vendor/examples/docs/compatibility checks GREEN. Five rulings and one deferred Minor collected.
+External integration gate: commit/push/draft above31; verify exact-head six CI jobs/new steps. Its final outcome is recorded in the PR body after the last source commit, rather than creating a new source head to record that head's CI. Collect decisions and remove only target/phase-08-native-cpu-wait.
 
 ### Final review correction (protocol 2)
 
