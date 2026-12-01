@@ -1,11 +1,12 @@
-#Requires -Version 7.0
+#Requires -Version 7.3
 param([string]$Directory=$PSScriptRoot,[string]$Repository=([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))))
 $ErrorActionPreference='Stop'
-$aggregateFiles=@('verification.json','comparison.csv','process-observations.csv','diagnostic-gaps.csv')
+$aggregateFiles=@('verification.json','comparison.csv','process-observations.csv','diagnostic-gaps.csv','constructor-summary.csv')
 foreach($file in $aggregateFiles){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
 . (Join-Path $Repository 'scripts/phase8-parse-latency-models.ps1')
 . (Join-Path $Repository 'scripts/phase8-parse-latency-identities.ps1')
 . (Join-Path $Repository 'scripts/phase8-csv-records.ps1')
+. (Join-Path $Repository 'scripts/phase8-constructor-latency.ps1')
 $validation=Get-Content (Join-Path $Directory 'validation.json') -Raw|ConvertFrom-Json -AsHashtable
 $tools=@(Get-Phase8LatencyToolFiles)
 if((Compare-Object @($tools|Sort-Object) @($validation.tool_sha256.Keys|Sort-Object))){throw 'Latency tool identity differs: inventory'}
@@ -24,6 +25,10 @@ Assert-Phase8Identity $environment.outline.syntax_sha256 ([IO.File]::ReadAllByte
 $cargo=$utf8.GetString($sources.tree['Cargo.toml']).Replace("`r`n","`n")+"`n[profile.release.package.mdedit-markdown]`ncodegen-units = 1`n"
 Assert-Phase8Identity $environment.cgu1.cargo_sha256 ($utf8.GetBytes($cargo)) 'Candidate Cargo profile differs';$sourcePins++
 $outputTree=Get-Phase8LatencyGitTree $Repository $environment.output.source_commit
+if($validation.constructor_source_commit-cne $environment.output.source_commit){throw 'Constructor source identity differs: revision'}
+Assert-Phase8Identity $validation.constructor_source_sha256 $outputTree['crates/mdedit-markdown/src/pulldown/latency_kernel_tests.rs'] 'Constructor source identity differs';$sourcePins++
+$constructor=Read-Phase8ConstructorLatency -Text ([IO.File]::ReadAllText((Join-Path $Directory 'constructor-kernel.log')))
+if((Get-FileHash -LiteralPath (Join-Path $Directory 'constructor-kernel.log')).Hash-cne $validation.constructor_log_sha256){throw 'Constructor log identity differs'}
 if($environment.output.source_path-cne $base.source_path){throw 'Output experiment source path differs'}
 Assert-Phase8Identity $environment.output.harness_sha256 $outputTree['crates/mdedit-markdown/examples/parse_latency.rs'] 'Output harness source differs';$sourcePins++
 foreach($file in @('Cargo.toml','crates/mdedit-markdown/src/syntax.rs')){if([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($outputTree[$file]))-cne [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($sources.tree[$file]))){throw 'Output experiment changed product storage/profile'};$sourcePins++}
@@ -175,8 +180,9 @@ try{
  $summary|Export-Csv -LiteralPath $staged['comparison.csv'] -NoTypeInformation
  $processRows|Export-Csv -LiteralPath $staged['process-observations.csv'] -NoTypeInformation
  $stageGaps|Export-Csv -LiteralPath $staged['diagnostic-gaps.csv'] -NoTypeInformation
- [ordered]@{cohorts=$cohorts.Count;kernel_cohorts=$kernelCount;pipeline_cohorts=$pipelineCount;accepted_kernel_samples=$samples;kernel_warmups=$warmups;pipeline_frames=$pipelineFrames;fixture_identity_groups=$gold.Count;source_pins=$sourcePins;tool_pins=$tools.Count;raw_capture_pins=$rawPins.Count;unaccepted_trials=1}|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
- foreach($file in @('comparison.csv','process-observations.csv','diagnostic-gaps.csv','verification.json')){Move-Item -LiteralPath $staged[$file] -Destination (Join-Path $Directory $file) -Force}
+ $constructor.summary|Export-Csv -LiteralPath $staged['constructor-summary.csv'] -NoTypeInformation
+ [ordered]@{cohorts=$cohorts.Count;kernel_cohorts=$kernelCount;pipeline_cohorts=$pipelineCount;accepted_kernel_samples=$samples;kernel_warmups=$warmups;pipeline_frames=$pipelineFrames;fixture_identity_groups=$gold.Count;source_pins=$sourcePins;tool_pins=$tools.Count;raw_capture_pins=$rawPins.Count;constructor_observations=$constructor.observations;constructor_raw_pins=1;unaccepted_trials=1}|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
+ foreach($file in @('comparison.csv','process-observations.csv','diagnostic-gaps.csv','constructor-summary.csv','verification.json')){Move-Item -LiteralPath $staged[$file] -Destination (Join-Path $Directory $file) -Force}
  $published=$true
 }finally{
  foreach($path in $staged.Values){if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}

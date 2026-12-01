@@ -1,6 +1,12 @@
+function Assert-Phase8LatencyRuntime {
+ param([version]$PowerShellVersion=$PSVersionTable.PSVersion,[bool]$TarReaderAvailable=($null-ne ('System.Formats.Tar.TarReader'-as [type])))
+ if($PowerShellVersion-lt [version]'7.3'){throw 'Phase8 archive audit requires PowerShell 7.3 or later (.NET 7+).'}
+ if(-not $TarReaderAvailable){throw 'Phase8 archive audit requires TarReader from .NET 7 or later.'}
+}
+Assert-Phase8LatencyRuntime
 . (Join-Path $PSScriptRoot 'phase8-evidence-identities.ps1')
 function Get-Phase8LatencyToolFiles {
- @('scripts/build-phase8-parse-latency.ps1','scripts/profile-phase8-parse-latency.ps1','scripts/extract-phase8-parse-latency.ps1','scripts/phase8-parse-latency-models.ps1','scripts/phase8-parse-latency-identities.ps1','scripts/tests/phase8-parse-latency.ps1','scripts/tests/phase8-parse-latency-models.ps1','scripts/tests/phase8-parse-latency-eol.ps1','scripts/tests/phase8-parse-latency-audit.ps1','scripts/profile-phase8.ps1','scripts/phase8-csv-records.ps1','scripts/phase8-evidence-identities.ps1','scripts/extract-phase8-allocations.ps1','docs/performance/2026-12-01-parse-latency/audit-evidence.ps1')
+ @('scripts/build-phase8-parse-latency.ps1','scripts/profile-phase8-parse-latency.ps1','scripts/extract-phase8-parse-latency.ps1','scripts/phase8-parse-latency-models.ps1','scripts/phase8-parse-latency-identities.ps1','scripts/phase8-constructor-latency.ps1','scripts/tests/phase8-constructor-latency.ps1','scripts/tests/phase8-parse-latency.ps1','scripts/tests/phase8-parse-latency-models.ps1','scripts/tests/phase8-parse-latency-eol.ps1','scripts/tests/phase8-parse-latency-audit.ps1','scripts/profile-phase8.ps1','scripts/phase8-csv-records.ps1','scripts/phase8-evidence-identities.ps1','scripts/extract-phase8-allocations.ps1','docs/performance/2026-12-01-parse-latency/audit-evidence.ps1')
 }
 function Get-Phase8LatencyGitTree([string]$Repository,[string]$Revision){
  if($Revision-cnotmatch '^[a-f0-9]{40}$'){throw 'Invalid latency source revision'}

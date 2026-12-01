@@ -1,15 +1,16 @@
-#Requires -Version 7.0
-param([switch]$ReviewOnly)
+#Requires -Version 7.3
+param([switch]$ReviewOnly,[switch]$ConstructorOnly)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $source=Join-Path $repo 'docs/performance/2026-12-01-parse-latency'
-$root=Join-Path $repo ('target/phase-08-parse-latency/audit-tests-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory -Force $root|Out-Null
+. (Join-Path $repo 'scripts/phase8-parse-latency-identities.ps1')
+$root=Join-Path $repo ('target/phase-08-native-cpu-wait/latency-audit-tests-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory -Force $root|Out-Null
 function Copy-Evidence($name){
  $dir=Join-Path $root $name;New-Item -ItemType Directory $dir|Out-Null;Copy-Item -Path (Join-Path $source '*') -Destination $dir -Recurse -Force
  # A regression edits this test or its auditor before capture-time pins change.
  # Reanalysis uses the actual current tools, except in the explicit false-pin case.
  $path=Join-Path $dir 'validation.json';$v=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable
- foreach($tool in @($v.tool_sha256.Keys)){$v.tool_sha256[$tool]=(Get-FileHash (Join-Path $repo $tool)).Hash}
+ $v.tool_sha256=@{};foreach($tool in (Get-Phase8LatencyToolFiles)){$v.tool_sha256[$tool]=(Get-FileHash (Join-Path $repo $tool)).Hash}
  $v|ConvertTo-Json -Depth 12|Set-Content $path
  return $dir
 }
@@ -20,7 +21,8 @@ if($v.cohorts-ne 107-or $v.kernel_cohorts-ne 95-or $v.pipeline_cohorts-ne 12-or 
 $cases=1;$failures=[Collections.Generic.List[string]]::new()
 $legacy=@('duplicate','order','missing','digest','stage','source','tool','pin','excluded')
 $review=@('pipeline-fixture','pipeline-extra','pipeline-order','pipeline-kind','pipeline-ns','pipeline-log-torn','pipeline-log-order','pipeline-elapsed-nan','pipeline-elapsed-over','pipeline-peak','pipeline-summary','pipeline-summary-nan','pipeline-summary-missing','replay','excluded-log','stale')
-$selected=if($ReviewOnly){$review}else{$legacy+$review}
+$constructor=@('constructor-case','constructor-identity','constructor-source')
+$selected=if($ConstructorOnly){$constructor}elseif($ReviewOnly){$review}else{$legacy+$review+$constructor}
 foreach($case in $selected){
  $dir=Copy-Evidence $case
  $pipeline=Join-Path $dir 'pipeline-a1'
@@ -49,6 +51,9 @@ foreach($case in $selected){
   pipeline-summary-missing{$path=Join-Path $pipeline 'summary.csv';$p=@(Import-Csv $path);$p[1..($p.Count-1)]|Export-Csv $path -NoTypeInformation;$message='*Pipeline summary*'}
   replay{foreach($file in @('kernel.csv','kernel.log','process.csv')){Copy-Item (Join-Path $dir "factor-normal-0-old/$file") (Join-Path $dir "factor-normal-1-old/$file") -Force};$message='*Duplicate primary capture*'}
   excluded-log{[IO.File]::WriteAllText((Join-Path $dir 'pinned-stage-0-outline/kernel.log'),'torn');$message='*Raw capture identity*'}
+  constructor-case{$path=Join-Path $dir 'constructor-kernel.log';$text=[IO.File]::ReadAllText($path);[IO.File]::WriteAllText($path,$text.Replace('ctor,0,0,0,','ctor,0,0,1,'));$message='*Constructor*'}
+  constructor-identity{$path=Join-Path $dir 'constructor-kernel.log';$text=[IO.File]::ReadAllText($path);[IO.File]::WriteAllText($path,$text.Replace('Compiling pulldown-cmark','Compiling renamed'));$message='*Constructor log identity*'}
+  constructor-source{$path=Join-Path $dir 'validation.json';$v=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$v.constructor_source_sha256='0'*64;$v|ConvertTo-Json -Depth 12|Set-Content $path;$message='*Constructor source identity*'}
   stale{
    Audit $dir
    [IO.File]::WriteAllText((Join-Path $dir 'factor-normal-0-old/kernel.csv'),'torn')
@@ -57,7 +62,7 @@ foreach($case in $selected){
  }
  try{
   Reject $dir $message
-  if($case-ceq 'stale'){foreach($file in @('comparison.csv','process-observations.csv','diagnostic-gaps.csv','verification.json')){if(Test-Path (Join-Path $dir $file)){throw "Stale aggregate success survives: $file"}}}
+  if($case-ceq 'stale'){foreach($file in @('comparison.csv','process-observations.csv','diagnostic-gaps.csv','constructor-summary.csv','verification.json')){if(Test-Path (Join-Path $dir $file)){throw "Stale aggregate success survives: $file"}}}
   $cases++;Write-Output "PASS $case"
  }catch{$failures.Add("${case}: $($_.Exception.Message)");Write-Output "FAIL $case"}
 }
