@@ -15,7 +15,7 @@ if($process.cpu_complete-ceq 'True'){$cpu=0.0;if(-not [double]::TryParse($proces
 $lines=Lines kernel.csv
 if($lines.Count-ne 2+$samples+$warmups){throw 'Latency stdout membership differs'}
 $meta=$lines[0]-split ',';$layout=$lines[1]-split ','
-if($meta.Count-ne 9-or $meta[0]-cne 'meta'-or $meta[1]-cne '1'-or $meta[2]-cne $process.fixture-or $meta[3]-cne $process.role-or (Integer $meta[7])-ne $samples-or (Integer $meta[8])-ne $warmups){throw 'Latency header differs'}
+if($meta[0]-cne 'meta'-or ($meta[1]-ceq '1'-and $meta.Count-ne 9)-or ($meta[1]-ceq '2'-and ($meta.Count-ne 10-or $meta[9]-cnotin @('batch','between')))-or $meta[1]-cnotin @('1','2')-or $meta[2]-cne $process.fixture-or $meta[3]-cne $process.role-or (Integer $meta[7])-ne $samples-or (Integer $meta[8])-ne $warmups){throw 'Latency header differs'}
 $expectedBytes=switch($meta[2]){mixed-10kb{10001}mixed-100kb{100001}mixed-1mb{1000001}mixed-10mb{10000001}single-line{2666666}metadata-dense{1000011}default{throw 'Unknown latency fixture'}}
 if((Integer $meta[4])-ne $expectedBytes){throw 'Latency source byte count differs'}
 $sourceDigest=Digest $meta[5];$syntaxDigest=Digest $meta[6]
@@ -29,6 +29,15 @@ foreach($kind in @('warmup','sample')){$count=if($kind-ceq 'warmup'){$warmups}el
  $expectedMarkers+=@("begin,$kind,$index")
 }}
 if($sum-gt [decimal]$elapsed*1000000){throw 'Latency intervals exceed process wall time'}
+if($process.affinity_mask-notin @($null,'','0')){
+ $mask=Integer $process.affinity_mask
+ if((Integer $process.observed_affinity_mask)-ne $mask){throw 'Requested child affinity was not observed'}
+ $applied=0.0;if(-not [double]::TryParse($process.affinity_applied_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$applied)-or -not [double]::IsFinite($applied)-or $applied-lt 0){throw 'Invalid affinity application time'}
+ $warm=[decimal]0;foreach($row in ($rows|Where-Object kind -CEQ warmup)){$warm+=$row.parse_ns+$row.drop_ns}
+ if($process.affinity_mode-ceq 'inherited'){
+  if($applied-ne 0-or (Integer $process.launcher_affinity_before)-ne (Integer $process.launcher_affinity_after)){throw 'Inherited launcher affinity was not restored'}
+ }elseif($process.affinity_mode-notin @($null,'')){throw 'Unknown affinity mode'}elseif($warm-eq 0-or [decimal]$applied*1000000-ge $warm){throw 'Affinity not proven before measured samples'}
+}
 $log=Lines kernel.log;$cursor=0;$stageFields=@('source_text','parser_init','stream_tree','source_drop','total')
 for($index=0;$index-lt $expectedMarkers.Count;$index++){
  if($cursor-ge $log.Count-or $log[$cursor++]-cne $expectedMarkers[$index]){throw 'Latency begin marker differs'}
@@ -45,5 +54,5 @@ $summary=@();$fields=@('parse_ns','drop_ns');if($process.role-ceq 'stage'){$fiel
 foreach($field in $fields){$values=@($rows|Where-Object kind -CEQ sample|ForEach-Object {[decimal]$_.$field});$summary+=[pscustomobject]@{fixture=$meta[2];role=$meta[3];stage=$field;samples=$values.Count;min_ns=($values|Measure-Object -Minimum).Minimum;median_ns=(Median $values);max_ns=($values|Measure-Object -Maximum).Maximum}}
 $rows|Export-Csv (Join-Path $Directory 'latency-timings.csv') -NoTypeInformation
 $summary|Export-Csv (Join-Path $Directory 'latency-summary.csv') -NoTypeInformation
-[ordered]@{fixture=$meta[2];role=$meta[3];source_bytes=$meta[4];source_digest=$sourceDigest;syntax_digest=$syntaxDigest;node_bytes=$layout[1];root_children=$layout[2];samples=$samples;warmups=$warmups}|ConvertTo-Json|Set-Content (Join-Path $Directory 'latency-identity.json')
+[ordered]@{fixture=$meta[2];role=$meta[3];source_bytes=$meta[4];source_digest=$sourceDigest;syntax_digest=$syntaxDigest;node_bytes=$layout[1];root_children=$layout[2];samples=$samples;warmups=$warmups;output_mode=$(if($meta[1]-ceq '1'){'between'}else{$meta[9]})}|ConvertTo-Json|Set-Content (Join-Path $Directory 'latency-identity.json')
 Write-Output "Latency extraction: $($rows.Count) complete timing pairs, $($summary.Count) sample groups"

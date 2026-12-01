@@ -20,6 +20,7 @@ struct Options {
     fixture: Fixture,
     samples: usize,
     warmups: usize,
+    between_sample_io: bool,
 }
 impl Options {
     fn from_args(args: impl IntoIterator<Item = impl AsRef<str>>) -> Result<Self, Box<dyn Error>> {
@@ -28,7 +29,15 @@ impl Options {
         let fixture = Fixture::from_name(name.as_ref()).ok_or("unknown fixture")?;
         let (mut samples, mut warmups) = (20, 2);
         let (mut seen_samples, mut seen_warmups) = (false, false);
+        let mut between_sample_io = false;
         while let Some(key) = args.next() {
+            if key.as_ref() == "--between-sample-io" {
+                if between_sample_io {
+                    return Err("duplicate output option".into());
+                }
+                between_sample_io = true;
+                continue;
+            }
             let value = args.next().ok_or("option value required")?;
             match key.as_ref() {
                 "--samples" if !seen_samples => {
@@ -49,6 +58,7 @@ impl Options {
             fixture,
             samples,
             warmups,
+            between_sample_io,
         })
     }
 }
@@ -98,13 +108,18 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut source_digest = Digest(0xcbf29ce484222325);
     source_digest.write_str(&source)?;
     println!(
-        "meta,1,{},{mode},{},{},{},{},{}",
+        "meta,2,{},{mode},{},{},{},{},{},{}",
         options.fixture.name(),
         source.len(),
         source_digest.0,
         digest.0,
         options.samples,
-        options.warmups
+        options.warmups,
+        if options.between_sample_io {
+            "between"
+        } else {
+            "batch"
+        }
     );
     println!(
         "layout,{},{}",
@@ -113,9 +128,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
     drop(source);
     drop(verified);
+    let mut timings = Vec::with_capacity(options.samples + options.warmups);
     for (kind, count) in [("warmup", options.warmups), ("sample", options.samples)] {
         for sample in 0..count {
-            eprintln!("begin,{kind},{sample}");
+            if options.between_sample_io || cfg!(feature = "streaming-parse-profiling") {
+                eprintln!("begin,{kind},{sample}");
+            }
             let start = Instant::now();
             let syntax = black_box(PulldownCmarkParser.parse(&snapshot, &dialect));
             let parse_ns = start.elapsed().as_nanos();
@@ -125,8 +143,18 @@ fn main() -> Result<(), Box<dyn Error>> {
             let start = Instant::now();
             drop(black_box(syntax));
             let drop_ns = start.elapsed().as_nanos();
-            println!("timing,{kind},{sample},{parse_ns},{drop_ns}");
+            if options.between_sample_io {
+                println!("timing,{kind},{sample},{parse_ns},{drop_ns}");
+            } else {
+                timings.push((kind, sample, parse_ns, drop_ns));
+            }
         }
+    }
+    for (kind, sample, parse_ns, drop_ns) in timings {
+        if !cfg!(feature = "streaming-parse-profiling") {
+            eprintln!("begin,{kind},{sample}");
+        }
+        println!("timing,{kind},{sample},{parse_ns},{drop_ns}");
     }
     Ok(())
 }
@@ -139,6 +167,12 @@ mod tests {
     fn options_are_bounded_and_reject_unknown_or_duplicate_arguments() {
         let valid = Options::from_args(["mixed-1mb", "--samples", "10", "--warmups", "2"]).unwrap();
         assert_eq!((valid.samples, valid.warmups), (10, 2));
+        assert!(!valid.between_sample_io);
+        assert!(
+            Options::from_args(["mixed-1mb", "--between-sample-io"])
+                .unwrap()
+                .between_sample_io
+        );
         for args in [
             vec!["missing"],
             vec!["mixed-1mb", "--samples", "0"],

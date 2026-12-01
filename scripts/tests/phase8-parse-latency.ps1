@@ -20,6 +20,8 @@ $summary=@(Import-Csv (Join-Path $good 'latency-summary.csv'))
 if($summary.Count-ne 2-or $summary[0].samples-ne 2-or [decimal]$summary[0].median_ns-ne 11000){throw 'Valid medians differ'}
 Run (Fixture stage $stage $stageLog stage)
 Run (Fixture crlf ($stage.Replace("`n","`r`n")) ($stageLog.Replace("`n","`r`n")) stage)
+Run (Fixture batch ($normal.Replace('meta,1,','meta,2,').Replace(',2,1',',2,1,batch')) $normalLog)
+Run (Fixture output-mode ($normal.Replace('meta,1,','meta,2,').Replace(',2,1',',2,1,unknown')) $normalLog) $true
 foreach($case in @(
  @('missing',$normal.Replace("timing,sample,1,12000,2000`n",''),$normalLog),
  @('duplicate',$normal.Replace('timing,sample,1,','timing,sample,0,'),$normalLog),
@@ -37,6 +39,11 @@ foreach($case in @(
  @('stage-missing',$stageLog.Replace("stream-parse,4,1,2,6,1,10`n",'')),
  @('stage-outer',$stageLog.Replace(',1,2,6,1,10',',10000,20000,60000,10000,100000'))
 )){Run (Fixture $case[0] $stage $case[1] stage) $true}
+$pinned=Fixture pinned $normal $normalLog;$p=Import-Csv (Join-Path $pinned 'process.csv');$p|Add-Member affinity_mask 1;$p|Add-Member observed_affinity_mask 1;$p|Add-Member affinity_applied_ms '0.001';$p|Export-Csv (Join-Path $pinned 'process.csv') -NoTypeInformation;Run $pinned
+$p.observed_affinity_mask=2;$p|Export-Csv (Join-Path $pinned 'process.csv') -NoTypeInformation;Run $pinned $true
+$p.observed_affinity_mask=1;$p.affinity_applied_ms='100';$p|Export-Csv (Join-Path $pinned 'process.csv') -NoTypeInformation;Run $pinned $true
+$p.affinity_applied_ms='0';$p|Add-Member affinity_mode inherited;$p|Add-Member launcher_affinity_before 15;$p|Add-Member launcher_affinity_after 15;$p|Export-Csv (Join-Path $pinned 'process.csv') -NoTypeInformation;Run $pinned
+$p.launcher_affinity_after=1;$p|Export-Csv (Join-Path $pinned 'process.csv') -NoTypeInformation;Run $pinned $true
 $p=Import-Csv (Join-Path $good 'process.csv');$p.status='timeout';$p.exit_code=-1;$p|Export-Csv (Join-Path $good 'process.csv') -NoTypeInformation;Run $good $true
 if(Test-Path (Join-Path $good 'latency-summary.csv')){throw 'Failed reanalysis left a completed summary'}
 Write-Output "PASS: $cases parse latency protocol cases ($root)"

@@ -17,6 +17,8 @@ pub struct PulldownCmarkParser;
 
 #[cfg(all(test, feature = "parse-allocation-profiling"))]
 mod builder_tests;
+#[cfg(test)]
+mod latency_kernel_tests;
 #[cfg(all(test, feature = "parse-allocation-profiling"))]
 mod ownership_tests;
 #[cfg(test)]
