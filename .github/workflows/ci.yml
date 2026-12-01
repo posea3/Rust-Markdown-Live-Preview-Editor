@@ -40,6 +40,12 @@ jobs:
         run: cargo clippy -p mdedit-markdown --all-targets --features parse-profiling -- -D warnings
       - name: Test parse profiling
         run: cargo test -p mdedit-markdown --features parse-profiling
+      - name: Clippy streaming parse latency
+        run: cargo clippy -p mdedit-markdown --all-targets --features streaming-parse-profiling -- -D warnings
+      - name: Test streaming parse latency
+        run: cargo test -p mdedit-markdown --features streaming-parse-profiling
+      - name: Parse latency protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

@@ -12,6 +12,8 @@ repository.workspace = true
 extension-profiling = []
 # Buffered event diagnostics; normal parsing remains streaming.
 parse-profiling = []
+# Coarse wall intervals on the actual streaming path; no event buffering.
+streaming-parse-profiling = []
 parser-internals-profiling = ["parse-profiling", "pulldown-cmark/mdedit-profiling"]
 # Optional x86 vector scans; dense mixed-input initialization can regress.
 parser-vector-scans = ["pulldown-cmark/simd"]
@@ -31,4 +33,8 @@ workspace = true
 
 [[example]]
 name = "parser_profile"
+test = true
+
+[[example]]
+name = "parse_latency"
 test = true

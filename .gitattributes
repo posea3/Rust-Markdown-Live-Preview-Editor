@@ -5,3 +5,4 @@ docs/performance/2026-11-30-metadata-ownership/** -text whitespace=cr-at-eol
 docs/performance/2026-11-30-builder-allocations/** -text whitespace=cr-at-eol
 
 docs/performance/2026-11-30-canonical-metadata/** -text whitespace=cr-at-eol
+docs/performance/2026-12-01-parse-latency/** -text whitespace=cr-at-eol
