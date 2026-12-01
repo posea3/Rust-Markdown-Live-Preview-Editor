@@ -1,0 +1,48 @@
+# Phase8 Parse Latency Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans inline. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Fix deterministic CSV ordering and measure/optimize the cause of1MB parse latency adversity.
+**Architecture:** Numeric stable storage frame export; separate normal parse/drop kernel and coarse streaming clocks; controlled storage-policy factorial before a measured production change.
+**Tech Stack:** Rust1.90/MSVC, PowerShell7, existing crop/pulldown fixtures/lock.
+**Spec:** `docs/superpowers/specs/2026-12-01-phase-08-parse-latency-design.md`.
+
+## Global Constraints
+
+- Base321cd94; codex/phase-08-parse-latency; inline/one fresh final reviewer/draft above30. No merges or machine-wide profiling/power changes.
+- No unsafe/dependencies/default SIMD/public API/grammar changes. Preserve metadata/resource contracts,48-byte measured node size and root untracked lock. Old raw logs stay immutable.
+- Separate normal wall timings, stage diagnostics and process CPU; counterbalance and retain adverse data.
+
+## Review Focus
+
+- Numeric call IDs beyond9 and multiple fixtures/pending calls retain stable order without promoting incomplete rows.
+- Streaming clocks execute the same iterator/fallback and ownership path; all feature combinations have explicit precedence and no normal-build probes.
+- Parse/drop intervals exclude digest/output; prepared-snapshot measurements are distinguished from full-pipeline cold setup.
+- Counterfactual builds vary only declared syntax policies with one source path; code-layout/process noise cannot be presented as a proven CPU root cause.
+- Evidence rejects corrupt/missing/duplicate/torn membership and validates each sample/semantic identity, not just favorable medians.
+
+## Task1 — requested CSV order
+
+**Files:** scripts/extract-phase8-storage.ps1; new scripts/tests/phase8-storage-order.ps1; current archive tool pins/derived frame ordering; CI.
+**Interface:** Numeric ascending call IDs per existing fixture/process order; censored identities remain incomplete.
+
+- [x] Write fresh-process numeric/multi-fixture/pending ordering test; old RED then UInt64 order GREEN for12calls/2fixtures/1pending/3processes. Old archive All9 audit passes with current pin and derived ordering refreshed; raw logs unchanged.
+
+## Task2 — latency measurement and reproduction gate
+
+**Files:** mdedit-markdown Cargo/features/pulldown streaming profile; parse_latency example; new guarded runner, parser/validator/tests and portable archive.
+**Interfaces:** streaming-stage call record has source_text/parser_init/stream_tree/source_drop/total nanoseconds emitted after frozen intervals. Focused CSV has one semantic header and ordered warmup/sample parse/drop rows. Runner records exact roles/policies/cohorts and process observations.
+
+- [ ] Instrumentation/CLI/collector tests RED→GREEN, explicit feature precedence and streaming/fallback equivalence. Freeze normal/stage kernels for four declared policies from a fixed owned source path.
+- [ ] Capture counterbalanced1MB policies, unchanged controls and normal original pipeline ABBA. Validate identities and semantic digests. State which hypothesis the evidence supports and extend Task3 with exact code/tests before production edits.
+
+## Task3 — measured optimization
+
+**Gate:** No guessed rewrite. Choose a measured hot path, record its effect on latency/resources and implementation contract, then test RED→GREEN. Rejected hypotheses stay documented.
+
+- [ ] Add specific regression tests and implement only the selected optimization. Repeat matched normal before/after and controls; check allocation/resource contracts and full source/static/vendor/examples suites.
+
+## Task4 — evidence, review and integration
+
+- [ ] Publish favorable/adverse measurements, causal limits and remaining Phase8/9 work; portable positive/adversarial audit and PS EOL checks pass.
+- [ ] One fresh full-range review; one Important/Critical RED→GREEN/full-suite pass; collect rulings/minors. Draft above30; exact-head6jobs/new CI steps; own temporary cleanup. Hosted outcomes are recorded in the PR after the final source commit.

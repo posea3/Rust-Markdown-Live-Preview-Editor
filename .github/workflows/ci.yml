@@ -93,6 +93,8 @@ jobs:
         run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-eol.ps1
       - name: Storage pipeline regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-pipeline.ps1
+      - name: Storage deterministic call order
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-order.ps1
       - name: Storage request models
         run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-models.ps1
       - name: Storage evidence audit regressions

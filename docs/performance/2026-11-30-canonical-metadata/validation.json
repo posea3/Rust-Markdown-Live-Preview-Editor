@@ -15,7 +15,7 @@
     "scripts/extract-phase8-init-allocations.ps1": "74AA0DE95B1DC318D2BAA195482B479ABF7E8D40CDB629DEC46D4D1AC7D03532",
     "scripts/extract-phase8-storage-pipeline.ps1": "067D5A31324EBE4262B2911E6FA5D20355D241A2F303F7069D46326BD8084D2D",
     "scripts/tests/phase8-storage-audit.ps1": "A3F2A7CC8C9F1E427736D46118FF6D049A30EC5D93E352FAE2D8FAD2E408D428",
-    "scripts/extract-phase8-storage.ps1": "0B48C2CFDEB40C822FFE115E5E75029F3E669BB4E55AB8CD5A4BD040270C32FC",
+    "scripts/extract-phase8-storage.ps1": "9213D8222C43F6BACCF66C924DE060A21691C924DE1963738B379B84E40779E3",
     "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
     "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
     "scripts/tests/phase8-storage-models.ps1": "959ECF79CF3E040162A80FDD233179D1FA0B558A765622F2CCABCEF67EF189CF"
@@ -59,5 +59,6 @@
     ],
     "important_fixed": 3
   },
-  "local_integrity": "Nine cases GREEN: original/partition/metadata in final-integrity.log; Children/Source/Tool/Drift/Constructor/Pair rerun separately after new earlier rejection class was included. Hosted CI runs All."
+  "local_integrity": "Nine cases GREEN: original/partition/metadata in final-integrity.log; Children/Source/Tool/Drift/Constructor/Pair rerun separately after new earlier rejection class was included. Hosted CI runs All.",
+  "resolved_minor": "Slice12 explicitly requested CSV frame order: numeric calls within process order, fresh processes/call12/pending regression PASS"
 }

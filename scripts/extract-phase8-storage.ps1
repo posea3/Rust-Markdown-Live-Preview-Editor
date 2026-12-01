@@ -142,7 +142,7 @@ foreach($process in (Import-Csv (Join-Path $Directory 'processes.csv'))){
   if($p[0]-cne 'storage-end'-or $p.Count-ne 3-or $p[2]-cne 'complete'-or $active.meta.Count-ne $active.meta_count-or $active.children.Count-ne $active.child_count){throw 'Invalid storage completion'}
   Bounds $active $shape $true;$active.ended=$true;$active=$null
  }
- foreach($id in $expected.Keys){
+ foreach($id in ($expected.Keys|Sort-Object {[UInt64]$_})){
   $parent=$expected[$id];$frame=$byCall[$id];$complete=$null-ne $frame-and $frame.ended-and $parent.complete-ceq 'True'
   if($parent.complete-ceq 'True'-and -not $complete){throw 'Completed parse missing storage frame'}
   if(-not $complete-and -not $interrupted){throw 'Incomplete storage in completed process'}
