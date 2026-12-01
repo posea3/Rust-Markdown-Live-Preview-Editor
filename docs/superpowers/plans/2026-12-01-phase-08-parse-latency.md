@@ -44,7 +44,9 @@
 
 ## Task4 — evidence, review and integration
 
-- [x] Publish favorable/adverse measurements, causal limits and remaining Phase8/9 work; portable positive/adversarial audit and PS EOL checks pass. All 107 accepted cohorts, 1746 kernel samples and one unaccepted affinity trial are retained; 10 archive integrity cases and 16 model cases pass.
-- [ ] One fresh full-range review; one Important/Critical RED→GREEN/full-suite pass; collect rulings/minors. Draft above30; exact-head6jobs/new CI steps; own temporary cleanup. Hosted outcomes are recorded in the PR after the final source commit.
+- [x] Publish favorable/adverse measurements, causal limits and remaining Phase8/9 work; portable positive/adversarial audit and PS EOL checks pass. All 107 accepted cohorts, 1746 kernel samples and one unaccepted affinity trial are retained; 26 archive integrity cases and 16 model cases pass.
+- [x] One fresh full-range review; one Important/Critical RED→GREEN/full-suite pass; collect rulings/minors. The reviewer found three Important certification defects: pipeline row/log/observed-guard/summary validation, capture replay/excluded-log binding and stale aggregate completion. All three are fixed; 26 integrity cases and the full final-label suite pass. Two Minor follow-ups are deferred in the ledger.
+
+Integration after the final source commit: draft above30; verify exact-head6jobs/new CI steps; remove only this plan's owned temporary directory. Hosted outcomes are recorded in the PR without another source commit.
 
 Task3 selected hypothesis after gate: common metadata construction is only~0.39ms/1MB, insufficient for the historical adversity. Release assembly contains out-of-line SyntaxNode::push_child calls in the streaming builder. First test only an #[inline] hint on that method in the owned counterfactual source. Retain only with at least3of4paired normal1MB comparisons favorable and median improvement>=3percent, plus both full-pipeline ABBA pairs within3percent of baseline or faster. Otherwise reject/reinvestigate. Semantic/resource tests remain the behavior gate; do not add implementation-mirroring or flaky timing unit assertions for a compiler hint.

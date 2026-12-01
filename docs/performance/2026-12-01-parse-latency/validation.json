@@ -1,10 +1,10 @@
 {
   "tool_sha256": {
-    "docs/performance/2026-12-01-parse-latency/audit-evidence.ps1": "2D651542876695052D127AD2BE82035AA4C2631A7B7CC014BCC0D64606270ED0",
+    "docs/performance/2026-12-01-parse-latency/audit-evidence.ps1": "EC2C7C5E8FA1F1C0B0D8E2CED1AB5C75B02485EDF791AB5D51C9152EC9E02F4D",
     "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
     "scripts/tests/phase8-parse-latency-eol.ps1": "C352491AD7DC8D4F5773FA80D712F9E3085DD05C0050F3E3995A123D136AA88C",
     "scripts/profile-phase8.ps1": "CF59791B7723C80CE592F6F21FEB05CBC3481A9F0E535A256BA594DCA9384789",
-    "scripts/tests/phase8-parse-latency-audit.ps1": "766F0E494454B36468A703CBD915122ADDA3263694A4DC07A56A45C46894FD11",
+    "scripts/tests/phase8-parse-latency-audit.ps1": "788D229856F6A329C7DF0B508C530425978D0E42F6537776D9C0823F6D37F66D",
     "scripts/tests/phase8-parse-latency-models.ps1": "6D67E4657A7DEB8EE6068D63C709208C1FF883372BB299CA950EEBE81EDBC31D",
     "scripts/phase8-parse-latency-models.ps1": "F173DF2E81F708DBE93F856BB5444C8049D26C2C2F3CC99B8D3416603E9A6EB0",
     "scripts/tests/phase8-parse-latency.ps1": "A30A29ED934544618EC53BD2B55C0AA2CFCE291CA89D77CD671B8F0BC7282A6D",
@@ -20,7 +20,7 @@
   "production_cpu_tuning": "none retained",
   "protocol_cases": 26,
   "captured_source_commit": "2b42e914117372dcb9891d4ec905ff96187f7ad7",
-  "archive_cases": 10,
+  "archive_cases": 26,
   "local_workspace_tests": {
     "default_passed": 331,
     "all_features_passed": 348,
@@ -45,5 +45,6 @@
     "storage-numeric-order",
     "identity-models",
     "archive-integrity"
-  ]
+  ],
+  "raw_capture_manifest_sha256": "3F730EF9C2802FE4A558F26EF462DED330DFFC3485DBB20B6DE3F9D4EF043F7F"
 }

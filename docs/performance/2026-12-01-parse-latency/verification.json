@@ -8,5 +8,6 @@
   "fixture_identity_groups": 5,
   "source_pins": 98,
   "tool_pins": 14,
+  "raw_capture_pins": 324,
   "unaccepted_trials": 1
 }
