@@ -30,9 +30,10 @@ try{
  $outTask=$child.StandardOutput.BaseStream.CopyToAsync($stdout);$errTask=$child.StandardError.BaseStream.CopyToAsync($stderr)
  $accepted=$observer.Run($child)
 }finally{
- if($null-ne $child){if(-not $child.HasExited){$child.Kill($true);$child.WaitForExit()};$child.Dispose()}
- foreach($task in @($outTask,$errTask)){if($null-ne $task){$null=$task.GetAwaiter().GetResult()}}
- foreach($stream in @($stdout,$stderr)){if($null-ne $stream){$stream.Dispose()}}
- $observer.Dispose()
+ if($null-ne $child-and -not $child.HasExited){$child.Kill($true);$child.WaitForExit()}
+ try{foreach($task in @($outTask,$errTask)){if($null-ne $task){$null=$task.GetAwaiter().GetResult()}}}finally{
+  foreach($stream in @($stdout,$stderr)){if($null-ne $stream){$stream.Dispose()}}
+  $observer.Dispose();if($null-ne $child){$child.Dispose()}
+ }
 }
 if($accepted){& (Join-Path $PSScriptRoot 'extract-phase8-native.ps1') -Directory $output}else{Get-Content -LiteralPath (Join-Path $output 'process.json')}
