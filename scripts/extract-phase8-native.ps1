@@ -1,5 +1,5 @@
 #Requires -Version 7.3
-param([Parameter(Mandatory)][string]$Directory)
+param([Parameter(Mandatory)][string]$Directory,[switch]$AllowDevelopment)
 $ErrorActionPreference='Stop'
 $outputs=@('verification.json','intervals.csv','summary.csv')
 foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
@@ -19,7 +19,16 @@ function Csv($name,$header){
 function Median($values){$v=@($values|Sort-Object);$mid=[int][Math]::Floor($v.Count/2);if($v.Count%2){return $v[$mid]};return ($v[$mid-1]+$v[$mid])/2}
 $m=Get-Content -LiteralPath (Join-Path $Directory 'metadata.json') -Raw|ConvertFrom-Json
 $p=Get-Content -LiteralPath (Join-Path $Directory 'process.json') -Raw|ConvertFrom-Json
-if($m.schema-ne 1-or $m.run_id-cnotmatch '^[a-f0-9]{32}$'-or $m.role-cnotin @('total','stages')-or $m.binary_sha256-cnotmatch '^[A-F0-9]{64}$'-or $m.source_commit-cnotmatch '^[a-f0-9]{40}$'){throw 'Native run metadata differs'}
+if($m.schema-ne 2-or $m.run_id-cnotmatch '^[a-f0-9]{32}$'-or $m.role-cnotin @('total','stages')-or $m.binary_sha256-cnotmatch '^[A-F0-9]{64}$'-or (-not $AllowDevelopment-and $m.source_commit-cnotmatch '^[a-f0-9]{40}$')){throw 'Native run metadata differs'}
+$capture=Get-Content -LiteralPath (Join-Path $Directory 'capture.json') -Raw|ConvertFrom-Json
+if($capture.schema-ne 2-or (Get-Content -LiteralPath (Join-Path $Directory '.native-profile-run') -Raw).Trim()-cne $m.run_id-or $capture.run_id-cne $m.run_id-or $capture.features-cne 'native-host-profiling'){throw 'Native fresh capture/run binding differs'}
+foreach($field in @('source_commit','binary_sha256','fixture','role','samples','warmups')){if([string]$capture.$field-cne [string]$m.$field){throw 'Native capture metadata binding differs'}}
+if(-not $AllowDevelopment){
+ $manifest=Join-Path $Directory 'build-manifest.json'
+ if($capture.formal-isnot [bool]-or -not $capture.formal-or $capture.source_dirty-isnot [bool]-or $capture.source_dirty-or $capture.build_manifest_sha256-cne (Get-FileHash -LiteralPath $manifest).Hash){throw 'Native frozen manifest binding differs'}
+ $build=Get-Content -LiteralPath $manifest -Raw|ConvertFrom-Json
+ if($build.schema-ne 2-or $build.source_commit-cne $m.source_commit-or $build.binary_sha256-cne $m.binary_sha256-or $build.features-cne 'native-host-profiling'){throw 'Native producer manifest differs'}
+}
 $fixture=Get-Phase8NativeFixture $m.fixture
 if((N $m.source_bytes)-ne $fixture.source_bytes-or (D $m.source_digest)-cne $fixture.source_digest){throw 'Native fixture identity differs'}
 $samples=N $m.samples;$warmups=N $m.warmups;$pidValue=N $m.pid;$tid=N $m.thread_id;$frequency=N $m.stopwatch_frequency;$cores=N $m.logical_processors
@@ -35,6 +44,8 @@ $previous=@{};$stack=[Collections.Generic.List[object]]::new();$intervals=[Colle
 foreach($r in $rows){
  if($r.run_id-cne $m.run_id-or (N $r.thread_id)-ne $tid){throw 'Native row run/thread identity differs'}
  foreach($field in $counters){$value=N $r.$field;if($previous.ContainsKey($field)-and $value-lt $previous[$field]){throw 'Native cumulative counter decreased'};$previous[$field]=$value}
+ $rowUi=(N $r.thread_user_100ns)+(N $r.thread_kernel_100ns);$rowProcess=(N $r.process_user_100ns)+(N $r.process_kernel_100ns)
+ if($rowUi-gt (N $p.ui_cpu_100ns)-or $rowProcess-gt (N $p.process_cpu_100ns)-or $rowUi-gt $rowProcess+312500){throw 'Native endpoint/process lifetime CPU differs'}
  $id=N $r.seq;$parent=N $r.parent;$wall=N $r.wall_ns;$sample=N $r.sample
  if($r.record-ceq 'begin'){
   $next++;$expectedParent=if($stack.Count){$stack[-1].id}else{0}
@@ -54,30 +65,63 @@ foreach($r in $rows){
   $window=((N $r.observer_tick)-(N $start.observer_tick))*1000000000/$frequency
   $user=((N $r.thread_user_100ns)-(N $start.thread_user_100ns))*100;$kernel=((N $r.thread_kernel_100ns)-(N $start.thread_kernel_100ns))*100;$ui=$user+$kernel
   $process=(((N $r.process_user_100ns)+(N $r.process_kernel_100ns))-((N $start.process_user_100ns)+(N $start.process_kernel_100ns)))*100
-  if($wall-gt $window+1000-or $wall-lt $entry.child_wall-or $ui-gt $window+31250000-or $process-gt ($window+31250000)*$cores){throw 'Native interval/counter bracket bounds differ'}
+  if($wall-gt $window+1000-or $wall-lt $entry.child_wall-or $ui-gt $window+31250000-or $process-gt ($window+31250000)*$cores-or $ui-gt $process+31250000){throw 'Native interval/counter bracket bounds differ'}
+  if($parent-eq 0-and $r.stage-cin @('control_busy','control_sleep')-and $wall-lt 80000000){throw 'Native 80ms control wall bound differs'}
   $intervals.Add([pscustomobject]@{run_id=$m.run_id;fixture=$m.fixture;role=$m.role;seq=$id;parent=$parent;root=$entry.root;depth=$entry.depth;kind=$r.kind;sample=$sample;stage=$r.stage;wall_ns=$wall;ui_user_ns=$user;ui_kernel_ns=$kernel;ui_cpu_ns=$ui;process_cpu_ns=$process;observer_window_ns=$window;boundary_ns=($window-$wall);accounting_overshoot_ns=[Math]::Max([decimal]0,$ui-$wall);non_cpu_residual_ns=[Math]::Max([decimal]0,$wall-$ui);counter_relative_non_cpu_lower_ns=[Math]::Max([decimal]0,$wall-$ui-31250000)})
   $stack.RemoveAt($stack.Count-1);if($stack.Count){$stack[-1].child_wall+=$wall}else{$rootWall+=$wall}
  }else{throw 'Native unknown record kind'}
 }
 if($stack.Count-or $rootIndex-ne $expectedRoots.Count-or $rootWall-gt [decimal]$elapsed*1000000+1000000){throw 'Native incomplete roots or process wall bound'}
+if((N $p.ui_cpu_100ns)-gt (N $p.process_cpu_100ns)+312500-or (N $p.ui_cpu_100ns)*100-gt [decimal]$elapsed*1000000+1000000000-or (N $p.process_cpu_100ns)*100-gt ([decimal]$elapsed*1000000+1000000000)*$cores){throw 'Native lifetime CPU bounds differ'}
 foreach($root in $rootIds){
  $rootEntry=$begins[[string]$root]
  if($m.role-ceq 'stages'-and $rootEntry.row.kind-cne 'control'){
-  $stages=@($begins.Values|Where-Object {$_.root-eq $root-and $_.id-ne $root}|Sort-Object id|ForEach-Object {$_.row.stage})
-  $chain=@($stages|Where-Object {$_-in @('parse','scan','blocks','delimiters','projection','caret_stops')})
-  if(@($stages|Where-Object {$_-ceq 'present'}).Count-ne 1-or $chain.Count-eq 0-or $chain.Count%6-ne 0){throw 'Native parser/present stage membership differs'}
-  for($i=0;$i-lt $chain.Count;$i++){if($chain[$i]-cne @('parse','scan','blocks','delimiters','projection','caret_stops')[$i%6]){throw 'Native parser stage order differs'}}
+  $children=@($begins.Values|Where-Object {$_.root-eq $root-and $_.id-ne $root}|Sort-Object id)
+  $direct=@($children|Where-Object {$_.row.parent-ceq [string]$root})
+  $graph=($direct|ForEach-Object {$_.row.stage})-join ','
+  $attempt='asset_ready,layout_refresh,widget_sync,widget_reservations,(?:layout_refresh,)?accessibility,(?:text_prepare,)?surface_acquire,'
+  if($graph-cnotmatch ('\A(?:layout_refresh,)*(?:'+$attempt+')+queue_submit,present\z')){throw 'Native render attempt/submit/present stage graph differs'}
+  $parsed=0
+  foreach($layout in ($direct|Where-Object {$_.row.stage-ceq 'layout_refresh'})){
+   $chain=@($children|Where-Object {$_.row.parent-ceq [string]$layout.id})
+   if($chain.Count){if(($chain|ForEach-Object {$_.row.stage})-join ','-cne 'parse,scan,blocks,delimiters,projection,caret_stops'){throw 'Native parser stage graph differs'};$parsed++}
+  }
+  if($parsed-eq 0-or @($children|Where-Object {$_.depth-gt 2-or ($_.depth-eq 2-and $begins[[string]$_.row.parent].row.stage-cne 'layout_refresh')}).Count){throw 'Native parser parent graph differs'}
  }
 }
-$frames=@(Csv frames.csv 'run_id|kind|sample|source_bytes|source_digest|display_digest|revision|presents|projection_current')
+$contexts=@(Csv contexts.csv 'run_id|kind|sample|point|caret|anchor|selections|width|height|scale_bits|scroll_line|scroll_vertical_bits|scroll_horizontal_bits|reservations_digest')
+$contextMap=@{};foreach($c in $contexts){$contextMap[(@($c.point,$c.kind,$c.sample)-join '|')]=$c}
+$frames=@(Csv frames.csv 'run_id|record|kind|sample|source_bytes|source_digest|display_digest|revision|presents|projection_current|reference_digest|after_end_ack')
 $expectedFrames=@($expectedRoots|Where-Object {$_[0]-cne 'control'})
-if($frames.Count-ne $expectedFrames.Count){throw 'Native frame membership differs'}
-$display=$null
+$expectedRecords=@([pscustomobject]@{record='frame';kind='startup';sample='0';edited=$false;revision=0})
+$expectedContexts=@([pscustomobject]@{kind='startup';sample='0';point='frame';caret=0})
+for($i=1;$i-lt $expectedFrames.Count;$i++){
+ $key=$expectedFrames[$i]
+ foreach($record in @('frame','reset')){$edited=$record-ceq 'frame';$expectedRecords+=[pscustomobject]@{record=$record;kind=$key[0];sample=$key[1];edited=$edited;revision=($i*2-[int]$edited)}}
+ foreach($point in @('before','frame','reset')){$expectedContexts+=[pscustomobject]@{kind=$key[0];sample=$key[1];point=$point;caret=[int]($point-ceq 'frame')}}
+}
+if($frames.Count-ne $expectedRecords.Count){throw 'Native frame/reset membership differs'}
+$display=$null;$originalDisplay=$null;$identities=@{};$displayContext=$null
 for($i=0;$i-lt $frames.Count;$i++){
- $f=$frames[$i];$startup=$i-eq 0;$expected=$expectedFrames[$i];$bytes=$fixture.source_bytes+[int](-not $startup);$source=if($startup){$fixture.source_digest}else{$fixture.edit_digest};$revision=if($startup){0}else{($i-1)*2+1}
- if($f.run_id-cne $m.run_id-or $f.kind-cne $expected[0]-or $f.sample-cne $expected[1]-or (N $f.source_bytes)-ne $bytes-or (D $f.source_digest)-cne $source-or (N $f.revision)-ne $revision-or $f.presents-cne '1'-or $f.projection_current-cne '1'){throw 'Native frame/source/revision/present identity differs'}
- $hash=D $f.display_digest
- if(-not $startup){if($null-ne $display-and $hash-cne $display){throw 'Native edited display identity drift'};$display=$hash}
+ $f=$frames[$i];$expected=$expectedRecords[$i];$source=if($expected.edited){$fixture.edit_digest}else{$fixture.source_digest}
+ if($f.run_id-cne $m.run_id-or $f.record-cne $expected.record-or $f.kind-cne $expected.kind-or $f.sample-cne $expected.sample-or (N $f.source_bytes)-ne ($fixture.source_bytes+[int]$expected.edited)-or (D $f.source_digest)-cne $source-or (N $f.revision)-ne $expected.revision-or $f.presents-cne '1'-or $f.projection_current-cne '1'-or $f.after_end_ack-cne '1'){throw 'Native frame/source/revision/present identity differs'}
+ $hash=D $f.display_digest;$reference=D $f.reference_digest
+ if($hash-ceq '0'-or $hash-cne $reference){throw 'Native fresh known-source display reference differs'}
+ if($i-eq 0){$originalDisplay=$hash}
+ $ctx=$contextMap[(@($f.record,$f.kind,$f.sample)-join '|')];$res=D $ctx.reservations_digest
+ $identity=$source+'|'+$res
+ if($identities.ContainsKey($identity)-and $identities[$identity]-cne $hash){throw 'Native source/reservation display identity drift'};$identities[$identity]=$hash
+ if($expected.edited){if($hash-ceq $originalDisplay){throw 'Native stale startup display'};$display=$hash;$displayContext=$res}
+}
+
+if($contexts.Count-ne $expectedContexts.Count){throw 'Native before/frame/reset context membership differs'}
+$viewport=$null
+for($i=0;$i-lt $contexts.Count;$i++){
+ $c=$contexts[$i];$e=$expectedContexts[$i]
+ if($c.run_id-cne $m.run_id-or $c.kind-cne $e.kind-or $c.sample-cne $e.sample-or $c.point-cne $e.point-or (N $c.caret)-ne $e.caret-or (N $c.anchor)-ne $e.caret-or $c.selections-cne '1'){throw 'Native actual caret/selection context differs'}
+ $scale=[BitConverter]::Int64BitsToDouble([long](N $c.scale_bits))
+ if((N $c.width)-le 0-or (N $c.width)-gt 16384-or (N $c.height)-le 0-or (N $c.height)-gt 16384-or -not [double]::IsFinite($scale)-or $scale-le 0-or $scale-gt 8-or (N $c.scroll_line)-ne 0-or (N $c.scroll_vertical_bits)-ne 0-or (N $c.scroll_horizontal_bits)-ne 0){throw 'Native viewport/scroll context differs'}
+ $key=@($c.width,$c.height,$c.scale_bits)-join '|';if($null-ne $viewport-and $key-cne $viewport){throw 'Native viewport changed during run'};$viewport=$key
 }
 $perFrame=@(foreach($group in ($intervals|Group-Object kind,sample,stage)){$first=$group.Group[0];$wall=[decimal]0;$ui=[decimal]0;$proc=[decimal]0;$lower=[decimal]0;foreach($v in $group.Group){$wall+=$v.wall_ns;$ui+=$v.ui_cpu_ns;$proc+=$v.process_cpu_ns;$lower+=$v.counter_relative_non_cpu_lower_ns};[pscustomobject]@{kind=$first.kind;stage=$first.stage;wall_ms=$wall/1000000;ui_cpu_ms=$ui/1000000;process_cpu_ms=$proc/1000000;non_cpu_lower_ms=$lower/1000000}})
 $summary=@(foreach($group in ($perFrame|Group-Object kind,stage)){$first=$group.Group[0];[pscustomobject]@{fixture=$m.fixture;role=$m.role;kind=$first.kind;stage=$first.stage;frames=$group.Count;min_wall_ms=($group.Group.wall_ms|Measure-Object -Minimum).Minimum;median_wall_ms=(Median $group.Group.wall_ms);max_wall_ms=($group.Group.wall_ms|Measure-Object -Maximum).Maximum;median_ui_cpu_ms=(Median $group.Group.ui_cpu_ms);median_process_cpu_ms=(Median $group.Group.process_cpu_ms);median_counter_relative_non_cpu_lower_ms=(Median $group.Group.non_cpu_lower_ms)}})
@@ -86,7 +130,7 @@ try{
  foreach($file in $outputs){$staged[$file]=Join-Path $Directory ('.native-'+[guid]::NewGuid().ToString('N')+'-'+$file)}
  $intervals|Sort-Object seq|Export-Csv -LiteralPath $staged['intervals.csv'] -NoTypeInformation
  $summary|Sort-Object kind,stage|Export-Csv -LiteralPath $staged['summary.csv'] -NoTypeInformation
- @{run_id=$m.run_id;fixture=$m.fixture;role=$m.role;samples=$samples;warmups=$warmups;startup=1;controls=3;intervals=$intervals.Count;counter_margin_ns=31250000;display_digest=$display}|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
+ @{protocol=2;formal=(-not $AllowDevelopment);resets=($samples+$warmups);contexts=$contexts.Count;viewport=$viewport;display_context_digest=$displayContext;run_id=$m.run_id;fixture=$m.fixture;role=$m.role;samples=$samples;warmups=$warmups;startup=1;controls=3;intervals=$intervals.Count;counter_margin_ns=31250000;display_digest=$display}|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
  foreach($file in @('intervals.csv','summary.csv','verification.json')){Move-Item -LiteralPath $staged[$file] -Destination (Join-Path $Directory $file) -Force};$published=$true
 }finally{foreach($path in $staged.Values){if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}};if(-not $published){foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}}}
 Get-Content -LiteralPath (Join-Path $Directory 'verification.json')

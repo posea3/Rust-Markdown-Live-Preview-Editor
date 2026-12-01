@@ -58,8 +58,12 @@ jobs:
         run: cargo test -p mdedit-ime-lab --features native-host-profiling
       - name: Native CPU protocol regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-native.ps1
+      - name: Native CPU artifact provenance regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-provenance.ps1
       - name: Native CPU evidence audit regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-native-audit.ps1
+      - name: Native CPU corrected evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-v2-audit.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

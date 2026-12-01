@@ -24,7 +24,7 @@ if($Section-in @('All','Constructor')){
   for($case=0;$case-lt 4;$case++){if($result.summary[$case].case-ne $case-or $result.summary[$case].samples-ne 8-or $result.summary[$case].median_ns_per_call-ne $expected[$case]){throw 'Constructor median/units/warmup exclusion differ'}}
   $cases++
  }
- foreach($mutation in @('missing','duplicate','order','case','calls','zero','negative','nan','overflow','tail','completion','failed','debug','malformed')){
+ foreach($mutation in @('missing','duplicate','order','case','calls','zero','negative','nan','overflow','tail','completion','failed','debug','malformed','early-success','wrong-test','late-failure')){
   $bad=$text
   switch($mutation){
    missing{$bad=[regex]::Replace($bad,'(?m)^ctor,3,0,[^\n]*\n','')}
@@ -41,6 +41,9 @@ if($Section-in @('All','Constructor')){
    failed{$bad=$bad.Replace('1 passed; 0 failed','0 passed; 1 failed')}
    debug{$bad=$bad.Replace('`release` profile [optimized]','`dev` profile [unoptimized]')}
    malformed{$bad=$bad.Replace('ctor,1,0,1,200000,4467000','ctor,1,0,1,200000,4467000,extra')}
+   early-success{$footer=[regex]::Match($bad,'(?m)^test result:[^\n]*\n').Value;$bad=$footer+[regex]::Replace($bad,'(?m)^test result:[^\n]*\n','')}
+   wrong-test{$bad=$bad.Replace('test pulldown::latency_kernel_tests::tag_payload_latency_kernel ... ',"test unrelated::passing_test ...`n" )}
+   late-failure{$bad+="test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.37s`n"}
   }
   if($bad-ceq $text){throw "Mutation did not apply: $mutation"}
   Reject {Read-Phase8ConstructorLatency -Text $bad} '*Constructor*';$cases++

@@ -1,6 +1,6 @@
 #Requires -Version 7.3
 param(
- [Parameter(Mandatory)][string]$Binary,[Parameter(Mandatory)][string]$Directory,
+ [Parameter(Mandatory)][string]$Binary,[Parameter(Mandatory)][string]$Directory,[string]$BuildManifest,
  [ValidateSet('mixed-10kb','mixed-100kb','mixed-1mb')][string]$Fixture='mixed-1mb',
  [ValidateSet('total','stages')][string]$Role='total',
  [ValidateRange(1,10)][int]$Samples=3,[ValidateRange(0,3)][int]$Warmups=1,[switch]$AllowDirty
@@ -13,12 +13,19 @@ $output=[IO.Path]::GetFullPath($Directory)
 if(Test-Path -LiteralPath $output){throw 'Fresh native output directory required'}
 $dirty=@(git -C $repo status --porcelain -uno).Count-gt 0
 if($dirty-and -not $AllowDirty){throw 'Clean committed native sources required; AllowDirty is for unarchived development smoke tests'}
-$source=(git -C $repo rev-parse HEAD).Trim();$binaryHash=(Get-FileHash -LiteralPath $binaryPath).Hash
+. (Join-Path $PSScriptRoot 'phase8-native-provenance.ps1')
+$source='unbound-development';$manifestHash='';$binaryHash=(Get-FileHash -LiteralPath $binaryPath).Hash
+if(-not $AllowDirty){
+ if(-not $BuildManifest){throw 'Native formal capture requires a frozen BuildManifest'}
+ $build=Read-Phase8NativeBuild $BuildManifest $binaryPath $repo
+ $source=$build.source_commit;$manifestHash=(Get-FileHash -LiteralPath $BuildManifest).Hash
+}
 New-Item -ItemType Directory -Path $output|Out-Null
+if(-not $AllowDirty){Copy-Item -LiteralPath $BuildManifest -Destination (Join-Path $output 'build-manifest.json')}
 $run=[guid]::NewGuid().ToString('N');$pipe='mdedit-native-'+$run
 $run|Set-Content -LiteralPath (Join-Path $output '.native-profile-run')
 if($null-eq ('Phase8NativeObserver'-as [type])){Add-Type -Path @((Join-Path $PSScriptRoot 'phase8-native-models.cs'),(Join-Path $PSScriptRoot 'phase8-native-observer.cs'))}
-@{run_id=$run;source_commit=$source;source_dirty=$dirty;binary_sha256=$binaryHash;fixture=$Fixture;role=$Role;samples=$Samples;warmups=$Warmups;features='native-host-profiling';started_utc=[DateTimeOffset]::UtcNow.ToString('o')}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output 'capture.json')
+@{schema=2;formal=(-not $AllowDirty);build_manifest_sha256=$manifestHash;run_id=$run;source_commit=$source;source_dirty=$dirty;binary_sha256=$binaryHash;fixture=$Fixture;role=$Role;samples=$Samples;warmups=$Warmups;features='native-host-profiling';started_utc=[DateTimeOffset]::UtcNow.ToString('o')}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output 'capture.json')
 $observer=[Phase8NativeObserver]::new($pipe,$output,$run,$Fixture,$Role,$Samples,$Warmups,$binaryHash,$source)
 $child=$null;$stdout=$null;$stderr=$null;$outTask=$null;$errTask=$null
 try{
@@ -36,4 +43,4 @@ try{
   $observer.Dispose();if($null-ne $child){$child.Dispose()}
  }
 }
-if($accepted){& (Join-Path $PSScriptRoot 'extract-phase8-native.ps1') -Directory $output}else{Get-Content -LiteralPath (Join-Path $output 'process.json')}
+if($accepted){& (Join-Path $PSScriptRoot 'extract-phase8-native.ps1') -Directory $output -AllowDevelopment:$AllowDirty}else{Get-Content -LiteralPath (Join-Path $output 'process.json')}

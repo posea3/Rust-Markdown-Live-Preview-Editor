@@ -2,7 +2,8 @@ function Read-Phase8ConstructorLatency {
  param([Parameter(Mandatory)][string]$Text)
  if(-not $Text.EndsWith("`n",[StringComparison]::Ordinal)){throw 'Constructor log has an unconfirmed tail'}
  $text=$Text.Replace("`r`n","`n")
- if($text-notmatch 'Finished `release` profile \[optimized\]'-or $text-notmatch '(?m)^running 1 test$'-or $text-notmatch '(?m)^test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; [0-9]+ filtered out; finished in [0-9.]+s$'){
+ $envelope='\A(?:   Compiling [^\n]+\n)*    Finished `release` profile \[optimized\] target\(s\) in [0-9.]+s\n     Running unittests [^\n]+\n\nrunning 1 test\ntest pulldown::latency_kernel_tests::tag_payload_latency_kernel \.\.\. (ctor,[^\n]+\n(?:ctor,[^\n]+\n){39})ok\n\ntest result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; [0-9]+ filtered out; finished in [0-9.]+s\n\n?\z'
+ if($text-cnotmatch $envelope){
   throw 'Constructor release/test completion differs'
  }
  $rows=[Collections.Generic.List[object]]::new()

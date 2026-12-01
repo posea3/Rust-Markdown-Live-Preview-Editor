@@ -2275,11 +2275,7 @@ impl WindowState {
         host_phase!("queue_submit", self.queue.submit(Some(encoder.finish())));
         host_phase!("present", self.queue.present(frame));
         #[cfg(feature = "native-host-profiling")]
-        native_profile::presented(
-            &self.session,
-            &self.display_text,
-            self.live_preview.native_projection_current(&self.session),
-        );
+        native_profile::presented(self);
         if text_prepared {
             self.atlas.trim();
         }

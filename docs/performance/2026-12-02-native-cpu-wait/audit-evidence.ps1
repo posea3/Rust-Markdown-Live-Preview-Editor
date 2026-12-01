@@ -3,6 +3,10 @@ param([string]$Directory=$PSScriptRoot,[string]$Repository=([IO.Path]::GetFullPa
 $ErrorActionPreference='Stop'
 $outputs=@('verification.json','comparison.csv','process-observations.csv','scope-gaps.csv')
 foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
+# Invalidate prior per-run successes before validating any archive/tool hashes.
+foreach($dir in (Get-ChildItem -LiteralPath $Directory -Directory)){
+ foreach($file in @('verification.json','intervals.csv','summary.csv')){$path=Join-Path $dir.FullName $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
+}
 . (Join-Path $Repository 'scripts/phase8-native-evidence.ps1')
 . (Join-Path $Repository 'scripts/phase8-parse-latency-identities.ps1')
 function Require($test,$message){if(-not $test){throw "Native archive: $message"}}
@@ -56,7 +60,7 @@ foreach($row in $cohorts){
  if($row.accepted-ceq 'True'){
   Require ($process.status-ceq 'completed'-and $process.exit_code-eq 0-and $process.done-eq $true-and $row.reason-ceq '') 'accepted process outcome differs'
   Require ($log-match '\[mdedit-native\] event loop returned'-and $log-notmatch '(render error:|projection error:|insert error:|panicked at)') 'native render/exit failed'
-  & (Join-Path $Repository 'scripts/extract-phase8-native.ps1') -Directory $dir|Out-Null
+  & (Join-Path $Repository 'docs/performance/2026-12-02-native-cpu-wait/legacy-extract.ps1') -Directory $dir -Repository $Repository|Out-Null
   $verified=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
   if($row.role-ceq 'stages'){
    $trace=@(Import-Csv (Join-Path $dir 'native.csv'));$allIntervals=@(Import-Csv (Join-Path $dir 'intervals.csv'))
@@ -92,7 +96,7 @@ try{
  foreach($file in $outputs){$staged[$file]=Join-Path $Directory ('.native-audit-'+[guid]::NewGuid().ToString('N')+'-'+$file)}
  $comparison|Export-Csv -LiteralPath $staged['comparison.csv'] -NoTypeInformation;$observations|Export-Csv -LiteralPath $staged['process-observations.csv'] -NoTypeInformation
  $gaps|Export-Csv -LiteralPath $staged['scope-gaps.csv'] -NoTypeInformation
- @{cohorts=$cohorts.Count;accepted_cohorts=$accepted;censored_cohorts=$censored;accepted_samples=$samples;accepted_warmups=$warmups;accepted_intervals=$intervalCount;source_pins=$names.Count;tool_pins=$tools.Count;raw_pins=$raw.Count;fixture_identity_groups=$display.Count}|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
+ @{protocol=1;exploratory=$true;cohorts=$cohorts.Count;accepted_cohorts=$accepted;censored_cohorts=$censored;accepted_samples=$samples;accepted_warmups=$warmups;accepted_intervals=$intervalCount;source_pins=$names.Count;tool_pins=$tools.Count;raw_pins=$raw.Count;fixture_identity_groups=$display.Count}|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
  foreach($file in @('comparison.csv','process-observations.csv','scope-gaps.csv','verification.json')){Move-Item -LiteralPath $staged[$file] -Destination (Join-Path $Directory $file) -Force};$published=$true
 }finally{foreach($path in $staged.Values){if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}};if(-not $published){foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}}}
 Get-Content -LiteralPath (Join-Path $Directory 'verification.json')

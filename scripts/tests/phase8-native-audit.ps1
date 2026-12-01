@@ -46,6 +46,7 @@ foreach($case in @('missing','order','source','tool','run-replay','raw-censor','
  $failure=$null;try{Audit $dir}catch{$failure=$_.Exception.Message}
  if($null-eq $failure){throw "Native archive corruption accepted: $case"}
  foreach($name in @('verification.json','comparison.csv','process-observations.csv','scope-gaps.csv')){if(Test-Path (Join-Path $dir $name)){throw "Native stale success survives: $case/$name"}}
+ foreach($cohort in (Get-Phase8NativeSchedule)){foreach($name in @('verification.json','intervals.csv','summary.csv')){if(Test-Path (Join-Path $dir ($cohort.cohort+'/'+$name))){throw "Native per-run stale success survives: $case/$($cohort.cohort)/$name"}}}
  $cases++;Write-Output "PASS $case"
 }
 Write-Output "PASS: $cases native archive integrity cases ($root)"

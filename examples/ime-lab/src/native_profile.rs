@@ -101,6 +101,7 @@ struct Schedule {
     warmups: u32,
     next: u32,
     pending: bool,
+    resetting: bool,
     done: bool,
 }
 impl Schedule {
@@ -110,12 +111,13 @@ impl Schedule {
             warmups,
             next: 0,
             pending: false,
+            resetting: false,
             done: false,
         }
     }
     fn begin(&mut self) -> Result<Option<(&'static str, u32)>, String> {
-        if self.pending {
-            return Err("native edit still awaits present".into());
+        if self.pending || self.resetting {
+            return Err("native edit/reset still awaits present".into());
         }
         if self.next == self.samples + self.warmups {
             return Ok(None);
@@ -133,11 +135,19 @@ impl Schedule {
             return Err("unexpected native present".into());
         }
         self.pending = false;
+        self.resetting = true;
+        Ok(())
+    }
+    fn reset_presented(&mut self) -> Result<(), String> {
+        if !self.resetting {
+            return Err("unexpected native reset present".into());
+        }
+        self.resetting = false;
         self.next += 1;
         Ok(())
     }
     fn take_done(&mut self) -> bool {
-        if self.pending || self.next != self.samples + self.warmups || self.done {
+        if self.pending || self.resetting || self.next != self.samples + self.warmups || self.done {
             return false;
         }
         self.done = true;
@@ -185,6 +195,8 @@ struct Trace {
     stack: ScopeStack,
     root: Option<Root>,
     completed: Option<&'static str>,
+    expected_reset: Option<(&'static str, u32)>,
+    source: String,
 }
 impl Trace {
     fn begin(&mut self, stage: &str, kind: &str, sample: u32) -> Tick {
@@ -279,7 +291,7 @@ impl Driver {
             };
             client.request(
                 &format!(
-                    "hello,1,{},{},{},{},{},{},{},{},{}",
+                    "hello,2,{},{},{},{},{},{},{},{},{}",
                     config.run_id,
                     std::process::id(),
                     handle.hwnd.get(),
@@ -299,6 +311,8 @@ impl Driver {
                 stack: ScopeStack::default(),
                 root: None,
                 completed: None,
+                expected_reset: None,
+                source: source.clone(),
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -323,10 +337,14 @@ impl Driver {
         if let Some(kind) = completed {
             if kind == "startup" {
                 self.initialized = true;
+            } else if kind == "reset" {
+                self.schedule
+                    .reset_presented()
+                    .expect("native reset present");
+                self.editing = false;
             } else {
                 assert!(self.editing);
                 self.schedule.presented().expect("native scenario present");
-                self.editing = false;
                 state
                     .apply_input(EditorInput::Undo)
                     .expect("native scenario undo");
@@ -334,6 +352,8 @@ impl Driver {
                     .session
                     .set_caret(Anchor::new(TextSize::ZERO, Affinity::After));
                 state.after_caret_action();
+                // The next edit AND done remain blocked until a successful
+                // restored queue.present has produced and verified a reset record.
             }
             self.due = Instant::now() + Duration::from_millis(250);
         }
@@ -401,6 +421,7 @@ impl Driver {
         state
             .session
             .set_caret(Anchor::new(TextSize::ZERO, Affinity::After));
+        context(state, kind, sample, "before");
         TRACE.with(|slot| {
             slot.borrow_mut()
                 .as_mut()
@@ -413,38 +434,147 @@ impl Driver {
     }
 }
 
-pub(crate) fn presented(session: &EditorSession, display: &str, projection_current: bool) {
+fn after_counter_end<T>(end: impl FnOnce() -> T, verify: impl FnOnce(T)) {
+    let value = end();
+    verify(value);
+}
+
+fn context(state: &crate::WindowState, kind: &str, sample: u32, point: &str) {
+    let selection = state.session.selections().primary();
+    let scroll = state.text_buffer.scroll();
     TRACE.with(|slot| {
-        let mut slot = slot.borrow_mut();
-        let Some(trace) = slot.as_mut() else {
-            return;
-        };
-        let Some(root) = trace.root.take() else {
-            return;
-        };
-        assert!(matches!(root.kind, "startup" | "warmup" | "sample"));
-        let (kind, sample) = (root.kind, root.sample);
-        trace.end(root.tick);
-        // Verification is after both wall freeze and observer CPU end snapshot.
-        let source = session.document().text();
-        trace.client.request(
-            &format!(
-                "frame,{kind},{sample},{},{},{},{},1,{}",
-                source.len(),
-                digest(&source),
-                digest(display),
-                session.document().revision().get(),
-                u8::from(projection_current)
-            ),
-            "ok,frame",
-        );
-        trace.completed = Some(kind);
+        if let Some(trace) = slot.borrow_mut().as_mut() {
+            trace.client.request(
+                &format!(
+                    "context,{kind},{sample},{point},{},{},{},{},{},{},{},{},{},{}",
+                    selection.head.offset.get(),
+                    selection.anchor.offset.get(),
+                    state.session.selections().ranges().len(),
+                    state.surface_config.width,
+                    state.surface_config.height,
+                    state.window.scale_factor().to_bits(),
+                    scroll.line,
+                    scroll.vertical.to_bits(),
+                    scroll.horizontal.to_bits(),
+                    state.live_preview.native_reservations_digest()
+                ),
+                "ok,context",
+            );
+        }
     });
+}
+
+pub(crate) fn presented(state: &crate::WindowState) {
+    after_counter_end(
+        || {
+            TRACE.with(|slot| {
+                let mut slot = slot.borrow_mut();
+                let trace = slot.as_mut()?;
+                if let Some(root) = trace.root.take() {
+                    let (kind, sample) = (root.kind, root.sample);
+                    trace.end(root.tick);
+                    Some(("frame", kind, sample))
+                } else {
+                    trace
+                        .expected_reset
+                        .take()
+                        .map(|(kind, sample)| ("reset", kind, sample))
+                }
+            })
+        },
+        |key| {
+            let Some((record, kind, sample)) = key else {
+                return;
+            };
+            // No semantic/reference/context evaluation occurs before the root end
+            // acknowledgement, and no TLS borrow is held while building a reference.
+            let edited = record == "frame" && kind != "startup";
+            let expected = TRACE.with(|slot| {
+                let slot = slot.borrow();
+                let original = &slot.as_ref().expect("native trace").source;
+                if edited {
+                    format!("x{original}")
+                } else {
+                    original.clone()
+                }
+            });
+            let mut reference_session =
+                EditorSession::new(&expected).expect("native reference source");
+            reference_session.set_caret(Anchor::new(
+                TextSize::new(u32::from(edited)),
+                Affinity::After,
+            ));
+            let reference = state
+                .live_preview
+                .native_reference_display(&reference_session)
+                .expect("native fresh reference");
+            let current = state.live_preview.native_projection_current(&state.session);
+            let source = state.session.document().text();
+            context(state, kind, sample, record);
+            TRACE.with(|slot| {
+                let mut slot = slot.borrow_mut();
+                let trace = slot.as_mut().expect("native trace");
+                trace.client.request(
+                    &format!(
+                        "{record},{kind},{sample},{},{},{},{},1,{},{},1",
+                        source.len(),
+                        digest(&source),
+                        digest(&state.display_text),
+                        state.session.document().revision().get(),
+                        u8::from(current),
+                        digest(&reference)
+                    ),
+                    &format!("ok,{record}"),
+                );
+                if edited {
+                    trace.expected_reset = Some((kind, sample));
+                }
+                trace.completed = Some(if record == "reset" { "reset" } else { kind });
+            });
+        },
+    );
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn semantic_check_runs_only_after_end_acknowledgement() {
+        let step = std::cell::Cell::new(0);
+        after_counter_end(
+            || {
+                assert_eq!(step.get(), 0);
+                step.set(1);
+                42
+            },
+            |value| {
+                assert_eq!(step.get(), 1);
+                assert_eq!(value, 42);
+                step.set(2);
+            },
+        );
+        assert_eq!(step.get(), 2);
+    }
+
+    #[test]
+    fn expired_settle_timer_cannot_skip_reset_or_final_reset() {
+        let mut schedule = Schedule::new(2, 0);
+        schedule.begin().unwrap();
+        schedule.presented().unwrap();
+        // A restore redraw may fail/retry for longer than the old 250ms timer.
+        for _ in 0..20 {
+            assert!(schedule.begin().is_err());
+            assert!(!schedule.take_done());
+        }
+        schedule.reset_presented().unwrap();
+        schedule.begin().unwrap();
+        schedule.presented().unwrap();
+        assert!(!schedule.take_done());
+        assert!(schedule.begin().is_err());
+        schedule.reset_presented().unwrap();
+        assert!(schedule.take_done());
+    }
 
     fn config() -> Config {
         Config::parse(
@@ -484,10 +614,13 @@ mod tests {
         assert!(schedule.begin().is_err());
         schedule.presented().unwrap();
         assert!(schedule.presented().is_err());
+        schedule.reset_presented().unwrap();
         assert_eq!(schedule.begin().unwrap(), Some(("sample", 0)));
         schedule.presented().unwrap();
+        schedule.reset_presented().unwrap();
         assert_eq!(schedule.begin().unwrap(), Some(("sample", 1)));
         schedule.presented().unwrap();
+        schedule.reset_presented().unwrap();
         assert_eq!(schedule.begin().unwrap(), None);
     }
 
@@ -498,6 +631,8 @@ mod tests {
         assert_eq!(schedule.begin().unwrap(), Some(("sample", 0)));
         assert!(!schedule.take_done());
         schedule.presented().unwrap();
+        assert!(!schedule.take_done());
+        schedule.reset_presented().unwrap();
         assert!(schedule.take_done());
         assert!(!schedule.take_done());
     }

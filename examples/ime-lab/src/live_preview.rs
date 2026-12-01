@@ -41,6 +41,33 @@ impl Default for LivePreviewState {
 
 impl LivePreviewState {
     #[cfg(feature = "native-host-profiling")]
+    pub(crate) fn native_reservations_digest(&self) -> u64 {
+        self.reservations
+            .iter()
+            .flat_map(|r| {
+                r.source_range
+                    .start()
+                    .get()
+                    .to_le_bytes()
+                    .into_iter()
+                    .chain(r.source_range.end().get().to_le_bytes())
+                    .chain(r.extra_lines.to_le_bytes())
+            })
+            .fold(0xcbf2_9ce4_8422_2325, |h, b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+            })
+    }
+    /// Fresh known-source reference: never consumes the observed display/cache.
+    /// Shares production projection rules and observed widget reservations.
+    #[cfg(feature = "native-host-profiling")]
+    pub(crate) fn native_reference_display(
+        &self,
+        session: &EditorSession,
+    ) -> Result<String, String> {
+        LivePreviewFrame::build(session, &mut BlockCache::new(), &self.reservations)
+            .map(|frame| frame.display_text)
+    }
+    #[cfg(feature = "native-host-profiling")]
     pub(crate) fn native_projection_current(&self, session: &EditorSession) -> bool {
         self.frame.as_ref().is_some_and(|frame| {
             frame.matches(session, &self.reservations)

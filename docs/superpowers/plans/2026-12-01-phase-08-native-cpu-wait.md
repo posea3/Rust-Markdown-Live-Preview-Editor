@@ -45,3 +45,9 @@ Interface: unique run/PID/window/UI-thread handshake; acknowledged nested begin/
 
 - [ ] One fresh full-range review; one Important/Critical RED→GREEN/full-suite fix pass; collect all rulings/minors.
 - [ ] Commit/push/draft above31; verify exact-head six CI jobs/new steps and record outcomes in PR after last source commit. Collect decisions and remove only target/phase-08-native-cpu-wait.
+
+### Final review correction (protocol 2)
+
+The single review found Important gaps in stage/CPU/control/lifetime validation, fresh capture/display binding, post-counter semantic boundaries, reset-present/caret/viewport proof, stale per-run output invalidation, executable provenance and the constructor test envelope. One RED→GREEN/full-suite pass addresses all eight. Preserve protocol1's original16 cohorts as exploratory; its restricted legacy reproduction accepts only the original byte-pinned raw manifest. Protocol2 uses a new producer and8 fresh cohorts:4small controls and4balanced1MB first edits. Do not pool protocol1/2 timings or promote the old8 censored multi-edit processes.
+
+Protocol2 records actual caret/selection, physical viewport, scale, scroll and widget reservation identity before edits and after successful frames/resets. End acknowledgement precedes all semantic/reference checks. Fresh known-source/caret projection references share production projection rules and observed reservations, not the observed display/cache. Every Undo must successfully present and verify before another edit or done;250ms settling starts after that proof. Cargo compiler-artifact JSON supplies the executable path; formal captures require the hash-bound frozen producer manifest.
