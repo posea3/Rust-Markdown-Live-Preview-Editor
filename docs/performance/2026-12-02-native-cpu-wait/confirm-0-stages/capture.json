@@ -1,0 +1,12 @@
+{
+  "samples": 1,
+  "run_id": "233e944ab892494193c06f290f09c900",
+  "source_commit": "fd723d845ed5408d97cee0b982b89f05a45c2621",
+  "role": "stages",
+  "binary_sha256": "DE52EE5987C774D761AEC0F39CD0C1E5A06F52671F90B09CC943664072ED8699",
+  "features": "native-host-profiling",
+  "started_utc": "2026-12-01T15:17:21.1325023+00:00",
+  "source_dirty": false,
+  "fixture": "mixed-1mb",
+  "warmups": 0
+}

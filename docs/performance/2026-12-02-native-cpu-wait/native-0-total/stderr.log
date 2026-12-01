@@ -1,0 +1,15 @@
+[mdedit-ime-lab] creating native window
+[mdedit-ime-lab] native window created
+[mdedit-ime-lab] AccessKit adapter created
+[mdedit-ime-lab] wgpu: creating instance
+[mdedit-ime-lab] wgpu: enabled backends=Backends(DX12)
+[mdedit-ime-lab] wgpu: instance created; requesting adapter
+[mdedit-ime-lab] wgpu: adapter=NVIDIA GeForce GTX 1060 3GB backend=Dx12 device_type=DiscreteGpu
+[mdedit-ime-lab] wgpu: requesting device
+[mdedit-ime-lab] wgpu: device created; creating surface
+[mdedit-ime-lab] wgpu: surface created
+[mdedit-ime-lab] wgpu: supported present modes=[Mailbox, Fifo, Immediate]; selected=Fifo
+[mdedit-ime-lab] wgpu: configuring surface
+[mdedit-ime-lab] wgpu: surface configured; creating text renderer
+[mdedit-ime-lab] wgpu: render resources created
+[mdedit-ime-lab] initialization complete

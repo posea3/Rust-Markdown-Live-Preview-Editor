@@ -1,0 +1,12 @@
+{
+  "startup": 1,
+  "run_id": "d667049fbb974e2fa5e31a9103a54f64",
+  "role": "stages",
+  "fixture": "mixed-1mb",
+  "intervals": 50,
+  "counter_margin_ns": 31250000,
+  "controls": 3,
+  "samples": 1.0,
+  "display_digest": "1616823149906183972",
+  "warmups": 0.0
+}

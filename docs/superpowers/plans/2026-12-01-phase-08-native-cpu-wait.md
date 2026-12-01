@@ -38,8 +38,8 @@ Interface: unique run/PID/window/UI-thread handshake; acknowledged nested begin/
 
 ## Task3 — native evidence
 
-- [ ] Freeze source/binary/lock/toolchain. Run balanced10KB/100KB/1MB total/stage cohorts without concurrent builds/tests; retain unaccepted raw runs.
-- [ ] Audit each interval/sample and source/raw identity; positive/corrupt/replay/stale regressions. Publish causal limits and remaining Phase8 work. Full suite GREEN; commit evidence.
+- [x] Freeze sourcefd723d8/binaryDE52EE59/lock/toolchain. Run original12 balanced10KB/100KB/1MB cohorts without concurrent builds/tests; retain8native90s-censored runs. Add4balanced1MB1sample/0warm confirmations under unchanged guards (ledger ruling); all4complete naturally. Capture date2026-12-02.
+- [x] Audit each accepted interval/frame and315source/13tool/128raw pins; retain8censored processes without timing promotion.11positive/corrupt/replay/stale cases and reported UI/direct-scope/gap/lifetime counter reconciliations GREEN. Report/native limits/remaining preparation regions published. Full suite331default/353all (2ignored each), native87, vendor63/72/1, static/examples/docs/PS compatibility GREEN; commit evidence.
 
 ## Task4 — review and integration
 

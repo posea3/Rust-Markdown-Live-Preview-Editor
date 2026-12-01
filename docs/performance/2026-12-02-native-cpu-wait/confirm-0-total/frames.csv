@@ -1,0 +1,3 @@
+run_id,kind,sample,source_bytes,source_digest,display_digest,revision,presents,projection_current
+0e7aa674b1bc46c2becdc40b2c1b144a,startup,0,1000000,4380588659557129769,6310267351226269462,0,1,1
+0e7aa674b1bc46c2becdc40b2c1b144a,sample,0,1000001,558234832229340187,1616823149906183972,1,1,1

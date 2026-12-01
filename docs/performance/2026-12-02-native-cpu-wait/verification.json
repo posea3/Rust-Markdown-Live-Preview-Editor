@@ -1,0 +1,12 @@
+{
+  "cohorts": 16,
+  "source_pins": 315,
+  "tool_pins": 13,
+  "fixture_identity_groups": 3,
+  "censored_cohorts": 8,
+  "accepted_warmups": 4,
+  "accepted_cohorts": 8,
+  "raw_pins": 128,
+  "accepted_samples": 16,
+  "accepted_intervals": 364
+}
