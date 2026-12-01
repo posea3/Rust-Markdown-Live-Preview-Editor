@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [features]
+native-host-profiling = []
 # Headless example only: System request counters, without parser probes.
 allocation-profiling = ["dep:stats_alloc"]
 parse-allocation-profiling = ["allocation-profiling", "mdedit-markdown/parse-allocation-profiling"]

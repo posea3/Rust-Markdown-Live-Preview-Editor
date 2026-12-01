@@ -1,0 +1,118 @@
+using System;
+using System.IO;
+using System.IO.Pipes;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.ComponentModel;
+using System.Collections.Generic;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+// Query-only Windows calls, confined to the child owned by this runner.
+public sealed class Phase8NativeObserver : IDisposable {
+    [StructLayout(LayoutKind.Sequential)] struct FT { public uint low, high; public long Value { get { return ((long)high<<32)|low; } } }
+    [DllImport("kernel32.dll",SetLastError=true)] static extern bool GetProcessTimes(IntPtr h,out FT c,out FT e,out FT k,out FT u);
+    [DllImport("kernel32.dll",SetLastError=true)] static extern bool GetThreadTimes(IntPtr h,out FT c,out FT e,out FT k,out FT u);
+    [DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr OpenThread(uint access,bool inherit,uint id);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll",SetLastError=true)] static extern bool GetNamedPipeClientProcessId(IntPtr pipe,out uint pid);
+    [DllImport("user32.dll",SetLastError=true)] static extern uint GetWindowThreadProcessId(IntPtr window,out uint pid);
+    struct Counts { public long tu,tk,pu,pk,qpc; }
+    sealed class Span { public long id,parent; public string kind,stage; public int sample; }
+    readonly NamedPipeServerStream pipe;
+    readonly string directory,run,fixture,role,binary,source;
+    readonly int samples,warmups;
+    readonly StreamWriter trace,frames;
+    readonly Stack<Span> stack=new Stack<Span>();
+    IntPtr thread=IntPtr.Zero;
+    uint threadId;
+    long processCreation,threadCreation,seq,peak;
+    Span lastRoot;
+    bool framePending;
+    int frameCount,rootCount;
+    public Phase8NativeObserver(string name,string directory,string run,string fixture,string role,int samples,int warmups,string binary,string source) {
+        this.directory=directory;this.run=run;this.fixture=fixture;this.role=role;this.samples=samples;this.warmups=warmups;this.binary=binary;this.source=source;
+        pipe=new NamedPipeServerStream(name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
+        trace=new StreamWriter(Path.Combine(directory,"native.csv"),false,new UTF8Encoding(false)){AutoFlush=true};
+        frames=new StreamWriter(Path.Combine(directory,"frames.csv"),false,new UTF8Encoding(false)){AutoFlush=true};
+        trace.WriteLine("record,run_id,seq,parent,kind,sample,stage,wall_ns,thread_user_100ns,thread_kernel_100ns,process_user_100ns,process_kernel_100ns,observer_tick,thread_id");
+        frames.WriteLine("run_id,kind,sample,source_bytes,source_digest,display_digest,revision,presents,projection_current");
+    }
+    static void Check(bool value,string message){if(!value)throw new Exception("Native "+message);}
+    static long Number(string s){long n;Check(s.Length>0&&Array.TrueForAll(s.ToCharArray(),c=>c>='0'&&c<='9')&&long.TryParse(s,out n),"invalid integer");return long.Parse(s,System.Globalization.CultureInfo.InvariantCulture);}
+    Counts Read(Process process) {
+        FT pc,pe,pk,pu,tc,te,tk,tu;
+        if(!GetProcessTimes(process.Handle,out pc,out pe,out pk,out pu)||!GetThreadTimes(thread,out tc,out te,out tk,out tu))throw new Win32Exception(Marshal.GetLastWin32Error());
+        Check(pc.Value==processCreation&&tc.Value==threadCreation,"creation identity changed");
+        return new Counts{tu=tu.Value,tk=tk.Value,pu=pu.Value,pk=pk.Value,qpc=Stopwatch.GetTimestamp()};
+    }
+    void Row(string kind,Span span,long wall,Counts c){trace.WriteLine(string.Join(",",kind,run,span.id,span.parent,span.kind,span.sample,span.stage,wall,c.tu,c.tk,c.pu,c.pk,c.qpc,threadId));}
+    static void Save(string path,object value){File.WriteAllText(path,JsonSerializer.Serialize(value,new JsonSerializerOptions{WriteIndented=true})+"\n",new UTF8Encoding(false));}
+    void Guard(Process process,Stopwatch watch) {
+        if(watch.Elapsed.TotalSeconds>=90)throw new TimeoutException("Native deadline");
+        process.Refresh();
+        if(!process.HasExited){peak=Math.Max(peak,process.PeakWorkingSet64);if(peak>1500000000)throw new OutOfMemoryException("Native working-set guard");}
+    }
+    void Await(Task task,Process process,Stopwatch watch) {
+        while(!task.Wait(20)){Guard(process,watch);if(process.HasExited)throw new Exception("Native child exited before protocol completion");}
+        task.GetAwaiter().GetResult();Guard(process,watch);
+    }
+    public bool Run(Process process) {
+        var watch=Stopwatch.StartNew();string status="failed",error="";bool done=false;int exit=-1;
+        try {
+            Await(pipe.WaitForConnectionAsync(),process,watch);
+            var reader=new StreamReader(pipe,Encoding.UTF8,false,4096,true);
+            var writer=new StreamWriter(pipe,new UTF8Encoding(false),4096,true){AutoFlush=true};
+            var pending=reader.ReadLineAsync();Await(pending,process,watch);string hello=pending.Result;
+            Check(hello!=null&&hello.Length<1024,"missing handshake");string[] h=hello.Split(',');
+            Check(h.Length==11&&h[0]=="hello"&&h[1]=="1"&&h[2]==run&&Number(h[3])==process.Id&&h[5]==fixture&&h[6]==role&&Number(h[7])==samples&&Number(h[8])==warmups,"handshake differs");
+            var identity=Phase8NativeFixture.Get(fixture);Check(Number(h[9])==identity.source_bytes&&h[10]==identity.source_digest,"fixture identity differs");
+            uint client;Check(GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(),out client)&&client==(uint)process.Id,"pipe client PID differs");
+            uint windowPid;threadId=GetWindowThreadProcessId(new IntPtr(Number(h[4])),out windowPid);Check(threadId!=0&&windowPid==(uint)process.Id,"window ownership differs");
+            thread=OpenThread(0x0800,false,threadId);Check(thread!=IntPtr.Zero,"UI thread cannot be queried");
+            FT pc,pe,pk,pu,tc=default(FT),te,tk,tu;
+            Check(GetProcessTimes(process.Handle,out pc,out pe,out pk,out pu)&&GetThreadTimes(thread,out tc,out te,out tk,out tu),"initial counters unavailable");
+            processCreation=pc.Value;threadCreation=tc.Value;
+            Save(Path.Combine(directory,"metadata.json"),new{schema=1,run_id=run,fixture=fixture,role=role,samples=samples,warmups=warmups,source_bytes=identity.source_bytes,source_digest=identity.source_digest,pid=process.Id,client_pid=client,window_pid=windowPid,thread_id=threadId,process_creation_100ns=processCreation.ToString(),thread_creation_100ns=threadCreation.ToString(),stopwatch_frequency=Stopwatch.Frequency,logical_processors=Environment.ProcessorCount,binary_sha256=binary,source_commit=source});
+            writer.WriteLine("ok,hello");
+            while(true){
+                pending=reader.ReadLineAsync();Await(pending,process,watch);string line=pending.Result;
+                Check(line!=null&&line.Length<1024,"protocol ended before done");var p=line.Split(',');
+                if(p[0]=="begin"){
+                    Check(p.Length==6,"begin shape differs");long id=Number(p[1]),parent=Number(p[2]);
+                    Check(id==++seq&&parent==(stack.Count==0?0:stack.Peek().id)&&stack.Count<16,"scope nesting differs");
+                    var span=new Span{id=id,parent=parent,kind=p[3],sample=(int)Number(p[4]),stage=p[5]};
+                    if(parent==0){Check(!framePending,"sample frame missing");rootCount++;}
+                    Row("begin",span,0,Read(process));stack.Push(span);writer.WriteLine("ok,"+id);
+                }else if(p[0]=="end"){
+                    Check(p.Length==3&&stack.Count>0&&Number(p[1])==stack.Peek().id,"end nesting differs");
+                    var span=stack.Pop();Row("end",span,Number(p[2]),Read(process));
+                    if(stack.Count==0){lastRoot=span;framePending=span.kind!="control";}
+                    writer.WriteLine("ok,"+span.id);
+                }else if(p[0]=="frame"){
+                    Check(p.Length==9&&stack.Count==0&&framePending&&p[1]==lastRoot.kind&&Number(p[2])==lastRoot.sample&&p[7]=="1"&&p[8]=="1","frame/present identity differs");
+                    frames.WriteLine(run+","+string.Join(",",p,1,8));frameCount++;framePending=false;writer.WriteLine("ok,frame");
+                }else if(p[0]=="done"){
+                    Check(p.Length==1&&stack.Count==0&&!framePending&&frameCount==1+samples+warmups&&rootCount==4+samples+warmups,"done membership differs");
+                    writer.WriteLine("ok,done");done=true;break;
+                }else throw new Exception("Native unknown request");
+            }
+            var extra=reader.ReadLineAsync();var shutdown=Stopwatch.StartNew();
+            while(!process.WaitForExit(20)){
+                Guard(process,watch);
+                if(extra.IsCompleted&&extra.GetAwaiter().GetResult()!=null)throw new Exception("Native unexpected request after done: "+extra.Result);
+                if(shutdown.Elapsed.TotalSeconds>5)throw new TimeoutException("Native shutdown deadline (5 seconds)");
+            }
+            Check(extra.Wait(1000)&&extra.GetAwaiter().GetResult()==null,"trailing request after done/exit");
+            exit=process.ExitCode;status=exit==0?"completed":"failed";
+        }catch(Exception e){error=e.Message;status=e is TimeoutException?"timeout":e is OutOfMemoryException?"memory":"failed";}
+        finally{
+            try{if(!process.HasExited){process.Kill(true);process.WaitForExit();}exit=process.ExitCode;}catch(Exception e){error+="; "+e.Message;}
+            long uiCpu=-1,processCpu=-1;try{if(thread!=IntPtr.Zero){var c=Read(process);uiCpu=c.tu+c.tk;processCpu=c.pu+c.pk;}}catch{}
+            Save(Path.Combine(directory,"process.json"),new{run_id=run,pid=process.Id,status=status,exit_code=exit,done=done,elapsed_ms=watch.Elapsed.TotalMilliseconds,observed_peak_working_set_bytes=peak,timeout_seconds=90,shutdown_grace_seconds=5,max_working_set_bytes=1500000000,ui_cpu_100ns=uiCpu,process_cpu_100ns=processCpu,error=error});
+        }
+        return status=="completed"&&done;
+    }
+    public void Dispose(){trace.Dispose();frames.Dispose();pipe.Dispose();if(thread!=IntPtr.Zero){CloseHandle(thread);thread=IntPtr.Zero;}}
+}

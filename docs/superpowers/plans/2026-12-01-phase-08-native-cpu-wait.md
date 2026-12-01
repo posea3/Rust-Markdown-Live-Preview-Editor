@@ -25,16 +25,16 @@
 
 Files: scripts/phase8-parse-latency-identities.ps1; new scripts/phase8-constructor-latency.ps1 and tests; Slice12 audit/README/current pins/derived outputs; CI.
 
-- [ ] Runtime-boundary and constructor membership/rotation/numeric/completion tests RED; old audit accepts changed constructor log RED.
-- [ ] Add7.3/.NET7 guard/docs, strict40-row parser and original log/source pins. Regenerate four summaries; LF/CRLF/mutation tests and complete archive audit GREEN. Commit.
+- [x] Runtime-boundary and constructor membership/rotation/numeric/completion tests RED; old audit accepts changed constructor log RED.
+- [x] Add7.3/.NET7 guard/docs, strict40-row parser and original log/source pins. Regenerate four summaries;21 LF/CRLF/runtime/constructor cases and29 full archive cases GREEN; ccc3eca committed.
 
 ## Task2 — native host and observer protocol
 
 Files: examples/ime-lab/Cargo.toml; new src/native_profile.rs; main.rs/live_preview.rs probes; scripts/profile-phase8-native.ps1 and observer C#; scripts/extract-phase8-native.ps1 and tests.
 Interface: unique run/PID/window/UI-thread handshake; acknowledged nested begin/end carrying wall ns/native cumulative counters; completed-sample identity; guarded process record. Publish derived evidence only after complete validation.
 
-- [ ] Rust config/scope/scenario and malformed-transcript tests RED.
-- [ ] Implement feature-only scenario/probes, external CPU brackets and guards, busy/sleep/empty controls. Default/all-feature checks and strict collector GREEN. Commit before capture.
+- [x] Rust config/scope/scenario and malformed-transcript tests RED;5 Rust model cases and18 portable protocol cases GREEN.
+- [x] Implement feature-only scenario/probes, external CPU brackets and guards, busy/sleep/empty controls. Actual10KB total/stage window integration exits naturally;5 Rust model tests,20 protocol/C# cases,331 default/353 all-feature tests and default/native/all-feature Clippy pass. Commit before capture.
 
 ## Task3 — native evidence
 

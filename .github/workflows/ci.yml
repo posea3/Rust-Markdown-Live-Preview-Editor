@@ -52,6 +52,12 @@ jobs:
         run: pwsh -NoProfile -File ./scripts/tests/phase8-constructor-latency.ps1
       - name: Parse latency evidence audit regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency-audit.ps1
+      - name: Clippy native host profiling
+        run: cargo clippy -p mdedit-ime-lab --all-targets --features native-host-profiling -- -D warnings
+      - name: Test native host profiling
+        run: cargo test -p mdedit-ime-lab --features native-host-profiling
+      - name: Native CPU protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals
