@@ -1,0 +1,12 @@
+{
+  "cohorts": 107,
+  "kernel_cohorts": 95,
+  "pipeline_cohorts": 12,
+  "accepted_kernel_samples": 1746,
+  "kernel_warmups": 188,
+  "pipeline_frames": 144,
+  "fixture_identity_groups": 5,
+  "source_pins": 98,
+  "tool_pins": 14,
+  "unaccepted_trials": 1
+}

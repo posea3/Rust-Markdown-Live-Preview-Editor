@@ -45,7 +45,11 @@ jobs:
       - name: Test streaming parse latency
         run: cargo test -p mdedit-markdown --features streaming-parse-profiling
       - name: Parse latency protocol regressions
-        run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency.ps1
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency-eol.ps1
+      - name: Parse latency identity models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency-models.ps1
+      - name: Parse latency evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency-audit.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

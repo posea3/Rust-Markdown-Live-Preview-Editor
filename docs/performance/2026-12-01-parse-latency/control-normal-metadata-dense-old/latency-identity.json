@@ -1,0 +1,12 @@
+{
+  "fixture": "metadata-dense",
+  "role": "normal",
+  "source_bytes": "1000011",
+  "source_digest": "15971763730397268676",
+  "syntax_digest": "15236834828043040471",
+  "node_bytes": "48",
+  "root_children": "2",
+  "samples": 10,
+  "warmups": 2,
+  "output_mode": "between"
+}

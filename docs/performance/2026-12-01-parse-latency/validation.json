@@ -1,0 +1,49 @@
+{
+  "tool_sha256": {
+    "docs/performance/2026-12-01-parse-latency/audit-evidence.ps1": "2D651542876695052D127AD2BE82035AA4C2631A7B7CC014BCC0D64606270ED0",
+    "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
+    "scripts/tests/phase8-parse-latency-eol.ps1": "C352491AD7DC8D4F5773FA80D712F9E3085DD05C0050F3E3995A123D136AA88C",
+    "scripts/profile-phase8.ps1": "CF59791B7723C80CE592F6F21FEB05CBC3481A9F0E535A256BA594DCA9384789",
+    "scripts/tests/phase8-parse-latency-audit.ps1": "766F0E494454B36468A703CBD915122ADDA3263694A4DC07A56A45C46894FD11",
+    "scripts/tests/phase8-parse-latency-models.ps1": "6D67E4657A7DEB8EE6068D63C709208C1FF883372BB299CA950EEBE81EDBC31D",
+    "scripts/phase8-parse-latency-models.ps1": "F173DF2E81F708DBE93F856BB5444C8049D26C2C2F3CC99B8D3416603E9A6EB0",
+    "scripts/tests/phase8-parse-latency.ps1": "A30A29ED934544618EC53BD2B55C0AA2CFCE291CA89D77CD671B8F0BC7282A6D",
+    "scripts/phase8-parse-latency-identities.ps1": "53B2B23EA1C8DB264F06B8CC6709D6C9BAE41107A5DF9E063AA89218B05CFF08",
+    "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+    "scripts/extract-phase8-parse-latency.ps1": "F209B178AEAA2FE82D6BA3DA27B54BF2657EA591037D5D924A8F09C9808E9746",
+    "scripts/build-phase8-parse-latency.ps1": "25BDA40104771054CE354B9B1137AF0FD761DF0076D1003540E69520714CA254",
+    "scripts/phase8-evidence-identities.ps1": "2D33F1010B382F08C06612BE3519AFD2204B72D676F80294D529141E75E43EBD",
+    "scripts/profile-phase8-parse-latency.ps1": "1450FA1A847B14A8FB28DB378712B95BD004BDF43F8543915E5A2CE04ADECFEC"
+  },
+  "output_source_commit": "b31a1f32a7f56eba57de4ec01e66e059cc600ae5",
+  "model_cases": 16,
+  "production_cpu_tuning": "none retained",
+  "protocol_cases": 26,
+  "captured_source_commit": "2b42e914117372dcb9891d4ec905ff96187f7ad7",
+  "archive_cases": 10,
+  "local_workspace_tests": {
+    "default_passed": 331,
+    "all_features_passed": 348,
+    "ignored_each": 2
+  },
+  "vendor_tests": {
+    "allocation": 1,
+    "simd": 72,
+    "scalar": 63
+  },
+  "local_checks": [
+    "fmt",
+    "check",
+    "clippy-default",
+    "clippy-all",
+    "clippy-streaming",
+    "streaming-tests",
+    "public-examples",
+    "rustdoc-warnings",
+    "legacy-protocols",
+    "new-LF-CRLF-protocols",
+    "storage-numeric-order",
+    "identity-models",
+    "archive-integrity"
+  ]
+}

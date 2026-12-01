@@ -33,18 +33,18 @@
 **Files:** mdedit-markdown Cargo/features/pulldown streaming profile; parse_latency example; new guarded runner, parser/validator/tests and portable archive.
 **Interfaces:** streaming-stage call record has source_text/parser_init/stream_tree/source_drop/total nanoseconds emitted after frozen intervals. Focused CSV has one semantic header and ordered warmup/sample parse/drop rows. Runner records exact roles/policies/cohorts and process observations.
 
-- [ ] Instrumentation/CLI/collector tests RED→GREEN, explicit feature precedence and streaming/fallback equivalence. Freeze normal/stage kernels for four declared policies from a fixed owned source path.
-- [ ] Capture counterbalanced1MB policies, unchanged controls and normal original pipeline ABBA. Validate identities and semantic digests. State which hypothesis the evidence supports and extend Task3 with exact code/tests before production edits.
+- [x] Instrumentation/CLI/collector tests RED→GREEN, explicit feature precedence and streaming/fallback equivalence. Freeze normal/stage kernels for four declared policies from a fixed owned source path. Streaming library tests and combined-feature precedence pass; LF/CRLF protocols cover 26 cases each.
+- [x] Capture counterbalanced1MB policies, unchanged controls and normal original pipeline ABBA. Validate identities and semantic digests. State which hypothesis the evidence supports and extend Task3 with exact code/tests before production edits. The four-policy experiment does not reproduce a persistent storage-policy penalty; the report preserves the earlier adverse observations and causal limits.
 
 ## Task3 — measured optimization
 
 **Gate:** No guessed rewrite. Choose a measured hot path, record its effect on latency/resources and implementation contract, then test RED→GREEN. Rejected hypotheses stay documented.
 
-- [ ] Add specific regression tests and implement only the selected optimization. Repeat matched normal before/after and controls; check allocation/resource contracts and full source/static/vendor/examples suites.
+- [x] Evaluate the selected candidates against matched normal before/after and pipeline controls; retain only a demonstrated improvement. Explicit inline, outlined insertion and package codegen-units1 candidates all failed the predeclared gate, so no production tuning is retained (ledger ruling). Improve the measurement kernel instead: default batch output, explicit between-output comparison and inherited owned-process affinity. Full source/static/vendor/examples and compatibility suites pass.
 
 ## Task4 — evidence, review and integration
 
-- [ ] Publish favorable/adverse measurements, causal limits and remaining Phase8/9 work; portable positive/adversarial audit and PS EOL checks pass.
+- [x] Publish favorable/adverse measurements, causal limits and remaining Phase8/9 work; portable positive/adversarial audit and PS EOL checks pass. All 107 accepted cohorts, 1746 kernel samples and one unaccepted affinity trial are retained; 10 archive integrity cases and 16 model cases pass.
 - [ ] One fresh full-range review; one Important/Critical RED→GREEN/full-suite pass; collect rulings/minors. Draft above30; exact-head6jobs/new CI steps; own temporary cleanup. Hosted outcomes are recorded in the PR after the final source commit.
 
 Task3 selected hypothesis after gate: common metadata construction is only~0.39ms/1MB, insufficient for the historical adversity. Release assembly contains out-of-line SyntaxNode::push_child calls in the streaming builder. First test only an #[inline] hint on that method in the owned counterfactual source. Retain only with at least3of4paired normal1MB comparisons favorable and median improvement>=3percent, plus both full-pipeline ABBA pairs within3percent of baseline or faster. Otherwise reject/reinvestigate. Semantic/resource tests remain the behavior gate; do not add implementation-mirroring or flaky timing unit assertions for a compiler hint.

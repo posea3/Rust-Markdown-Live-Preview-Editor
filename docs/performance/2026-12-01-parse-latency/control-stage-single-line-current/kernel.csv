@@ -1,0 +1,14 @@
+meta,1,single-line,stage,2666666,11450383784341443021,17864291547490195490,10,2
+layout,48,1
+timing,warmup,0,36390900,4900
+timing,warmup,1,37296800,4500
+timing,sample,0,45696700,4600
+timing,sample,1,43083700,3500
+timing,sample,2,41053800,4900
+timing,sample,3,43899300,4200
+timing,sample,4,48362600,4600
+timing,sample,5,48421900,4400
+timing,sample,6,53695400,4200
+timing,sample,7,52469100,4500
+timing,sample,8,6732900,4100
+timing,sample,9,5800000,3600

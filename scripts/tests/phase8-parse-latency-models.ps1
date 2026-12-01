@@ -9,11 +9,14 @@ foreach($field in @('fixture','source_bytes','source_digest','syntax_digest','no
  if(-not $failed){throw "Identity drift accepted: $field"};$cases++
 }
 $expected=@(Get-Phase8LatencySchedule)
-if($expected.Count-ne 99-or @($expected|Where-Object experiment -CEQ factorial).Count-ne 50){throw 'Schedule inventory differs'}
+if($expected.Count-ne 107-or @($expected|Where-Object experiment -CEQ factorial).Count-ne 50){throw 'Schedule inventory differs'}
 Assert-Phase8LatencySchedule $expected;$cases++
 foreach($case in @('missing','duplicate','order','samples','position')){
  $rows=@($expected|ForEach-Object {$_|Select-Object *})
  switch($case){missing{$rows=$rows[1..($rows.Count-1)]}duplicate{$rows[1]=$rows[0]}order{$swap=$rows[0];$rows[0]=$rows[1];$rows[1]=$swap}samples{$rows[0].samples++}position{$rows[0].position++}}
  $failed=$false;try{Assert-Phase8LatencySchedule $rows}catch{$failed=$true};if(-not $failed){throw "Schedule drift accepted: $case"};$cases++
 }
+if((Get-Phase8LatencyWaitBound 4000000000 '1500' $true)-ne 2468.75){throw 'Counter-relative wait bound differs'};$cases++
+if($null-ne (Get-Phase8LatencyWaitBound 4000000000 '' $false)){throw 'Missing CPU observation fabricated'};$cases++
+$failed=$false;try{$null=Get-Phase8LatencyWaitBound 100 'NaN' $true}catch{$failed=$true};if(-not $failed){throw 'Invalid CPU observation accepted'};$cases++
 Write-Output "PASS: $cases latency identity/schedule models"
