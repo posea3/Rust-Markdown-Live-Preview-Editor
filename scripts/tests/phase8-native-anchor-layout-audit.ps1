@@ -35,7 +35,12 @@ function Expect-Extract-Rejection($dir,$pattern){
 if($InputOnly){return}
 foreach($case in @('stale-tool-input','missing-marker-input')){Check-Review $case {
  $dir=Copy-Evidence $case
- if($case-ceq 'stale-tool-input'){$path=Join-Path $dir validation.json;$v=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$v.tool_sha256['scripts/extract-phase8-native.ps1']='0'*64;$v|ConvertTo-Json -Depth 12|Set-Content $path}else{Remove-Item -LiteralPath (Join-Path $dir '.native-anchor-layout-archive')}
+ if($case-ceq 'stale-tool-input'){$path=Join-Path $dir validation.json;$v=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$v.tool_sha256['scripts/extract-phase8-native.ps1']='0'*64;$v|ConvertTo-Json -Depth 12|Set-Content $path}else{
+  $marker=Join-Path $dir '.native-anchor-layout-archive'
+  # Dotfiles are hidden on Unix. Make this owned fixture hidden on Windows too.
+  if($IsWindows){[IO.File]::SetAttributes($marker,[IO.FileAttributes]::Hidden)}
+  Remove-Item -LiteralPath $marker -Force
+ }
  & (Get-Command pwsh).Source -NoProfile -File $PSCommandPath -Evidence $dir -InputOnly *> (Join-Path $root ($case+'.log'))
  if($LASTEXITCODE-eq 0){throw 'Archive input was silently repaired before positive audit'}
 }}
