@@ -55,5 +55,6 @@
 
 ## Task4 — one final review and delivery
 
-- [ ] Fresh whole-branch reviewer against e92040a, with the five Review Focus lines and ledger rulings. Sort every finding and declined judgment before editing; one Important/Critical TDD/full-suite pass; defer new minors.
+- [x] Fresh whole-branch reviewer against e92040a, with the five Review Focus lines and ledger rulings. Sort every finding and declined judgment before editing; one Important/Critical TDD/full-suite pass; defer new minors.
+- Final review found five Important certification/reference issues, all reproduced RED→GREEN with47named checks confirmed (shared-source copy/direct-audit jobs require a barrier). Keep the first full archive intact with its legacy overlay-reference limitation, then repeat all12processes with the corrected fresh baseline frame before delivery. No Critical/Minor/declined judgments; no re-review.
 - Delivery: final commit/push and Draft above33. Verify exact-head push/PR Windows/macOS/Ubuntu all6jobs and added steps; record external results in PR body. Collect every ruling/minor before deleting only this plan scratch; preserve root lock/sibling workspaces.

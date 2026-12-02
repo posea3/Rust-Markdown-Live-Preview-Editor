@@ -69,7 +69,7 @@ try{
   $lastEnd=$lifetime.exit
   Require ($process.status-ceq $s.status-and $s.accepted-cin @('True','False')-and (Number $process.timeout_seconds)-eq 90-and (Number $process.shutdown_grace_seconds)-eq 5-and (Number $process.max_working_set_bytes)-eq 1500000000) 'guard declaration differs'
   $peak=Number $process.observed_peak_working_set_bytes;$ui=Number $process.ui_cpu_100ns;$cpu=Number $process.process_cpu_100ns
-  Require ($peak-gt 0-and $cpu+312500-ge $ui-and $ui*100-le $lifetime.lifetime_ms*1000000+31250000-and $cpu*100-le ($lifetime.lifetime_ms*1000000+31250000)*$environment.logical_processors) 'lifetime CPU/memory bounds differ'
+  Require ($peak-gt 0-and $cpu+312500-ge $ui-and $ui*100-le $lifetime.thread_lifetime_ms*1000000+31250000-and $cpu*100-le ($lifetime.lifetime_ms*1000000+31250000)*$environment.logical_processors) 'lifetime CPU/memory bounds differ'
   $log=[IO.File]::ReadAllText((Join-Path $dir 'stderr.log'));$gpu=@($log-split '\r?\n'|Where-Object {$_-like '*wgpu: adapter=*'})
   Require ($gpu.Count-eq 1-and ($null-eq $adapter-or $adapter-ceq $gpu[0])-and $log-match 'selected=Fifo') 'GPU/present context differs';$adapter=$gpu[0]
   if($s.accepted-ceq 'True'){

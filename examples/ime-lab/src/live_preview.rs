@@ -36,6 +36,29 @@ pub struct LivePreviewState {
     policy: Policy,
 }
 
+/// One post-timing known-source frame. Its baseline overlay remains alive for
+/// both the display proof and all reference widget offsets.
+#[cfg(feature = "native-host-profiling")]
+pub(crate) struct NativeReferenceFrame {
+    frame: LivePreviewFrame,
+}
+
+#[cfg(feature = "native-host-profiling")]
+impl NativeReferenceFrame {
+    pub(crate) fn display_text(&self) -> &str {
+        self.frame.display_text()
+    }
+
+    pub(crate) fn widgets(&self) -> &[ProjectedWidget] {
+        self.frame.projection.widgets()
+    }
+
+    pub(crate) fn source_anchor_to_display(&self, anchor: Anchor) -> Option<usize> {
+        self.frame
+            .source_anchor_to_display_with_policy(anchor, Policy::baseline())
+    }
+}
+
 impl Default for LivePreviewState {
     fn default() -> Self {
         Self::new()
@@ -63,10 +86,10 @@ impl LivePreviewState {
     /// Fresh known-source reference: never consumes the observed display/cache.
     /// Shares production projection rules and observed widget reservations.
     #[cfg(feature = "native-host-profiling")]
-    pub(crate) fn native_reference_display(
+    pub(crate) fn native_reference_frame(
         &self,
         session: &EditorSession,
-    ) -> Result<String, String> {
+    ) -> Result<NativeReferenceFrame, String> {
         LivePreviewFrame::build(
             session,
             &mut BlockCache::new(),
@@ -74,7 +97,7 @@ impl LivePreviewState {
             self.reservation_key.clone(),
             Policy::baseline(),
         )
-        .map(|frame| frame.display_text)
+        .map(|frame| NativeReferenceFrame { frame })
     }
     #[cfg(feature = "native-host-profiling")]
     pub(crate) fn native_projection_current(&self, session: &EditorSession) -> bool {
@@ -106,25 +129,6 @@ impl LivePreviewState {
     pub(crate) fn policy(&self) -> Policy {
         self.policy
     }
-    #[cfg(feature = "native-host-profiling")]
-    pub(crate) fn native_reference_source_anchor(
-        &self,
-        session: &EditorSession,
-        anchor: Anchor,
-    ) -> Option<usize> {
-        self.frame
-            .as_ref()
-            .filter(|frame| {
-                frame.matches_with_policy(
-                    session,
-                    &self.reservations,
-                    &self.reservation_key,
-                    Policy::baseline(),
-                )
-            })?
-            .source_anchor_to_display_with_policy(anchor, Policy::baseline())
-    }
-
     pub fn set_widget_reservations(
         &mut self,
         mut reservations: Vec<WidgetBlockReservation>,
@@ -1238,6 +1242,69 @@ mod tests {
         agree(&session, &mut baseline, &mut optimized);
         session.handle(EditorInput::Undo).unwrap();
         agree(&session, &mut baseline, &mut optimized);
+    }
+
+    #[test]
+    #[cfg(feature = "native-host-profiling")]
+    fn native_reference_mapping_owns_baseline_overlay_when_display_bytes_match() {
+        let source = "before\n\n![alt](image.png)\n\nafter";
+        let mut session = EditorSession::new(source).unwrap();
+        session.set_caret(anchor(
+            u32::try_from(source.len()).unwrap(),
+            Affinity::After,
+        ));
+        let start = source.find("![alt]").unwrap();
+        let range = TextRange::new(
+            TextSize::try_from_usize(start).unwrap(),
+            TextSize::try_from_usize(start + "![alt](image.png)".len()).unwrap(),
+        )
+        .unwrap();
+        let mut state = LivePreviewState::with_policy(Policy::optimized());
+        state.set_widget_reservations(vec![WidgetBlockReservation::new(range, 3)]);
+        state.refresh(&session).unwrap();
+        let at_widget = Anchor::new(range.start(), Affinity::Before);
+        let expected = state.source_anchor_to_display(&session, at_widget).unwrap();
+        assert_eq!(expected, 8);
+        let reference = state.native_reference_frame(&session).unwrap();
+        let baseline_display = reference.display_text().to_owned();
+        let frame = state.frame.as_mut().unwrap();
+        let entry = &mut frame.reservation_overlay.entries[0];
+        assert_eq!(
+            frame.projection.text().as_bytes()[entry.projected_anchor - 1],
+            b'\n'
+        );
+        entry.projected_anchor -= 1;
+        entry.display.start -= 1;
+        entry.display.end -= 1;
+        let mut shifted = frame.projection.text().to_owned();
+        shifted.insert_str(entry.projected_anchor, "\n\n\n");
+        assert_eq!(
+            shifted, baseline_display,
+            "moving across LF preserves display bytes"
+        );
+        assert_eq!(frame.display_text, baseline_display);
+        assert_ne!(
+            state.source_anchor_to_display(&session, at_widget),
+            Some(expected)
+        );
+        assert_eq!(
+            state
+                .native_reference_frame(&session)
+                .unwrap()
+                .display_text(),
+            baseline_display
+        );
+        assert_eq!(
+            reference.source_anchor_to_display(at_widget),
+            Some(expected)
+        );
+        assert_eq!(
+            state
+                .native_reference_frame(&session)
+                .unwrap()
+                .source_anchor_to_display(at_widget),
+            Some(expected)
+        );
     }
 
     #[test]

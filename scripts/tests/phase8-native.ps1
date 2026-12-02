@@ -6,6 +6,9 @@ $models=Join-Path $repo 'scripts/phase8-native-models.ps1'
 if(Test-Path -LiteralPath $models){. $models}
 $root=Join-Path $repo ('target/phase-08-native-cpu-wait/protocol-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $root|Out-Null
+# Wire records below are synthetic. Their formal source handshake still names
+# a real, pinned historical protocol2 producer rather than a nonexistent SHA.
+$fixtureProducer=Get-Content (Join-Path $repo 'docs/performance/2026-12-02-native-cpu-wait-v2/environment.json') -Raw|ConvertFrom-Json
 function Row($record,$id,$parent,$kind,$sample,$stage,$wall){
  [pscustomobject]@{record=$record;run_id=$script:run;seq=$id;parent=$parent;kind=$kind;sample=$sample;stage=$stage;wall_ns=$wall;thread_user_100ns=$script:cpu;thread_kernel_100ns=0;process_user_100ns=($script:cpu*2);process_kernel_100ns=0;observer_tick=$script:clock;thread_id=123}
 }
@@ -49,9 +52,9 @@ function New-Good($name,$role='total',$retry=$false){
    }
   }
  }
- $meta=@{schema=2;run_id=$run;fixture='mixed-10kb';role=$role;samples=2;warmups=1;source_bytes=$fixture.source_bytes;source_digest=$fixture.source_digest;pid=10;client_pid=10;window_pid=10;thread_id=123;process_creation_100ns='100';thread_creation_100ns='200';stopwatch_frequency=1000000000;logical_processors=4;binary_sha256=('A'*64);source_commit=('a'*40)}
+ $meta=@{schema=2;run_id=$run;fixture='mixed-10kb';role=$role;samples=2;warmups=1;source_bytes=$fixture.source_bytes;source_digest=$fixture.source_digest;pid=10;client_pid=10;window_pid=10;thread_id=123;process_creation_100ns='100';thread_creation_100ns='200';stopwatch_frequency=1000000000;logical_processors=4;binary_sha256=('A'*64);source_commit=$fixtureProducer.source_commit}
  $meta|ConvertTo-Json|Set-Content (Join-Path $dir 'metadata.json')
- $manifest=Join-Path $dir 'build-manifest.json';@{schema=2;source_commit=$meta.source_commit;binary_sha256=$meta.binary_sha256;features='native-host-profiling'}|ConvertTo-Json|Set-Content $manifest
+ $manifest=Join-Path $dir 'build-manifest.json';@{schema=2;source_commit=$meta.source_commit;source_sha256=$fixtureProducer.source_sha256;binary_sha256=$meta.binary_sha256;features='native-host-profiling'}|ConvertTo-Json -Depth 8|Set-Content $manifest
  @{schema=2;run_id=$run;source_commit=$meta.source_commit;binary_sha256=$meta.binary_sha256;features='native-host-profiling';fixture='mixed-10kb';role=$role;samples=2;warmups=1;formal=$true;source_dirty=$false;build_manifest_sha256=(Get-FileHash $manifest).Hash}|ConvertTo-Json|Set-Content (Join-Path $dir 'capture.json')
  $run|Set-Content (Join-Path $dir '.native-profile-run')
  @{run_id=$run;pid=10;status='completed';exit_code=0;done=$true;elapsed_ms=2000;observed_peak_working_set_bytes=1000000;timeout_seconds=90;max_working_set_bytes=1500000000;ui_cpu_100ns=($script:cpu+100000);process_cpu_100ns=($script:cpu*2+200000)}|ConvertTo-Json|Set-Content (Join-Path $dir 'process.json')
@@ -75,7 +78,7 @@ $dir=New-Good good-dynamic-reservations
 $path=Join-Path $dir 'frames.csv';$r=@(Import-Csv $path);foreach($f in $r){if($f.record-ceq 'reset'){$f.display_digest='300';$f.reference_digest='300'}};$r|Export-Csv $path -NoTypeInformation
 $path=Join-Path $dir 'contexts.csv';$r=@(Import-Csv $path);foreach($c in $r){if($c.kind-cne 'startup'){$c.reservations_digest='2'}};$r|Export-Csv $path -NoTypeInformation
 Extract $dir;$cases++
-foreach($case in @('run','pid','thread','counter','wall','nesting','duplicate','missing-end','unknown-stage','present','source','display','revision','guard','tail','stale','missing-submit','moved-present','zero-process','zero-wall','capture-replay','marker-replay','stale-display','missing-reset','caret','viewport','lifetime','manifest','early-proof')){
+foreach($case in @('run','pid','thread','counter','wall','nesting','duplicate','missing-end','unknown-stage','present','source','display','revision','guard','tail','stale','missing-submit','moved-present','zero-process','zero-wall','capture-replay','marker-replay','stale-display','missing-reset','caret','viewport','lifetime','manifest','early-proof','producer')){
  $dir=New-Good $case stages
  $csv=Join-Path $dir 'native.csv';$framePath=Join-Path $dir 'frames.csv';$metaPath=Join-Path $dir 'metadata.json'
  switch($case){
@@ -108,6 +111,10 @@ foreach($case in @('run','pid','thread','counter','wall','nesting','duplicate','
   lifetime{$path=Join-Path $dir 'process.json';$p=Get-Content $path -Raw|ConvertFrom-Json;$p.ui_cpu_100ns=0;$p|ConvertTo-Json|Set-Content $path}
   manifest{[IO.File]::AppendAllText((Join-Path $dir 'build-manifest.json'),' ')}
   early-proof{$r=@(Import-Csv $framePath);$r[1].after_end_ack=0;$r|Export-Csv $framePath -NoTypeInformation}
+  producer{
+   $path=Join-Path $dir build-manifest.json;$b=Get-Content $path -Raw|ConvertFrom-Json;$b.source_commit='a'*40;$b|ConvertTo-Json -Depth 8|Set-Content $path
+   foreach($name in @('metadata.json','capture.json')){$path=Join-Path $dir $name;$c=Get-Content $path -Raw|ConvertFrom-Json;$c.source_commit='a'*40;if($name-ceq 'capture.json'){$c.build_manifest_sha256=(Get-FileHash (Join-Path $dir build-manifest.json)).Hash};$c|ConvertTo-Json -Depth 8|Set-Content $path}
+  }
  }
  $failure=$null;try{Extract $dir}catch{$failure=$_.Exception.Message}
  if($null-eq $failure-or $failure-notlike '*Native*'){throw "Native corruption accepted or wrong failure: $case / $failure"}

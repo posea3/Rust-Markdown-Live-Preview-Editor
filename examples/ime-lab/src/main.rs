@@ -1696,19 +1696,20 @@ impl WindowState {
     fn native_mapping_proof(
         &self,
         captured: &[native_profile::WidgetMappingSample],
+        baseline: &live_preview::NativeReferenceFrame,
     ) -> (usize, u64, u64) {
-        let widgets = self.live_preview.widgets(&self.session);
+        let widgets = baseline.widgets();
         assert_eq!(captured.len(), widgets.len(), "native widget witness count");
         let offsets = widgets
             .iter()
             .map(|widget| {
-                self.live_preview.native_reference_source_anchor(
-                    &self.session,
-                    Anchor::new(widget.source_range().start(), Affinity::Before),
-                )
+                baseline.source_anchor_to_display(Anchor::new(
+                    widget.source_range().start(),
+                    Affinity::Before,
+                ))
             })
             .collect::<Vec<_>>();
-        let expected = mapping_reference_cursors(&self.display_text, &offsets);
+        let expected = mapping_reference_cursors(baseline.display_text(), &offsets);
         let reference = widgets
             .iter()
             .zip(expected)

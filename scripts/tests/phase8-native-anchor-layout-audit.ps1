@@ -1,5 +1,5 @@
 #Requires -Version 7.3
-param([string]$Evidence)
+param([string]$Evidence,[switch]$InputOnly,[switch]$ReviewOnly)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo 'scripts/phase8-native-anchor-layout-evidence.ps1')
@@ -9,9 +9,8 @@ $source=if($Evidence){[IO.Path]::GetFullPath($Evidence)}else{Join-Path $root 'sy
 if(-not $Evidence){New-Phase8AnchorLayoutFixture -Directory $source -Repository $repo}
 function Copy-Evidence($name){
  $dir=Join-Path $root $name;New-Item -ItemType Directory $dir|Out-Null;Copy-Item -Path (Join-Path $source '*') -Destination $dir -Force -Recurse
- $path=Join-Path $dir 'validation.json';$v=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable
- foreach($file in (Get-Phase8AnchorLayoutToolFiles)){$v.tool_sha256[$file]=(Get-FileHash (Join-Path $repo $file)).Hash};$v|ConvertTo-Json -Depth 12|Set-Content $path
- [IO.File]::WriteAllText((Join-Path $dir '.native-anchor-layout-archive'),'mdedit-native-anchor-layout-v1')
+ $marker=Join-Path $source '.native-anchor-layout-archive'
+ if(Test-Path -LiteralPath $marker -PathType Leaf){Copy-Item -LiteralPath $marker -Destination (Join-Path $dir '.native-anchor-layout-archive') -Force}
  return $dir
 }
 function Repin($dir){
@@ -26,6 +25,37 @@ $v=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
 if($v.cohorts-ne 12-or $v.accepted_cohorts-ne 12-or $v.accepted_samples-ne 20-or $v.accepted_warmups-ne 4-or $v.mapping_proofs-ne 60-or -not $v.optimization_accepted){throw 'Preparation archive/gate membership differs'}
 if(-not $Evidence-and $v.ui_cpu_reduction_percent-ne 50){throw 'Preparation synthetic literal gate differs'}
 $cases=1
+$reviewFailures=0
+function Check-Review($name,$action){try{& $action;$script:cases++;Write-Output "PASS review-$name"}catch{$script:reviewFailures++;Write-Output "FAIL review-${name}: $($_.Exception.Message)"}}
+function Expect-Rejection($dir,$pattern){$message=$null;try{Audit $dir}catch{$message=$_.Exception.Message};if(-not $message-or $message-notlike $pattern){throw "Expected rejection $pattern, got $message"}}
+function Expect-Extract-Rejection($dir,$pattern){
+ $message=$null;try{& (Join-Path $repo scripts/extract-phase8-native.ps1) -Directory $dir|Out-Null}catch{$message=$_.Exception.Message}
+ if(-not $message-or $message-notlike $pattern-or (Test-Path (Join-Path $dir verification.json))){throw "Expected extract rejection $pattern, got $message"}
+}
+if($InputOnly){return}
+foreach($case in @('stale-tool-input','missing-marker-input')){Check-Review $case {
+ $dir=Copy-Evidence $case
+ if($case-ceq 'stale-tool-input'){$path=Join-Path $dir validation.json;$v=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$v.tool_sha256['scripts/extract-phase8-native.ps1']='0'*64;$v|ConvertTo-Json -Depth 12|Set-Content $path}else{Remove-Item -LiteralPath (Join-Path $dir '.native-anchor-layout-archive')}
+ & (Get-Command pwsh).Source -NoProfile -File $PSCommandPath -Evidence $dir -InputOnly *> (Join-Path $root ($case+'.log'))
+ if($LASTEXITCODE-eq 0){throw 'Archive input was silently repaired before positive audit'}
+}}
+foreach($case in @('late-thread','observer-span','missing-successful-map-work','stripped-downgrade-exit','stripped-downgrade-producer')){Check-Review $case {
+ $dir=Copy-Evidence $case;$cohort=Join-Path $dir $(if($case-ceq 'missing-successful-map-work'){'native-0-stages-optimized'}else{'native-0-total-optimized'})
+ switch($case){
+  late-thread{$path=Join-Path $cohort metadata.json;$m=Get-Content $path -Raw|ConvertFrom-Json;$p=Get-Content (Join-Path $cohort process.json) -Raw|ConvertFrom-Json;$m.thread_creation_100ns=[string]([long]$p.process_exit_100ns+1);$m|ConvertTo-Json|Set-Content $path}
+  observer-span{$path=Join-Path $cohort native.csv;$r=@(Import-Csv $path);$m=Get-Content (Join-Path $cohort metadata.json) -Raw|ConvertFrom-Json;$r[-1].observer_tick=[string]([long]$r[-1].observer_tick+[long]$m.stopwatch_frequency*100000);$r|Export-Csv $path -NoTypeInformation}
+  missing-successful-map-work{$path=Join-Path $cohort preparation.csv;$r=@(Import-Csv $path);foreach($row in $r){if($row.kind-ceq 'sample'-and $row.stage-cin @('map_endpoint','map_reservation','map_composition')){$row.calls='0';$row.units='0';$row.wall_ns='0'}};$r|Export-Csv $path -NoTypeInformation}
+  default{
+   foreach($file in @('capture.json','metadata.json')){$path=Join-Path $cohort $file;$m=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$m.schema=3;$m.Remove('anchor_layout');$m|ConvertTo-Json|Set-Content $path}
+   $path=Join-Path $cohort preparation.csv;Import-Csv $path|Where-Object {$_.record-ceq 'mapping'-or $_.stage-cin @('anchor_map','anchor_cursor','anchor_runs')}|Export-Csv (Join-Path $cohort stripped.csv) -NoTypeInformation;Move-Item -LiteralPath (Join-Path $cohort stripped.csv) -Destination $path -Force
+   if($case-ceq 'stripped-downgrade-producer'){$path=Join-Path $cohort process.json;$p=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$p.Remove('process_exit_100ns');$p|ConvertTo-Json|Set-Content $path}
+  }
+ }
+ $pattern=switch($case){late-thread{'*lifetime*'} observer-span{'*observer*span*'} missing-successful-map-work{'*map*call*'} default{'*protocol*'}}
+ Expect-Extract-Rejection $cohort $pattern
+ if($case-notlike 'stripped-*'){Repin $dir;Expect-Rejection $dir $pattern}
+}}
+if($ReviewOnly){if($reviewFailures){throw "$reviewFailures final-review regressions failed"};Write-Output "PASS: $cases focused final-review cases ($root)";return}
 foreach($case in @('missing','order','source','tool','mapping','peer-mapping','unit','stage','strategy','manifest','replay','missing-reset','stale')){
  $dir=Copy-Evidence $case
  switch($case){
@@ -57,9 +87,6 @@ $dir=Copy-Evidence censored;$path=Join-Path $dir 'native-1-total-baseline/proces
 $path=Join-Path $dir 'cohorts.csv';$r=@(Import-Csv $path);$r[-1].status='timeout';$r[-1].accepted='False';$r[-1].reason='Native deadline';$r|Export-Csv $path -NoTypeInformation;Repin $dir;Audit $dir
 $v=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
 if($v.censored_cohorts-ne 1-or $v.accepted_cohorts-ne 11-or $v.optimization_accepted-or (Test-Path (Join-Path $dir 'native-1-total-baseline/verification.json'))){throw 'Preparation censored process promoted to optimization evidence'};$cases++
-$reviewFailures=0
-function Check-Review($name,$action){try{& $action;$script:cases++;Write-Output "PASS review-$name"}catch{$script:reviewFailures++;Write-Output "FAIL review-${name}: $($_.Exception.Message)"}}
-function Expect-Rejection($dir,$pattern){$message=$null;try{Audit $dir}catch{$message=$_.Exception.Message};if(-not $message-or $message-notlike $pattern){throw "Expected rejection $pattern, got $message"}}
 Check-Review wrong-root {
  $dir=Join-Path $root wrong-root;$other=Join-Path $dir my-other-results;New-Item -ItemType Directory $other -Force|Out-Null;$sentinel=Join-Path $other summary.csv;[IO.File]::WriteAllText($sentinel,'original data')
  try{Audit $dir}catch{}

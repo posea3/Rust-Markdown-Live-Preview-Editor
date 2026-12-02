@@ -23,13 +23,26 @@ function Graph {
 }
 $g=@(Graph);Assert-Phase8NativeAnchorLayoutGraph -Children $g -Root 1;$cases++
 $created=[DateTimeOffset]'2026-12-02T00:00:00.1234567Z';$exited=[DateTimeOffset]'2026-12-02T00:00:01.2345678Z'
-$m=[pscustomobject]@{process_creation_100ns=[string]$created.ToFileTime()};$p=[pscustomobject]@{process_exit_100ns=[string]$exited.ToFileTime()}
+$m=[pscustomobject]@{process_creation_100ns=[string]$created.ToFileTime();thread_creation_100ns=[string]$created.AddTicks(1).ToFileTime()};$p=[pscustomobject]@{process_exit_100ns=[string]$exited.ToFileTime()}
 $life=Get-Phase8NativeAnchorLifetime -Metadata $m -Process $p -StartedUtc '2026-12-02T00:00:00.1234566Z'
 if($life.lifetime_ms-ne [decimal]'1111.1111'-or $life.creation.UtcDateTime.ToString('o')-cne '2026-12-02T00:00:00.1234567Z'-or $life.exit.UtcDateTime.ToString('o')-cne '2026-12-02T00:00:01.2345678Z'){throw 'Anchor lifetime precision differs'};$cases++
-foreach($case in @('zero-exit','early-exit','late-capture')){
+foreach($case in @('zero-exit','early-exit','late-capture','late-thread')){
  $p=[pscustomobject]@{process_exit_100ns=[string]$exited.ToFileTime()};$start='2026-12-02T00:00:00.1234566Z'
- if($case-ceq 'zero-exit'){$p.process_exit_100ns='0'}elseif($case-ceq 'early-exit'){$p.process_exit_100ns=[string]$created.AddTicks(-1).ToFileTime()}else{$start='2026-12-02T00:00:00.1234568Z'}
+ $m.thread_creation_100ns=[string]$created.AddTicks(1).ToFileTime()
+ if($case-ceq 'zero-exit'){$p.process_exit_100ns='0'}elseif($case-ceq 'early-exit'){$p.process_exit_100ns=[string]$created.AddTicks(-1).ToFileTime()}elseif($case-ceq 'late-thread'){$m.thread_creation_100ns=[string]$exited.AddTicks(1).ToFileTime()}else{$start='2026-12-02T00:00:00.1234568Z'}
  Reject $case {Get-Phase8NativeAnchorLifetime -Metadata $m -Process $p -StartedUtc $start}
+}
+foreach($ticks in @(500000,812500)){
+ $spanRows=@([pscustomobject]@{observer_tick='10000000'},[pscustomobject]@{observer_tick=[string](10000000+$ticks)})
+ try{Assert-Phase8NativeAnchorObserverSpan -Rows $spanRows -Frequency 10000000 -ElapsedMs 50 -Lifetime ([pscustomobject]@{lifetime_ms=60;thread_lifetime_ms=55})}catch{$failures++;Write-Output "FAIL observer-positive-$ticks / $($_.Exception.Message)"};$cases++
+}
+foreach($case in @('elapsed','process','thread','frequency')){
+ $spanRows=@([pscustomobject]@{observer_tick='10000000'},[pscustomobject]@{observer_tick='10812501'})
+ $period=[pscustomobject]@{lifetime_ms=60;thread_lifetime_ms=55};$seen=50;$hz=10000000
+ if($case-ceq 'process'){$period.lifetime_ms=40;$period.thread_lifetime_ms=100;$seen=100;$spanRows[-1].observer_tick='10712501'}
+ if($case-ceq 'thread'){$period.lifetime_ms=100;$period.thread_lifetime_ms=40;$seen=100;$spanRows[-1].observer_tick='10712501'}
+ if($case-ceq 'frequency'){$hz=0}
+ Reject "observer-$case" {Assert-Phase8NativeAnchorObserverSpan -Rows $spanRows -Frequency $hz -ElapsedMs $seen -Lifetime $period}
 }
 foreach($case in @('missing-live','missing-copy','missing-text','parser-parent','parser-order','missing-overlay','overlay-order','missing-collect','collect-order','extra-child','depth')){
  $g=@(Graph)
@@ -72,7 +85,7 @@ function Good($name,$role='stages'){
  return @{Directory=$dir;Metadata=$meta;Frames=$frames;Intervals=$intervals}
 }
 foreach($role in @('stages','total')){$request=Good "good-$role" $role;$result=Read-Phase8NativeAnchorLayout @request;if($result.mapping_proofs-ne 3-or $result.summary.Count-ne 18){throw 'Anchor positive membership differs'};$cases++}
-foreach($case in @('policy','preparation','schema','missing-work','order','duplicate','missing-reset','mismatch','tail','total-work','map-child-wall','map-child-calls','map-child-zero','source-bytes','source-wall','source-reuse','overlay-wall','zero-calls-time')){
+foreach($case in @('policy','preparation','schema','missing-work','order','duplicate','missing-reset','mismatch','tail','total-work','map-child-wall','map-child-calls','map-child-zero','missing-successful-map-work','source-bytes','source-wall','source-reuse','overlay-wall','zero-calls-time')){
  $request=Good $case;$path=Join-Path $request.Directory preparation.csv;$r=@(Import-Csv $path)
  switch($case){
   policy{$request.Metadata.anchor_layout='unknown'}
@@ -87,6 +100,7 @@ foreach($case in @('policy','preparation','schema','missing-work','order','dupli
   map-child-wall{$r[3].wall_ns='5000'}
   map-child-calls{$r[3].calls='7'}
   map-child-zero{$r[4].units='1'}
+  missing-successful-map-work{foreach($i in @(4,5,6)){$r[$i].calls='0';$r[$i].units='0';$r[$i].wall_ns='0'}}
   source-bytes{$r[7].units='999'}
   source-wall{$r[7].wall_ns='5000'}
   source-reuse{$request.Metadata.anchor_layout='optimized';$r[7].calls='2';$r[7].units='2000'}

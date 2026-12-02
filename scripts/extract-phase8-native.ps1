@@ -26,7 +26,7 @@ $capture=Get-Content -LiteralPath (Join-Path $Directory 'capture.json') -Raw|Con
 if($capture.schema-ne $m.schema-or (Get-Content -LiteralPath (Join-Path $Directory '.native-profile-run') -Raw).Trim()-cne $m.run_id-or $capture.run_id-cne $m.run_id-or $capture.features-cne 'native-host-profiling'){throw 'Native fresh capture/run binding differs'}
 if($m.schema-eq 2-and (($m.PSObject.Properties.Name-ccontains 'preparation')-or ($capture.PSObject.Properties.Name-ccontains 'preparation')-or (Test-Path -LiteralPath (Join-Path $Directory 'preparation.csv')))){throw 'Native protocol2 contains protocol3-only records'}
 if($m.schema-in @(3,4)-and ($m.preparation-cnotin @('legacy','indexed')-or $capture.preparation-cne $m.preparation)){throw 'Native preparation strategy binding differs'}
-if($m.schema-lt 4-and (($m.PSObject.Properties.Name-ccontains 'anchor_layout')-or ($capture.PSObject.Properties.Name-ccontains 'anchor_layout'))){throw 'Native protocol contains protocol4-only fields'}
+if($m.schema-lt 4-and (($m.PSObject.Properties.Name-ccontains 'anchor_layout')-or ($capture.PSObject.Properties.Name-ccontains 'anchor_layout')-or ($p.PSObject.Properties.Name-ccontains 'process_exit_100ns'))){throw 'Native protocol contains protocol4-only fields'}
 if($m.schema-eq 4-and ($m.preparation-cne 'indexed'-or $m.anchor_layout-cnotin @('baseline','optimized')-or $capture.anchor_layout-cne $m.anchor_layout)){throw 'Native anchor-layout policy binding differs'}
 foreach($field in @('source_commit','binary_sha256','fixture','role','samples','warmups')){if([string]$capture.$field-cne [string]$m.$field){throw 'Native capture metadata binding differs'}}
 if(-not $AllowDevelopment){
@@ -34,6 +34,8 @@ if(-not $AllowDevelopment){
  if($capture.formal-isnot [bool]-or -not $capture.formal-or $capture.source_dirty-isnot [bool]-or $capture.source_dirty-or $capture.build_manifest_sha256-cne (Get-FileHash -LiteralPath $manifest).Hash){throw 'Native frozen manifest binding differs'}
  $build=Get-Content -LiteralPath $manifest -Raw|ConvertFrom-Json
  if($build.schema-ne 2-or $build.source_commit-cne $m.source_commit-or $build.binary_sha256-cne $m.binary_sha256-or $build.features-cne 'native-host-profiling'){throw 'Native producer manifest differs'}
+ . (Join-Path $PSScriptRoot 'phase8-native-provenance.ps1')
+ Assert-Phase8NativeProducerProtocol -Build $build -Protocol $m.schema -Repository (Split-Path $PSScriptRoot -Parent)
 }
 $fixture=Get-Phase8NativeFixture $m.fixture
 if((N $m.source_bytes)-ne $fixture.source_bytes-or (D $m.source_digest)-cne $fixture.source_digest){throw 'Native fixture identity differs'}
@@ -88,7 +90,10 @@ foreach($r in $rows){
 }
 if($stack.Count-or $rootIndex-ne $expectedRoots.Count-or $rootWall-gt [decimal]$elapsed*1000000+1000000){throw 'Native incomplete roots or process wall bound'}
 if((N $p.ui_cpu_100ns)-gt (N $p.process_cpu_100ns)+312500-or (N $p.ui_cpu_100ns)*100-gt [decimal]$elapsed*1000000+1000000000-or (N $p.process_cpu_100ns)*100-gt ([decimal]$elapsed*1000000+1000000000)*$cores){throw 'Native lifetime CPU bounds differ'}
-if($m.schema-eq 4-and ($rootWall-gt $lifetimeMs*1000000+1000000-or (N $p.ui_cpu_100ns)*100-gt $lifetimeMs*1000000+31250000-or (N $p.process_cpu_100ns)*100-gt ($lifetimeMs*1000000+31250000)*$cores)){throw 'Native actual lifetime counter bounds differ'}
+if($m.schema-eq 4){
+ Assert-Phase8NativeAnchorObserverSpan -Rows $rows -Frequency $frequency -ElapsedMs $elapsed -Lifetime $lifetime
+ if($rootWall-gt $lifetimeMs*1000000+1000000-or (N $p.ui_cpu_100ns)*100-gt $lifetime.thread_lifetime_ms*1000000+31250000-or (N $p.process_cpu_100ns)*100-gt ($lifetimeMs*1000000+31250000)*$cores){throw 'Native actual lifetime counter bounds differ'}
+}
 foreach($root in $rootIds){
  $rootEntry=$begins[[string]$root]
  if($m.role-ceq 'stages'-and $rootEntry.row.kind-cne 'control'){

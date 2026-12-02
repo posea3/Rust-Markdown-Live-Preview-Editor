@@ -7,12 +7,21 @@ function Get-Phase8NativeAnchorLayoutWork {
 }
 function Get-Phase8NativeAnchorLifetime {
  param($Metadata,$Process,[string]$StartedUtc)
- $creation=0L;$exit=0L
- if([string]$Metadata.process_creation_100ns-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$Metadata.process_creation_100ns,[ref]$creation)-or [string]$Process.process_exit_100ns-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$Process.process_exit_100ns,[ref]$exit)-or $creation-le 0-or $exit-le $creation){throw 'Anchor owned process lifetime differs'}
+ $creation=0L;$exit=0L;$thread=0L
+ if([string]$Metadata.process_creation_100ns-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$Metadata.process_creation_100ns,[ref]$creation)-or [string]$Process.process_exit_100ns-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$Process.process_exit_100ns,[ref]$exit)-or [string]$Metadata.thread_creation_100ns-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$Metadata.thread_creation_100ns,[ref]$thread)-or $creation-le 0-or $exit-le $creation-or $thread-lt $creation-or $thread-ge $exit){throw 'Anchor owned process/thread lifetime differs'}
  $start=[DateTimeOffset]::Parse($StartedUtc,[Globalization.CultureInfo]::InvariantCulture)
  $created=[DateTimeOffset]::FromFileTime($creation);$exited=[DateTimeOffset]::FromFileTime($exit)
  if($created-lt $start){throw 'Anchor process predates capture'}
- return [pscustomobject]@{creation=$created;exit=$exited;lifetime_ms=([decimal]$exit-$creation)/10000}
+ return [pscustomobject]@{creation=$created;exit=$exited;lifetime_ms=([decimal]$exit-$creation)/10000;thread_lifetime_ms=([decimal]$exit-$thread)/10000}
+}
+function Assert-Phase8NativeAnchorObserverSpan {
+ param([object[]]$Rows,[decimal]$Frequency,[decimal]$ElapsedMs,$Lifetime)
+ $first=0L;$last=0L
+ if($Rows.Count-lt 2-or $Frequency-le 0-or $ElapsedMs-le 0-or $Lifetime.lifetime_ms-le 0-or $Lifetime.thread_lifetime_ms-le 0-or [string]$Rows[0].observer_tick-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$Rows[0].observer_tick,[ref]$first)-or [string]$Rows[-1].observer_tick-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$Rows[-1].observer_tick,[ref]$last)-or $last-lt $first){throw 'Anchor observer span endpoints differ'}
+ $span=([decimal]$last-$first)*1000/$Frequency
+ # Endpoint-bracketing and FILETIME/Stopwatch duration comparison use the same
+ # documented31.25ms allowance as counter interpretation. No absolute epoch mix.
+ if($span-gt $ElapsedMs+[decimal]'31.25'-or $span-gt $Lifetime.lifetime_ms+[decimal]'31.25'-or $span-gt $Lifetime.thread_lifetime_ms+[decimal]'31.25'){throw 'Anchor observer span exceeds owned lifetime/elapsed bounds'}
 }
 function Assert-Phase8NativeAnchorLayoutGraph {
  param([object[]]$Children,[long]$Root)
@@ -86,7 +95,7 @@ function Read-Phase8NativeAnchorLayout {
     if($region.stage-ceq 'overlay_match'){$overlayWall+=N $region.wall_ns;$overlays++}
    }
    if($primary-gt (N $roots[0].wall_ns)+1000-or $primary-gt $renderWall+1000-or $children-gt $entries[0].ns+1000-or $entries[7].ns-gt $sourceWall+1000-or $entries[8].ns-gt $overlayWall+1000){throw 'Anchor grouped work wall bound differs'}
-   if($entries[0].calls-lt $entries[1].calls-or $entries[1].calls-ne $entries[2].calls-or $entries[3].calls-ne $entries[0].calls-or $entries[4].calls-gt $entries[3].calls-or $entries[5].calls-gt $entries[4].calls-or $entries[6].calls-gt $entries[5].calls){throw 'Anchor map child call relation differs'}
+   if($entries[0].calls-lt $entries[1].calls-or $entries[1].calls-ne $entries[2].calls-or $entries[3].calls-ne $entries[0].calls-or $entries[4].calls-gt $entries[3].calls-or $entries[5].calls-gt $entries[4].calls-or $entries[6].calls-gt $entries[5].calls-or $entries[6].calls-lt $entries[1].calls){throw 'Anchor map child call relation differs'}
    if($Metadata.role-ceq 'stages'-and $entries[8].calls-ne $overlays){throw 'Anchor overlay work membership differs'}
    if($Metadata.anchor_layout-ceq 'optimized'-and $entries[7].calls-gt $collects){throw 'Anchor source cache operation lifetime differs'}
    $lookupBound=if($Metadata.anchor_layout-ceq 'baseline'){[decimal]250000*250000}else{500000}

@@ -729,12 +729,14 @@ pub(crate) fn presented(state: &crate::WindowState) {
             ));
             let reference = state
                 .live_preview
-                .native_reference_display(&reference_session)
+                .native_reference_frame(&reference_session)
                 .expect("native fresh reference");
             let current = state.live_preview.native_projection_current(&state.session);
             let source = state.session.document().text();
-            let (widgets, actual_mapping, reference_mapping) =
-                state.native_mapping_proof(&mapping.expect("native rendered widget mapping"));
+            let (widgets, actual_mapping, reference_mapping) = state.native_mapping_proof(
+                &mapping.expect("native rendered widget mapping"),
+                &reference,
+            );
             assert_eq!(
                 actual_mapping, reference_mapping,
                 "native independent widget mapping differs"
@@ -757,7 +759,7 @@ pub(crate) fn presented(state: &crate::WindowState) {
                         digest(&state.display_text),
                         state.session.document().revision().get(),
                         u8::from(current),
-                        digest(&reference)
+                        digest(reference.display_text())
                     ),
                     &format!("ok,{record}"),
                 );
