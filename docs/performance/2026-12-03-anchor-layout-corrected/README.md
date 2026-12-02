@@ -1,0 +1,30 @@
+# Slice 15 corrected source-anchor/layout reference — protocol 4
+
+Owned process lifetimes span 2026-12-03 03:35:41–03:39:56 Asia/Seoul. [Report, measurements and limits](../../phase-08-anchor-layout.md). Producer `2a31359e8a0ed84f75f9081c5ef020d73a60d22a`; one binary SHA256 `C4F7D3FB38DC58C608561D4367BEAA615A9F29BA4643D544F0D9A5133212DF7E` serves baseline/optimized `anchor_layout` policies with `preparation=indexed` in both. The manifest pins 332 producer sources, compiler/host, recipe and dependency lock. Validation separately pins 33 current tools. An executable or bit-identical rebuild claim is not published.
+
+All 12 fresh processes complete under unchanged 90 s/1.5 GB/5 s shutdown guards. Four 10 KB/100 KB total controls use 3 samples/1 edit warmup; two reversed 1 MB blocks cover total/stages × baseline/optimized with 1 sample/no edit warmup. Startup rendering precedes each first edit. Capture ran sequentially without concurrent builds/tests. All 20 primary samples, 4 edit warmups, 24 reset presents, 60 mapping proofs and 84 context records pass; 584 intervals are retained.
+
+The unchanged complete paired gate passes: total-role UI CPU median **4,257.8125→492.1875 ms (88.4404%)**, pair savings 3,890.625/3,640.625 ms, both beyond 31.25 ms. Stage roles and earlier producers remain separate. Short CPU readings expose accounting granularity; helper wall and inclusive CPU scopes cannot be added. Flattening bytes are logical payload, and the profiling process's observed peak memory does not decrease. These are internally driven first edits on one Windows host, with no native OS input/IME, pixel, GPU execution or physical-presentation acceptance.
+
+Each cohort retains 11 raw files: capture.json, metadata.json, process.json, native.csv, frames.csv, stderr.log, stdout.log, .native-profile-run, contexts.csv, build-manifest.json and preparation.csv. `raw-captures.csv` binds all 132 files in declared schedule order. The witness captures actual widget source range/cursor/geometry once per geometry-loop widget. All references, context and output follow timed root end acknowledgement. The final restored present gates exit.
+
+The corrected producer retains one fresh baseline frame for expected display, widget ranges and legacy source offsets throughout post-timing geometry proof. It never reads the candidate overlay for those offsets. A streaming LF cursor supplies reference cursors. Observed reservation values, production projection/caret rules and current shaped geometry remain shared; matched peer reservation/context/source/display/witness checks also remain required. A literal regression covers equal display bytes with different inserted-line mappings.
+
+The [first complete experiment](../2026-12-03-anchor-layout/README.md) keeps every original raw byte and its 89.7163% numerical gate result. Its per-run geometry reference shared the candidate overlay, although independently matched cross-policy witnesses support the captured fixture results. This archive repeats the whole unchanged schedule after fixing that reference. It contains no selective replacements or pooled producers; all 264 raw files remain across both experiments.
+
+Current tools reject impossible UI-thread creation, observer spans beyond elapsed/process/thread-creation-to-process-exit envelopes (31.25 ms cross-clock allowance), omitted successful map-child work, and stripped protocol downgrades. Formal protocol compatibility is bound to a hashed frozen-source handshake and requires complete Git history. The thread envelope conservatively ends at process exit; its own exit timestamp is not recorded. Historical protocols 1/2/3 keep separate readers and original raw data.
+
+Use PowerShell 7.3/.NET 7+ and the common auditor in the first experiment's directory:
+
+```powershell
+& docs/performance/2026-12-03-anchor-layout/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-anchor-layout-corrected
+& scripts/tests/phase8-native-anchor-layout.ps1
+& scripts/tests/phase8-native-anchor-layout-evidence.ps1
+& scripts/tests/phase8-native-anchor-layout-audit.ps1 -Evidence ./docs/performance/2026-12-03-anchor-layout-corrected
+```
+
+For a source-only review, copy this data and use `-Directory <copy> -Repository <repo>`. The unique ownership marker and safe fixed schedule destinations precede invalidation of its own outputs. Strict producer/source/tool/raw/lock/run/policy/graph/CPU/peer/guard checks reconstruct per-run intervals/summaries/work and aggregate comparisons/pairs/process observations/scope gaps. Any failure removes all derived successes; guard-stopped processes cannot satisfy the gate. The first positive regression uses a verbatim copy, preserving the original marker and validation manifest. Stale pins and missing ownership fail without repair.
+
+Coverage includes 45 portable protocol cases (48 with native smoke), 12 acceptance models, 12 historical source/protocol provenance models and 37 archive integrity cases. All 37 actual-archive cases and the corrected producer's 48-case native-smoke protocol run pass. Final-review defects were observed RED→GREEN, with a 47-check full suite and this corrected full native experiment. Exact final-head hosted CI is recorded in the PR.
+
+To recapture, check out the producer, restore this Cargo.lock.snapshot to root Cargo.lock, then run `scripts/build-phase8-native.ps1 -Directory <fresh-frozen-directory>`. Iterate every ordered row from `Get-Phase8AnchorLayoutSchedule` in scripts/phase8-native-anchor-layout-evidence.ps1 and call scripts/profile-phase8-native.ps1 with the frozen executable, `-BuildManifest <frozen-environment.json>`, `-Preparation indexed` and the row's fixture/role/anchor-layout/samples/warmups. Use fresh directories; preserve every outcome. Copy the environment/lock/ownership marker, generate cohort/raw/current-tool manifests describing that capture, then run the common auditor with its directory. `-AllowDirty` is unbound development-only. Windows/native GPU/window are required for capture; portable audits and C# model compilation run on all three CI platforms.

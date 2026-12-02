@@ -1,0 +1,6 @@
+"fixture","role","kind","stage","frames","min_wall_ms","median_wall_ms","max_wall_ms","median_ui_cpu_ms","median_process_cpu_ms","median_counter_relative_non_cpu_lower_ms"
+"mixed-1mb","total","control","control_busy","1","80.0021","80.0021","80.0021","62.5","78.125","0"
+"mixed-1mb","total","control","control_empty","1","0.0017","0.0017","0.0017","0","0","0"
+"mixed-1mb","total","control","control_sleep","1","80.0656","80.0656","80.0656","0","0","48.8156"
+"mixed-1mb","total","sample","edit_total","1","768.7945","768.7945","768.7945","468.75","468.75","268.7945"
+"mixed-1mb","total","startup","startup","1","2388.9144","2388.9144","2388.9144","1828.125","1968.75","529.5394"
