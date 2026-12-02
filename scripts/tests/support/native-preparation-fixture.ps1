@@ -5,13 +5,15 @@ function New-Phase8PreparationFixture {
  . (Join-Path $Repository 'scripts/phase8-parse-latency-identities.ps1')
  . (Join-Path $Repository 'scripts/phase8-native-preparation-evidence.ps1')
  New-Item -ItemType Directory -Path $Directory -Force|Out-Null
+ [IO.File]::WriteAllText((Join-Path $Directory '.native-preparation-archive'),'mdedit-native-preparation-v1')
  $producer='26fb57d992e552c00722984246851e3c46af7d70'
  $tree=Get-Phase8LatencyGitTree $Repository $producer
  $names=@($tree.Keys|Where-Object {$_-in @('Cargo.toml','rust-toolchain.toml','scripts/build-phase8-native.ps1','scripts/profile-phase8-native.ps1','scripts/extract-phase8-native.ps1')-or $_-match '^(examples/ime-lab|crates|vendor/pulldown-cmark|vendor/winit)/'-or $_-like 'scripts/phase8-native-*'-or $_-like 'scripts/tests/phase8-native*'})
  $hashes=@{};foreach($name in $names){$hashes[$name]=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($tree[$name]))}
- $environment=@{schema=2;source_commit=$producer;source_path='SYNTHETIC-TEST-FIXTURE';source_sha256=$hashes;binary_sha256=('A'*64);features='native-host-profiling';logical_processors=4;recipe_sha256=$hashes['scripts/build-phase8-native.ps1'];lock_sha256=(Get-FileHash (Join-Path $Repository 'Cargo.lock')).Hash}
+ $lock=$tree['docs/performance/2026-12-01-parse-latency/Cargo.lock.snapshot']
+ $environment=@{schema=2;source_commit=$producer;source_path='SYNTHETIC-TEST-FIXTURE';source_sha256=$hashes;binary_sha256=('A'*64);features='native-host-profiling';logical_processors=4;recipe_sha256=$hashes['scripts/build-phase8-native.ps1'];lock_sha256=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($lock))}
  $envPath=Join-Path $Directory 'environment.json';$environment|ConvertTo-Json -Depth 12|Set-Content $envPath
- Copy-Item -LiteralPath (Join-Path $Repository 'Cargo.lock') -Destination (Join-Path $Directory 'Cargo.lock.snapshot')
+ [IO.File]::WriteAllBytes((Join-Path $Directory 'Cargo.lock.snapshot'),$lock)
  $manifestHash=(Get-FileHash $envPath).Hash
  $cohorts=[Collections.Generic.List[object]]::new();$ordinal=0
  function Row($record,$span,$wall){
@@ -64,7 +66,7 @@ function New-Phase8PreparationFixture {
    }
    if(-not $startup){$edit++}
   }
-  $pidValue=100+$ordinal;$creation=10000+$ordinal*1000
+  $pidValue=100+$ordinal;$creation=([DateTimeOffset]'2026-12-02T00:00:00Z').AddSeconds($ordinal*10).AddMilliseconds(10).ToFileTime()
   @{schema=3;preparation=$s.preparation;run_id=$run;fixture=$s.fixture;role=$s.role;samples=$s.samples;warmups=$s.warmups;source_bytes=$fixture.source_bytes;source_digest=$fixture.source_digest;pid=$pidValue;client_pid=$pidValue;window_pid=$pidValue;thread_id=123;process_creation_100ns=[string]$creation;thread_creation_100ns=[string]($creation+1);stopwatch_frequency=1000000000;logical_processors=4;binary_sha256=('A'*64);source_commit=$producer}|ConvertTo-Json|Set-Content (Join-Path $dir 'metadata.json')
   @{schema=3;preparation=$s.preparation;formal=$true;source_dirty=$false;build_manifest_sha256=$manifestHash;run_id=$run;source_commit=$producer;binary_sha256=('A'*64);features='native-host-profiling';fixture=$s.fixture;role=$s.role;samples=$s.samples;warmups=$s.warmups;started_utc=([DateTimeOffset]'2026-12-02T00:00:00Z').AddSeconds($ordinal*10).ToString('o')}|ConvertTo-Json|Set-Content (Join-Path $dir 'capture.json')
   @{run_id=$run;pid=$pidValue;status='completed';exit_code=0;done=$true;elapsed_ms=4000;observed_peak_working_set_bytes=1000000;timeout_seconds=90;shutdown_grace_seconds=5;max_working_set_bytes=1500000000;ui_cpu_100ns=($state.cpu+10000);process_cpu_100ns=($state.cpu+10000);error=''}|ConvertTo-Json|Set-Content (Join-Path $dir 'process.json')

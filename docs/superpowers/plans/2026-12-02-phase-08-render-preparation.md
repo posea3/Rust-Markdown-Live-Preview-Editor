@@ -56,5 +56,7 @@
 
 ## Task4 — final review and delivery
 
-- [ ] One fresh whole-branch review against base6fb6f29; sort every finding/declined judgment first. One Critical/Important RED→GREEN plus green whole-suite fix pass; defer minors. Collect all rulings and costs.
-- [ ] Final source commit/push; Draft PR above32; exact-head push/PR Windows/macOS/Ubuntu all6jobs and new steps checked. Record external outcome in PR body. Delete only target/phase-08-render-preparation after collecting rulings/minors; preserve root lock/sibling workspaces.
+- [x] One fresh whole-branch review against base6fb6f29; sort every finding/declined judgment first. One Critical/Important RED→GREEN plus green whole-suite fix pass; defer minors. Collect all rulings and costs.
+- Delivery: final source commit/push and Draft PR above32; exact-head push/PR Windows/macOS/Ubuntu all6jobs and new steps. External publication/CI outcomes are recorded in the PR body after the final source commit. Delete only target/phase-08-render-preparation after collecting rulings/minors; preserve root lock/sibling workspaces.
+
+One Critical and seven Important findings were fixed in the single pass (the clean-checkout fixture defect was regraded from Minor). Protocol35 and real-archive28cases plus the whole33-check suite pass. The two report presentation minors remain deferred. Measured Rust sources, producer identities and all264original raw files remain unchanged; current tools are pinned separately.

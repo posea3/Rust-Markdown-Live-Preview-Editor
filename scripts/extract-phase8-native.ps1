@@ -23,6 +23,7 @@ if($m.schema-notin @(2,3)-or $m.run_id-cnotmatch '^[a-f0-9]{32}$'-or $m.role-cno
 if($m.schema-eq 3){. (Join-Path $PSScriptRoot 'phase8-native-preparation.ps1')}else{$outputs=@('verification.json','intervals.csv','summary.csv')}
 $capture=Get-Content -LiteralPath (Join-Path $Directory 'capture.json') -Raw|ConvertFrom-Json
 if($capture.schema-ne $m.schema-or (Get-Content -LiteralPath (Join-Path $Directory '.native-profile-run') -Raw).Trim()-cne $m.run_id-or $capture.run_id-cne $m.run_id-or $capture.features-cne 'native-host-profiling'){throw 'Native fresh capture/run binding differs'}
+if($m.schema-eq 2-and (($m.PSObject.Properties.Name-ccontains 'preparation')-or ($capture.PSObject.Properties.Name-ccontains 'preparation')-or (Test-Path -LiteralPath (Join-Path $Directory 'preparation.csv')))){throw 'Native protocol2 contains protocol3-only records'}
 if($m.schema-eq 3-and ($m.preparation-cnotin @('legacy','indexed')-or $capture.preparation-cne $m.preparation)){throw 'Native preparation strategy binding differs'}
 foreach($field in @('source_commit','binary_sha256','fixture','role','samples','warmups')){if([string]$capture.$field-cne [string]$m.$field){throw 'Native capture metadata binding differs'}}
 if(-not $AllowDevelopment){

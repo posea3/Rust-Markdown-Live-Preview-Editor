@@ -5,8 +5,10 @@ function Assert-Phase8NativePreparationGraph {
  param([object[]]$Children,[long]$Root)
  $direct=@($Children|Where-Object {$_.row.parent-ceq [string]$Root}|Sort-Object id)
  $graph=($direct|ForEach-Object {$_.row.stage})-join ','
- $attempt='asset_ready,layout_refresh,widget_sync,widget_reservations,(?:layout_refresh,)?accessibility,display_index,(?:table_specs,table_buffers,card_specs,card_buffers,text_areas,text_prepare,)?selection_geometry,widget_geometry,image_draws,math_draws,image_batches,caret_geometry,rect_batches,surface_acquire,'
- if($graph-cnotmatch ('\A(?:layout_refresh,)*(?:'+$attempt+')+queue_submit,present\z')){throw 'Preparation render stage graph differs'}
+ $prefix='asset_ready,layout_refresh,widget_sync,widget_reservations,(?:layout_refresh,)?accessibility,display_index,'
+ $text='table_specs,table_buffers,card_specs,card_buffers,text_areas,text_prepare,'
+ $suffix='selection_geometry,widget_geometry,image_draws,math_draws,image_batches,caret_geometry,rect_batches,surface_acquire,'
+ if($graph-cnotmatch ('\A(?:layout_refresh,)*'+$prefix+$text+$suffix+'(?:'+$prefix+'(?:'+$text+')?'+$suffix+')*queue_submit,present\z')){throw 'Preparation render stage graph differs'}
  $parsed=0
  foreach($layout in ($direct|Where-Object {$_.row.stage-ceq 'layout_refresh'})){
   $chain=@($Children|Where-Object {$_.row.parent-ceq [string]$layout.id}|Sort-Object id)
@@ -40,15 +42,19 @@ function Read-Phase8NativePreparation {
     $r=$rows[$index++];$calls=Number $r.calls;$units=Number $r.units;$ns=Number $r.wall_ns
     if($r.record-cne 'work'-or $r.run_id-cne $Metadata.run_id-or $r.kind-cne $frame.kind-or $r.sample-cne [string]$frame.sample-or $r.point-cne 'frame'-or $r.stage-cne $stage-or $r.digest-cne '0'-or $r.reference_digest-cne '0'-or $calls-gt 1000000){throw 'Preparation work identity differs'}
     if($Metadata.role-ceq 'total'-and ($calls-ne 0-or $units-ne 0-or $ns-ne 0)){throw 'Preparation total role contains helper timing'}
-    if($stage-ceq 'anchor_cursor'-and $Metadata.preparation-ceq 'indexed'-and $units-gt $calls*64){throw 'Preparation indexed comparison bound differs'}
+    if(($stage-cne 'anchor_cursor'-and $units-ne 0)-or ($calls-eq 0-and ($units-ne 0-or $ns-ne 0))){throw 'Preparation helper zero/unit relation differs'}
+    if($stage-ceq 'anchor_cursor'-and $Metadata.preparation-ceq 'indexed'-and ($units-gt $calls*64-or $units-lt $calls)){throw 'Preparation indexed comparison bound differs'}
     $entries+=,[pscustomobject]@{calls=$calls;units=$units;ns=$ns};$sum+=$ns
     $summary.Add([pscustomobject]@{fixture=$Metadata.fixture;preparation=$Metadata.preparation;role=$Metadata.role;kind=$frame.kind;sample=$frame.sample;stage=$stage;calls=$calls;units=$units;wall_ms=$ns/1000000;unit=$(if($stage-ceq 'anchor_cursor'){if($Metadata.preparation-ceq 'legacy'){'prefix_bytes'}else{'line_start_comparisons'}}else{'none'})})
    }
-   if($sum-gt (Number $root[0].wall_ns)+1000-or $entries[0].calls-lt $entries[1].calls-or $entries[1].calls-lt $entries[2].calls){throw 'Preparation work wall/call bounds differ'}
+   $phaseWall=[decimal]0
+   foreach($phase in $Intervals|Where-Object {$_.parent-eq $root[0].seq-and $_.stage-cin @('table_specs','card_specs','widget_geometry','image_draws','math_draws')}){$phaseWall+=Number $phase.wall_ns}
+   if($sum-gt (Number $root[0].wall_ns)+1000-or $sum-gt $phaseWall+1000-or $entries[0].calls-lt $entries[1].calls-or $entries[1].calls-ne $entries[2].calls){throw 'Preparation work wall/call bounds differ'}
   }
   if($index-ge $rows.Count){throw 'Preparation mapping/reset proof is incomplete'}
   $r=$rows[$index++];$actual=Digest $r.digest;$reference=Digest $r.reference_digest
   if($r.record-cne 'mapping'-or $r.run_id-cne $Metadata.run_id-or $r.kind-cne $frame.kind-or $r.sample-cne [string]$frame.sample-or $r.point-cne $frame.record-or $r.stage-cne 'anchors'-or (Number $r.calls)-gt 250000-or (Number $r.units)-ne 0-or (Number $r.wall_ns)-ne 0-or $actual-ceq '0'-or $actual-cne $reference){throw 'Preparation independent mapping identity differs'}
+  if($frame.record-ceq 'frame'-and $Metadata.role-ceq 'stages'-and $entries[0].calls-lt (Number $r.calls)){throw 'Preparation helper calls omit witnessed widgets'}
   $proofs++
  }
  if($index-ne $rows.Count){throw 'Preparation trailing/duplicate records differ'}

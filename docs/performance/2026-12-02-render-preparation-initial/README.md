@@ -10,4 +10,4 @@ The censored process reached an edit end and its mapping proof, but has no resto
 & docs/performance/2026-12-02-render-preparation/audit-evidence.ps1 -Directory docs/performance/2026-12-02-render-preparation-initial
 ```
 
-The copy of `audit-evidence.ps1` in this directory is the original same-byte audit entry point. Both archives retain their own producer/raw identities. Root completion markers certify reproducible analysis, including the failed optimization gate; they do not turn an incomplete process into an accepted measurement.
+This directory's `audit-evidence.ps1` delegates to the current shared auditor. The `.native-preparation-archive` ownership marker is required before cleanup; only fixed schedule output destinations are invalidated. Both archives retain their own producer/raw identities. Root completion markers certify reproducible analysis, including the failed optimization gate; they do not turn an incomplete process into an accepted measurement.

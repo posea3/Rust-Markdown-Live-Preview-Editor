@@ -16,7 +16,7 @@ function Get-Phase8PreparationRawFiles {
  @(Get-Phase8NativeRawFiles -Protocol 2)+@('preparation.csv')
 }
 function Get-Phase8PreparationToolFiles {
- @(Get-Phase8NativeToolFiles -Protocol 2)+@('scripts/phase8-native-preparation.ps1','scripts/phase8-native-preparation-evidence.ps1','scripts/tests/phase8-native-preparation.ps1','scripts/tests/phase8-native-preparation-evidence.ps1','scripts/tests/phase8-native-preparation-audit.ps1','scripts/tests/support/native-preparation-fixture.ps1','docs/performance/2026-12-02-render-preparation/audit-evidence.ps1')
+ @(Get-Phase8NativeToolFiles -Protocol 2)+@('scripts/phase8-native-preparation.ps1','scripts/phase8-native-preparation-evidence.ps1','scripts/tests/phase8-native-preparation.ps1','scripts/tests/phase8-native-preparation-evidence.ps1','scripts/tests/phase8-native-preparation-audit.ps1','scripts/tests/support/native-preparation-fixture.ps1','docs/performance/2026-12-02-render-preparation/audit-evidence.ps1','docs/performance/2026-12-02-render-preparation-initial/audit-evidence.ps1')
 }
 function Get-Phase8PreparationComparison {
  param([object[]]$Roots,[string[]]$Incomplete=@())

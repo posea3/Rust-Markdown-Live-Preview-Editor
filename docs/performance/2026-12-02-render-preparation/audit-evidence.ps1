@@ -1,12 +1,25 @@
 #Requires -Version 7.3
 param([string]$Directory=$PSScriptRoot,[string]$Repository=([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))))
 $ErrorActionPreference='Stop'
+$Directory=[IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Directory))
 $outputs=@('verification.json','comparison.csv','pairs.csv','process-observations.csv','scope-gaps.csv','preparation-comparison.csv')
-function Invalidate {
- foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
- foreach($dir in (Get-ChildItem -LiteralPath $Directory -Directory)){foreach($file in @('verification.json','intervals.csv','summary.csv','preparation-summary.csv')){$path=Join-Path $dir.FullName $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}}
-}
 function Require($condition,$message){if(-not $condition){throw "Preparation archive: $message"}}
+Require ((Test-Path -LiteralPath $Directory -PathType Container)-and -not ((Get-Item -LiteralPath $Directory).Attributes-band [IO.FileAttributes]::ReparsePoint)) 'archive ownership directory differs'
+$marker=Join-Path $Directory '.native-preparation-archive'
+Require ((Test-Path -LiteralPath $marker -PathType Leaf)-and [IO.File]::ReadAllText($marker)-ceq 'mdedit-native-preparation-v1') 'archive ownership marker missing'
+. (Join-Path $Repository 'scripts/phase8-native-preparation-evidence.ps1')
+$owned=[Collections.Generic.List[string]]::new()
+foreach($file in $outputs){$owned.Add((Join-Path $Directory $file))}
+foreach($s in (Get-Phase8PreparationSchedule)){
+ $dir=[IO.Path]::GetFullPath((Join-Path $Directory $s.cohort))
+ Require ($dir.StartsWith($Directory+[IO.Path]::DirectorySeparatorChar,[StringComparison]::Ordinal)) 'owned destination escapes archive'
+ if(Test-Path -LiteralPath $dir){Require (-not ((Get-Item -LiteralPath $dir).Attributes-band [IO.FileAttributes]::ReparsePoint)) 'owned destination is a link'}
+ foreach($file in @('verification.json','intervals.csv','summary.csv','preparation-summary.csv')){$owned.Add((Join-Path $dir $file))}
+}
+foreach($path in $owned){if(Test-Path -LiteralPath $path){Require (-not ((Get-Item -LiteralPath $path).Attributes-band [IO.FileAttributes]::ReparsePoint)) 'owned output is a link'}}
+function Invalidate {
+ foreach($path in $owned){if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
+}
 function Number($value){$n=0L;Require ([string]$value-cmatch '^[0-9]+$'-and [long]::TryParse([string]$value,[ref]$n)) 'invalid observation';return [decimal]$n}
 Invalidate
 $published=$false;$staged=@{}
@@ -49,25 +62,37 @@ try{
   foreach($field in @('fixture','role','preparation','samples','warmups')){Require ([string]$capture.$field-ceq [string]$s.$field-and [string]$meta.$field-ceq [string]$s.$field) "protocol binding differs: $field"}
   Require ((Number $meta.pid)-gt 0-and $meta.pid-eq $process.pid-and $meta.client_pid-eq $meta.pid-and $meta.window_pid-eq $meta.pid-and (Number $meta.thread_id)-gt 0-and (Number $meta.process_creation_100ns)-gt 0-and (Number $meta.thread_creation_100ns)-ge (Number $meta.process_creation_100ns)-and $lifetimes.Add(([string]$meta.pid+'|'+$meta.process_creation_100ns))) 'owned process lifetime differs'
   $elapsed=0.0;Require ([double]::TryParse([string]$process.elapsed_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$elapsed)-and [double]::IsFinite($elapsed)-and $elapsed-gt 0-and $elapsed-lt 95000) 'observed elapsed differs'
-  $start=[DateTimeOffset]::Parse($capture.started_utc,[Globalization.CultureInfo]::InvariantCulture);Require ($null-eq $lastEnd-or $start-ge $lastEnd) 'overlapping/out-of-order capture';$lastEnd=$start.AddMilliseconds($elapsed)
+  $json=[Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText((Join-Path $dir 'capture.json')))
+  try{$start=[DateTimeOffset]::Parse($json.RootElement.GetProperty('started_utc').GetString(),[Globalization.CultureInfo]::InvariantCulture)}finally{$json.Dispose()}
+  $creation=[DateTimeOffset]::FromFileTime([long]$meta.process_creation_100ns)
+  Require ($creation-ge $start-and ($null-eq $lastEnd-or ($start-ge $lastEnd-and $creation-ge $lastEnd))) 'overlapping/out-of-order capture lifetime'
+  $lastEnd=$creation.AddMilliseconds($elapsed)
   Require ($process.status-ceq $s.status-and $s.accepted-cin @('True','False')-and (Number $process.timeout_seconds)-eq 90-and (Number $process.shutdown_grace_seconds)-eq 5-and (Number $process.max_working_set_bytes)-eq 1500000000) 'guard declaration differs'
   $peak=Number $process.observed_peak_working_set_bytes;$ui=Number $process.ui_cpu_100ns;$cpu=Number $process.process_cpu_100ns
-  Require ($peak-gt 0-and $peak-le 1500000000-and $cpu+312500-ge $ui-and $ui*100-le [decimal]$elapsed*1000000+1000000000-and $cpu*100-le ([decimal]$elapsed*1000000+1000000000)*$environment.logical_processors) 'lifetime CPU/memory bounds differ'
+  Require ($peak-gt 0-and $cpu+312500-ge $ui-and $ui*100-le [decimal]$elapsed*1000000+1000000000-and $cpu*100-le ([decimal]$elapsed*1000000+1000000000)*$environment.logical_processors) 'lifetime CPU/memory bounds differ'
   $log=[IO.File]::ReadAllText((Join-Path $dir 'stderr.log'));$gpu=@($log-split '\r?\n'|Where-Object {$_-like '*wgpu: adapter=*'})
   Require ($gpu.Count-eq 1-and ($null-eq $adapter-or $adapter-ceq $gpu[0])-and $log-match 'selected=Fifo') 'GPU/present context differs';$adapter=$gpu[0]
   if($s.accepted-ceq 'True'){
-   Require ($process.status-ceq 'completed'-and $process.exit_code-eq 0-and $process.done-is [bool]-and $process.done-and $s.reason-ceq ''-and $log-match '\[mdedit-native\] event loop returned'-and $log-notmatch '(render error:|projection error:|insert error:|panicked at)') 'accepted outcome differs'
+   Require ($process.status-ceq 'completed'-and $process.exit_code-eq 0-and $process.done-is [bool]-and $process.done-and $peak-le 1500000000-and $s.reason-ceq ''-and $log-match '\[mdedit-native\] event loop returned'-and $log-notmatch '(render error:|projection error:|insert error:|panicked at)') 'accepted outcome differs'
    & (Join-Path $Repository 'scripts/extract-phase8-native.ps1') -Directory $dir|Out-Null
    $verified=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
    Require ($verified.protocol-eq 3-and $verified.formal-eq $true-and $verified.preparation-ceq $s.preparation-and $verified.mapping_proofs-eq (1+2*([int]$s.samples+[int]$s.warmups))) 'mapping/strategy certification differs'
    Require ($null-eq $viewport-or $viewport-ceq $verified.viewport) 'peer viewport differs';$viewport=$verified.viewport
-   $displayKey=$s.fixture+'|'+$verified.display_context_digest+'|'+$verified.viewport
-   if($display.ContainsKey($displayKey)){Require ($display[$displayKey]-ceq $verified.display_digest) 'peer display differs'}else{$display[$displayKey]=$verified.display_digest}
    $frameRows=@(Import-Csv (Join-Path $dir 'frames.csv'));$contextRows=@(Import-Csv (Join-Path $dir 'contexts.csv'))
+   foreach($context in $contextRows){
+    $key=@($s.fixture,$context.kind,$context.sample,$context.point)-join '|'
+    $value=@($context.caret,$context.anchor,$context.selections,$context.width,$context.height,$context.scale_bits,$context.scroll_line,$context.scroll_vertical_bits,$context.scroll_horizontal_bits,$context.reservations_digest)-join '|'
+    if($display.ContainsKey($key)){Require ($display[$key]-ceq $value) 'peer scenario context differs'}else{$display[$key]=$value}
+    if($context.point-ceq 'reset'){
+     $before=@($contextRows|Where-Object {$_.kind-ceq $context.kind-and $_.sample-ceq $context.sample-and $_.point-ceq 'before'})[0]
+     $restored=@($before.caret,$before.anchor,$before.selections,$before.width,$before.height,$before.scale_bits,$before.scroll_line,$before.scroll_vertical_bits,$before.scroll_horizontal_bits,$before.reservations_digest)-join '|'
+     Require ($value-ceq $restored) 'peer before/reset context differs'
+    }
+   }
    foreach($proof in (Import-Csv (Join-Path $dir 'preparation.csv')|Where-Object record -CEQ 'mapping')){
     $frame=@($frameRows|Where-Object {$_.record-ceq $proof.point-and $_.kind-ceq $proof.kind-and $_.sample-ceq $proof.sample})[0];$context=@($contextRows|Where-Object {$_.point-ceq $proof.point-and $_.kind-ceq $proof.kind-and $_.sample-ceq $proof.sample})[0]
-    $key=@($s.fixture,$frame.source_digest,$context.reservations_digest,$verified.viewport,$context.caret)-join '|'
-    $value=$proof.calls+'|'+$proof.digest
+    $key=@($s.fixture,$proof.kind,$proof.sample,$proof.point)-join '|'
+    $value=@($frame.source_bytes,$frame.source_digest,$frame.display_digest,$proof.calls,$proof.digest)-join '|'
     if($geometry.ContainsKey($key)){Require ($geometry[$key]-ceq $value) 'peer widget cursor/geometry differs'}else{$geometry[$key]=$value}
    }
    foreach($r in (Import-Csv (Join-Path $dir 'summary.csv'))){$comparison.Add([pscustomobject]@{cohort=$s.cohort;fixture=$s.fixture;role=$s.role;preparation=$s.preparation;block=$s.block;position=$s.position;kind=$r.kind;stage=$r.stage;frames=$r.frames;median_wall_ms=$r.median_wall_ms;median_ui_cpu_ms=$r.median_ui_cpu_ms;median_process_cpu_ms=$r.median_process_cpu_ms;median_counter_relative_non_cpu_lower_ms=$r.median_counter_relative_non_cpu_lower_ms});if($r.kind-ceq 'sample'-and $r.stage-ceq 'edit_total'){$roots.Add([pscustomobject]@{cohort=$s.cohort;fixture=$s.fixture;role=$s.role;preparation=$s.preparation;block=$s.block;position=$s.position;wall_ms=$r.median_wall_ms;ui_cpu_ms=$r.median_ui_cpu_ms})}}
@@ -89,7 +114,10 @@ try{
    }
    $accepted++;$samples+=[int]$s.samples;$warmups+=[int]$s.warmups;$intervalCount+=[int]$verified.intervals;$proofs+=[int]$verified.mapping_proofs;$contexts+=[int]$verified.contexts
   }else{
-   Require ($process.status-ceq 'timeout'-and $process.exit_code-ne 0-and $process.done-eq $false-and $process.error-ceq 'Native deadline'-and $s.reason-ceq $process.error-and $elapsed-ge 90000) 'uncertified guard outcome differs'
+   $deadline=$process.status-ceq 'timeout'-and $process.error-ceq 'Native deadline'-and $elapsed-ge 90000-and $peak-le 1500000000
+   $shutdown=$process.status-ceq 'timeout'-and $process.error-ceq 'Native shutdown deadline (5 seconds)'-and $process.done-eq $true-and $elapsed-ge 5000-and $peak-le 1500000000
+   $memory=$process.status-ceq 'memory'-and $process.error-ceq 'Native working-set guard'-and $peak-gt 1500000000
+   Require ($process.exit_code-ne 0-and $process.done-is [bool]-and $s.reason-ceq $process.error-and ($deadline-or $shutdown-or $memory)) 'uncertified guard outcome differs'
    $incomplete.Add($s.cohort)
   }
   $observations.Add([pscustomobject]@{cohort=$s.cohort;role=$s.role;preparation=$s.preparation;accepted=$s.accepted;status=$process.status;elapsed_ms=$elapsed;ui_lifetime_cpu_ms=$ui/10000;process_lifetime_cpu_ms=$cpu/10000;peak_working_set_bytes=$peak;adapter=$gpu[0]})

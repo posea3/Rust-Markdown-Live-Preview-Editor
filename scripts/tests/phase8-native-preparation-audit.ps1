@@ -11,6 +11,7 @@ function Copy-Evidence($name){
  $dir=Join-Path $root $name;New-Item -ItemType Directory $dir|Out-Null;Copy-Item -Path (Join-Path $source '*') -Destination $dir -Force -Recurse
  $path=Join-Path $dir 'validation.json';$v=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable
  foreach($file in (Get-Phase8PreparationToolFiles)){$v.tool_sha256[$file]=(Get-FileHash (Join-Path $repo $file)).Hash};$v|ConvertTo-Json -Depth 12|Set-Content $path
+ [IO.File]::WriteAllText((Join-Path $dir '.native-preparation-archive'),'mdedit-native-preparation-v1')
  return $dir
 }
 function Repin($dir){
@@ -19,7 +20,7 @@ function Repin($dir){
 }
 function Audit($dir){& (Join-Path $repo 'docs/performance/2026-12-02-render-preparation/audit-evidence.ps1') -Directory $dir -Repository $repo|Out-Null}
 # Positive fixture is complete before invoking the real archive command.
-$dir=Join-Path $root 'initial';New-Item -ItemType Directory $dir|Out-Null;Copy-Item -Path (Join-Path $source '*') -Destination $dir -Recurse -Force
+$dir=Copy-Evidence initial
 Audit $dir
 $v=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
 if($v.cohorts-ne 12-or $v.accepted_cohorts-ne 12-or $v.accepted_samples-ne 20-or $v.accepted_warmups-ne 4-or $v.mapping_proofs-ne 60-or -not $v.optimization_accepted){throw 'Preparation archive/gate membership differs'}
@@ -56,4 +57,57 @@ $dir=Copy-Evidence censored;$path=Join-Path $dir 'native-1-total-legacy/process.
 $path=Join-Path $dir 'cohorts.csv';$r=@(Import-Csv $path);$r[-1].status='timeout';$r[-1].accepted='False';$r[-1].reason='Native deadline';$r|Export-Csv $path -NoTypeInformation;Repin $dir;Audit $dir
 $v=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
 if($v.censored_cohorts-ne 1-or $v.accepted_cohorts-ne 11-or $v.optimization_accepted-or (Test-Path (Join-Path $dir 'native-1-total-legacy/verification.json'))){throw 'Preparation censored process promoted to optimization evidence'};$cases++
+$reviewFailures=0
+function Check-Review($name,$action){try{& $action;$script:cases++;Write-Output "PASS review-$name"}catch{$script:reviewFailures++;Write-Output "FAIL review-${name}: $($_.Exception.Message)"}}
+function Expect-Rejection($dir,$pattern){$message=$null;try{Audit $dir}catch{$message=$_.Exception.Message};if(-not $message-or $message-notlike $pattern){throw "Expected rejection $pattern, got $message"}}
+Check-Review wrong-root {
+ $dir=Join-Path $root wrong-root;$other=Join-Path $dir my-other-results;New-Item -ItemType Directory $other -Force|Out-Null;$sentinel=Join-Path $other summary.csv;[IO.File]::WriteAllText($sentinel,'original data')
+ try{Audit $dir}catch{}
+ if(-not(Test-Path $sentinel)-or [IO.File]::ReadAllText($sentinel)-cne 'original data'){throw 'Unrelated original data deleted'}
+}
+Check-Review extra-directory {
+ $dir=Copy-Evidence extra-directory;$other=Join-Path $dir my-other-results;New-Item -ItemType Directory $other|Out-Null;$sentinel=Join-Path $other summary.csv;[IO.File]::WriteAllText($sentinel,'original data')
+ try{Audit $dir}catch{}
+ if(-not(Test-Path $sentinel)-or [IO.File]::ReadAllText($sentinel)-cne 'original data'){throw 'Extra sibling data deleted'}
+}
+foreach($point in @('frame','before')){Check-Review "peer-$point" {
+ $dir=Copy-Evidence "peer-$point";$cohort=Join-Path $dir native-0-total-indexed;$path=Join-Path $cohort contexts.csv;$rows=@(Import-Csv $path);foreach($r in $rows){if($r.kind-ceq 'sample'-and $r.point-ceq $point){$r.reservations_digest='123'}};$rows|Export-Csv $path -NoTypeInformation
+ if($point-ceq 'frame'){
+  $path=Join-Path $cohort frames.csv;$rows=@(Import-Csv $path);foreach($r in $rows){if($r.kind-ceq 'sample'-and $r.record-ceq 'frame'){$r.display_digest='789';$r.reference_digest='789'}};$rows|Export-Csv $path -NoTypeInformation
+  $path=Join-Path $cohort preparation.csv;$rows=@(Import-Csv $path);foreach($r in $rows){if($r.kind-ceq 'sample'-and $r.point-ceq 'frame'-and $r.record-ceq 'mapping'){$r.digest='789';$r.reference_digest='789'}};$rows|Export-Csv $path -NoTypeInformation
+ }
+ Repin $dir;Expect-Rejection $dir '*peer*'
+}}
+Check-Review fractional-overlap {
+ $dir=Copy-Evidence fractional-overlap;$first=Join-Path $dir control-10kb-legacy;$m=Get-Content (Join-Path $first metadata.json) -Raw|ConvertFrom-Json;$p=Get-Content (Join-Path $first process.json) -Raw|ConvertFrom-Json
+ $next=[DateTimeOffset]::FromFileTime([long]$m.process_creation_100ns).AddMilliseconds([double]$p.elapsed_ms-850)
+ $second=Join-Path $dir control-10kb-indexed;$path=Join-Path $second capture.json;$c=Get-Content $path -Raw|ConvertFrom-Json;$c.started_utc=$next.ToString('o');$c|ConvertTo-Json|Set-Content $path
+ $path=Join-Path $second metadata.json;$m=Get-Content $path -Raw|ConvertFrom-Json;$m.process_creation_100ns=[string]$next.AddMilliseconds(10).ToFileTime();$m.thread_creation_100ns=[string]$next.AddMilliseconds(20).ToFileTime();$m|ConvertTo-Json|Set-Content $path;Repin $dir;Expect-Rejection $dir '*overlap*'
+}
+Check-Review back-to-back {
+ $dir=Copy-Evidence back-to-back;$json=[Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText((Join-Path $dir 'control-10kb-legacy/capture.json')))
+ try{$last=[DateTimeOffset]::Parse($json.RootElement.GetProperty('started_utc').GetString())}finally{$json.Dispose()}
+ foreach($s in (Get-Phase8PreparationSchedule)){
+  $cohort=Join-Path $dir $s.cohort;$path=Join-Path $cohort capture.json;$c=Get-Content $path -Raw|ConvertFrom-Json;$c.started_utc=$last.ToString('o');$c|ConvertTo-Json|Set-Content $path
+  $path=Join-Path $cohort metadata.json;$m=Get-Content $path -Raw|ConvertFrom-Json;$m.process_creation_100ns=[string]$last.AddMilliseconds(10).ToFileTime();$m.thread_creation_100ns=[string]$last.AddMilliseconds(20).ToFileTime();$m|ConvertTo-Json|Set-Content $path
+  $p=Get-Content (Join-Path $cohort process.json) -Raw|ConvertFrom-Json;$last=$last.AddMilliseconds(10+[double]$p.elapsed_ms+1)
+ };Repin $dir;Audit $dir
+}
+Check-Review downgrade {
+ $dir=Copy-Evidence downgrade;$cohort=Join-Path $dir native-0-total-indexed
+ foreach($file in @('capture.json','metadata.json')){$path=Join-Path $cohort $file;$c=Get-Content $path -Raw|ConvertFrom-Json;$c.schema=2;$c|ConvertTo-Json|Set-Content $path}
+ $message=$null;try{& (Join-Path $repo scripts/extract-phase8-native.ps1) -Directory $cohort|Out-Null}catch{$message=$_.Exception.Message};if(-not $message-or $message-notlike '*protocol*'){throw "Protocol downgrade certified: $message"}
+}
+foreach($outcome in @('memory','shutdown','bad-memory','bad-shutdown')){Check-Review $outcome {
+ $dir=Copy-Evidence $outcome;$path=Join-Path $dir 'native-1-total-legacy/process.json';$p=Get-Content $path -Raw|ConvertFrom-Json;$p.exit_code=1
+ if($outcome-like '*memory'){$p.status='memory';$p.error='Native working-set guard';$p.done=$false;$p.observed_peak_working_set_bytes=if($outcome-ceq 'memory'){1500000001}else{1500000000}}else{$p.status='timeout';$p.error='Native shutdown deadline (5 seconds)';$p.done=$outcome-ceq 'shutdown'}
+ $p|ConvertTo-Json|Set-Content $path;$path=Join-Path $dir cohorts.csv;$r=@(Import-Csv $path);$r[-1].status=$p.status;$r[-1].accepted='False';$r[-1].reason=$p.error;$r|Export-Csv $path -NoTypeInformation;Repin $dir
+ if($outcome-like 'bad-*'){Expect-Rejection $dir '*guard*outcome*'}else{Audit $dir;$v=Get-Content (Join-Path $dir verification.json) -Raw|ConvertFrom-Json;if($v.optimization_accepted-or $v.censored_cohorts-ne 1-or (Test-Path (Join-Path $dir 'native-1-total-legacy/verification.json'))){throw 'Guard outcome promoted'}}
+}}
+Check-Review clean-checkout-fixture {
+ $clean=Join-Path $root clean-checkout;& git clone --quiet --shared --no-checkout $repo $clean;if($LASTEXITCODE-ne 0){throw 'Local test clone failed'};& git -C $clean checkout --quiet --detach b26660887ea0bb2623b7bcc9608672c548f7cd33;if($LASTEXITCODE-ne 0){throw 'Test checkout failed'}
+ if(Test-Path (Join-Path $clean Cargo.lock)){throw 'Test checkout unexpectedly has a root lock'}
+ New-Phase8PreparationFixture -Directory (Join-Path $root clean-fixture) -Repository $clean
+}
+if($reviewFailures){throw "$reviewFailures final-review regressions failed"}
 Write-Output "PASS: $cases preparation archive integrity cases ($root)"
