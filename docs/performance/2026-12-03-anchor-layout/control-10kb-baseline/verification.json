@@ -1,0 +1,21 @@
+{
+  "warmups": 1.0,
+  "startup": 1,
+  "protocol": 4,
+  "formal": true,
+  "display_context_digest": "926970528606488535",
+  "resets": 4.0,
+  "preparation": "indexed",
+  "mapping_proofs": 9,
+  "display_digest": "3673424580381738164",
+  "contexts": 13,
+  "anchor_layout": "baseline",
+  "run_id": "0af297710efe4877a3ed41b0ec0fb985",
+  "samples": 3.0,
+  "role": "total",
+  "viewport": "960|680|4607182418800017408",
+  "fixture": "mixed-10kb",
+  "controls": 3,
+  "counter_margin_ns": 31250000,
+  "intervals": 8
+}

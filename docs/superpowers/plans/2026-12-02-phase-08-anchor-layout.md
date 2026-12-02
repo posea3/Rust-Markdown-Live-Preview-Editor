@@ -49,9 +49,9 @@
 **Consumes:** committed frozen producer and one binary, fixed12-process baseline/optimized schedule, grouped protocol4 CPU/work/proofs.
 **Produces:** all raw outcomes and manifests; regenerated per-run and aggregate timing/work/gaps/pairs/verification; independent numerical acceptance gate and remaining-cost report.
 
-- [ ] RED→GREEN: complete portable fixture from tracked producer lock, schedule/gate models, ownership/sibling safety, identity/strategy/peer/chronology/scope/work/downgrade/guard/replay/late rollback cases. Historical raw integrity remains strict.
-- [ ] Full Rust/static/vendor/public/docs/PS/old/new archive checks GREEN. Freeze clean committed sources and capture all12sequentially; preserve every outcome. Reanalyze actual raw archive and adversarial tests. Remove default changes if gate fails.
-- [ ] Report measured first edits, small-control values, separate inclusive wall/CPU groups, ownership/memory costs, provenance and remaining work. Commit evidence and docs.
+- [x] RED→GREEN: complete portable fixture from tracked producer lock, schedule/gate models, ownership/sibling safety, identity/strategy/peer/chronology/scope/work/downgrade/guard/replay/late rollback cases. Historical raw integrity remains strict.
+- [x] Full Rust/static/vendor/public/docs/PS/old/new archive checks GREEN. Freeze clean committed sources and capture all12sequentially; preserve every outcome. Reanalyze actual raw archive and adversarial tests. Remove default changes if gate fails.
+- [x] Report measured first edits, small-control values, separate inclusive wall/CPU groups, ownership/memory costs, provenance and remaining work. Commit evidence and docs.
 
 ## Task4 — one final review and delivery
 
