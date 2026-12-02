@@ -25,6 +25,14 @@ mod live_preview;
 mod math_widget;
 #[cfg(feature = "native-host-profiling")]
 mod native_profile;
+
+macro_rules! host_work {
+    ($kind:ident, $units:expr, $value:expr) => {{
+        #[cfg(feature = "native-host-profiling")]
+        let _work = native_profile::WorkScope::new(native_profile::WorkKind::$kind, $units);
+        $value
+    }};
+}
 mod trace_capture;
 
 use std::{
@@ -1571,11 +1579,23 @@ impl WindowState {
     }
 
     fn widget_anchor_geometry(&self, widget: &ProjectedWidget) -> Option<(f32, f32, f32)> {
-        let display_offset = self.live_preview.source_anchor_to_display(
-            &self.session,
-            Anchor::new(widget.source_range().start(), Affinity::Before),
+        let display_offset = host_work!(
+            Map,
+            0,
+            self.live_preview.source_anchor_to_display(
+                &self.session,
+                Anchor::new(widget.source_range().start(), Affinity::Before),
+            )
         )?;
-        let cursor = display_offset_to_cursor(&self.display_text, display_offset);
+        let cursor = host_work!(
+            Cursor,
+            display_offset.min(self.display_text.len()) as u64,
+            display_offset_to_cursor(&self.display_text, display_offset)
+        );
+        host_work!(Runs, 0, self.anchor_geometry_for_cursor(cursor))
+    }
+
+    fn anchor_geometry_for_cursor(&self, cursor: CosmicCursor) -> Option<(f32, f32, f32)> {
         self.text_buffer.layout_runs().find_map(|run| {
             (run.line_i == cursor.line).then(|| {
                 (
@@ -1585,6 +1605,55 @@ impl WindowState {
                 )
             })
         })
+    }
+
+    #[cfg(feature = "native-host-profiling")]
+    fn native_mapping_proof(&self) -> (usize, u64, u64) {
+        let widgets = self.live_preview.widgets(&self.session);
+        let offsets = widgets
+            .iter()
+            .map(|widget| {
+                self.live_preview.source_anchor_to_display(
+                    &self.session,
+                    Anchor::new(widget.source_range().start(), Affinity::Before),
+                )
+            })
+            .collect::<Vec<_>>();
+        let actual = offsets
+            .iter()
+            .map(|offset| offset.map(|offset| display_offset_to_cursor(&self.display_text, offset)))
+            .collect::<Vec<_>>();
+        let expected = mapping_reference_cursors(&self.display_text, &offsets);
+        let fingerprint = |cursors: &[Option<CosmicCursor>]| {
+            let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+            let mut word = |value: u64| {
+                for byte in value.to_le_bytes() {
+                    hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+                }
+            };
+            word(widgets.len() as u64);
+            for (widget, cursor) in widgets.iter().zip(cursors) {
+                word(u64::from(widget.source_range().start().get()));
+                word(u64::from(widget.source_range().end().get()));
+                if let Some(cursor) = cursor {
+                    word(1);
+                    word(cursor.line as u64);
+                    word(cursor.index as u64);
+                    if let Some((x, top, height)) = self.anchor_geometry_for_cursor(*cursor) {
+                        word(1);
+                        word(u64::from(x.to_bits()));
+                        word(u64::from(top.to_bits()));
+                        word(u64::from(height.to_bits()));
+                    } else {
+                        word(0);
+                    }
+                } else {
+                    word(0);
+                }
+            }
+            hash
+        };
+        (widgets.len(), fingerprint(&actual), fingerprint(&expected))
     }
 
     fn widget_hit_regions(&self) -> Vec<(ProjectedWidget, ScreenRect)> {
@@ -1984,6 +2053,7 @@ impl WindowState {
         });
         self.refresh_layout_with_widgets();
         host_phase!("accessibility", self.update_accessibility_tree());
+        host_phase!("display_index", ());
 
         if self.viewport_dirty {
             self.viewport.update(
@@ -2005,93 +2075,103 @@ impl WindowState {
 
         let text_prepared = self.text_render_dirty;
         if text_prepared {
-            let table_specs = self.table_text_specs();
-            let mut table_buffers = Vec::with_capacity(table_specs.len());
-            for spec in &table_specs {
-                let mut buffer = Buffer::new(
-                    &mut self.font_system,
-                    Metrics::new(TABLE_FONT_SIZE, TABLE_TEXT_LINE_HEIGHT),
-                );
-                buffer.set_size(
-                    Some((spec.bounds.width - TABLE_CELL_PADDING * 2.0).max(1.0)),
-                    Some(spec.bounds.height.max(1.0)),
-                );
-                buffer.set_wrap(Wrap::None);
-                let attrs = Attrs::new().family(Family::SansSerif);
-                buffer.set_text(
-                    &spec.text,
-                    &attrs,
-                    Shaping::Advanced,
-                    Some(table_text_alignment(spec.alignment)),
-                );
-                buffer.shape_until_scroll(&mut self.font_system, false);
-                table_buffers.push(buffer);
-            }
-
-            let card_specs = self.card_text_specs();
-            let mut card_buffers = Vec::with_capacity(card_specs.len());
-            for spec in &card_specs {
-                let mut buffer = Buffer::new(
-                    &mut self.font_system,
-                    Metrics::new(spec.font_size, spec.line_height),
-                );
-                buffer.set_size(
-                    Some(spec.bounds.width.max(1.0)),
-                    Some(spec.bounds.height.max(1.0)),
-                );
-                buffer.set_wrap(if spec.wrap { Wrap::Word } else { Wrap::None });
-                let attrs = Attrs::new().family(Family::SansSerif);
-                let alignment = match spec.role {
-                    CardTextRole::CalloutFold => Align::Center,
-                    CardTextRole::CalloutTitle
-                    | CardTextRole::CalloutBody
-                    | CardTextRole::EmbedLabel => Align::Left,
-                };
-                buffer.set_text(&spec.text, &attrs, Shaping::Advanced, Some(alignment));
-                buffer.shape_until_scroll(&mut self.font_system, false);
-                card_buffers.push(buffer);
-            }
-
-            let mut text_areas = Vec::with_capacity(1 + table_buffers.len() + card_buffers.len());
-            text_areas.push(TextArea {
-                buffer: &self.text_buffer,
-                left: TEXT_LEFT,
-                top: TEXT_TOP,
-                scale: 1.0,
-                bounds: text_bounds,
-                default_color: Color::rgb(210, 214, 220),
-                custom_glyphs: &[],
+            let table_specs = host_phase!("table_specs", self.table_text_specs());
+            let table_buffers = host_phase!("table_buffers", {
+                let mut table_buffers = Vec::with_capacity(table_specs.len());
+                for spec in &table_specs {
+                    let mut buffer = Buffer::new(
+                        &mut self.font_system,
+                        Metrics::new(TABLE_FONT_SIZE, TABLE_TEXT_LINE_HEIGHT),
+                    );
+                    buffer.set_size(
+                        Some((spec.bounds.width - TABLE_CELL_PADDING * 2.0).max(1.0)),
+                        Some(spec.bounds.height.max(1.0)),
+                    );
+                    buffer.set_wrap(Wrap::None);
+                    let attrs = Attrs::new().family(Family::SansSerif);
+                    buffer.set_text(
+                        &spec.text,
+                        &attrs,
+                        Shaping::Advanced,
+                        Some(table_text_alignment(spec.alignment)),
+                    );
+                    buffer.shape_until_scroll(&mut self.font_system, false);
+                    table_buffers.push(buffer);
+                }
+                table_buffers
             });
-            for (buffer, spec) in table_buffers.iter().zip(&table_specs) {
-                let left = spec.bounds.x + TABLE_CELL_PADDING;
-                let top =
-                    spec.bounds.y + ((spec.bounds.height - TABLE_TEXT_LINE_HEIGHT) * 0.5).max(0.0);
-                text_areas.push(TextArea {
-                    buffer,
-                    left,
-                    top,
-                    scale: 1.0,
-                    bounds: table_text_bounds(spec.bounds),
-                    default_color: if spec.header {
-                        Color::rgb(232, 234, 240)
-                    } else {
-                        Color::rgb(210, 214, 220)
-                    },
-                    custom_glyphs: &[],
-                });
-            }
-            for (buffer, spec) in card_buffers.iter().zip(&card_specs) {
-                text_areas.push(TextArea {
-                    buffer,
-                    left: spec.bounds.x,
-                    top: spec.bounds.y,
-                    scale: 1.0,
-                    bounds: card_text_bounds(spec.bounds),
-                    default_color: Color::rgb(spec.color[0], spec.color[1], spec.color[2]),
-                    custom_glyphs: &[],
-                });
-            }
 
+            let card_specs = host_phase!("card_specs", self.card_text_specs());
+            let card_buffers = host_phase!("card_buffers", {
+                let mut card_buffers = Vec::with_capacity(card_specs.len());
+                for spec in &card_specs {
+                    let mut buffer = Buffer::new(
+                        &mut self.font_system,
+                        Metrics::new(spec.font_size, spec.line_height),
+                    );
+                    buffer.set_size(
+                        Some(spec.bounds.width.max(1.0)),
+                        Some(spec.bounds.height.max(1.0)),
+                    );
+                    buffer.set_wrap(if spec.wrap { Wrap::Word } else { Wrap::None });
+                    let attrs = Attrs::new().family(Family::SansSerif);
+                    let alignment = match spec.role {
+                        CardTextRole::CalloutFold => Align::Center,
+                        CardTextRole::CalloutTitle
+                        | CardTextRole::CalloutBody
+                        | CardTextRole::EmbedLabel => Align::Left,
+                    };
+                    buffer.set_text(&spec.text, &attrs, Shaping::Advanced, Some(alignment));
+                    buffer.shape_until_scroll(&mut self.font_system, false);
+                    card_buffers.push(buffer);
+                }
+                card_buffers
+            });
+
+            let text_areas = host_phase!("text_areas", {
+                let mut text_areas =
+                    Vec::with_capacity(1 + table_buffers.len() + card_buffers.len());
+                text_areas.push(TextArea {
+                    buffer: &self.text_buffer,
+                    left: TEXT_LEFT,
+                    top: TEXT_TOP,
+                    scale: 1.0,
+                    bounds: text_bounds,
+                    default_color: Color::rgb(210, 214, 220),
+                    custom_glyphs: &[],
+                });
+                for (buffer, spec) in table_buffers.iter().zip(&table_specs) {
+                    let left = spec.bounds.x + TABLE_CELL_PADDING;
+                    let top = spec.bounds.y
+                        + ((spec.bounds.height - TABLE_TEXT_LINE_HEIGHT) * 0.5).max(0.0);
+                    text_areas.push(TextArea {
+                        buffer,
+                        left,
+                        top,
+                        scale: 1.0,
+                        bounds: table_text_bounds(spec.bounds),
+                        default_color: if spec.header {
+                            Color::rgb(232, 234, 240)
+                        } else {
+                            Color::rgb(210, 214, 220)
+                        },
+                        custom_glyphs: &[],
+                    });
+                }
+                for (buffer, spec) in card_buffers.iter().zip(&card_specs) {
+                    text_areas.push(TextArea {
+                        buffer,
+                        left: spec.bounds.x,
+                        top: spec.bounds.y,
+                        scale: 1.0,
+                        bounds: card_text_bounds(spec.bounds),
+                        default_color: Color::rgb(spec.color[0], spec.color[1], spec.color[2]),
+                        custom_glyphs: &[],
+                    });
+                }
+
+                text_areas
+            });
             host_phase!(
                 "text_prepare",
                 self.text_renderer.prepare(
@@ -2107,39 +2187,45 @@ impl WindowState {
             self.text_render_dirty = false;
         }
 
-        let selection_rects = self.selection_rectangles();
-        let widget_rects = self.widget_rectangles();
-        let mut texture_draws = self.image_draw_requests();
-        texture_draws.extend(self.math_draw_requests());
-        let image_batches = self.image_widgets.prepare(
-            &self.device,
-            &texture_draws,
-            self.surface_config.width,
-            self.surface_config.height,
+        let selection_rects = host_phase!("selection_geometry", self.selection_rectangles());
+        let widget_rects = host_phase!("widget_geometry", self.widget_rectangles());
+        let mut texture_draws = host_phase!("image_draws", self.image_draw_requests());
+        texture_draws.extend(host_phase!("math_draws", self.math_draw_requests()));
+        let image_batches = host_phase!(
+            "image_batches",
+            self.image_widgets.prepare(
+                &self.device,
+                &texture_draws,
+                self.surface_config.width,
+                self.surface_config.height,
+            )
         );
-        let caret_rects = self.caret_rectangles();
+        let caret_rects = host_phase!("caret_geometry", self.caret_rectangles());
         let clip = self.text_clip_rect();
-        let selection_batch = self.rect_renderer.prepare(
-            &self.device,
-            &selection_rects,
-            self.surface_config.width,
-            self.surface_config.height,
-            clip,
-        );
-        let widget_batch = self.rect_renderer.prepare(
-            &self.device,
-            &widget_rects,
-            self.surface_config.width,
-            self.surface_config.height,
-            self.widget_clip_rect(),
-        );
-        let caret_batch = self.rect_renderer.prepare(
-            &self.device,
-            &caret_rects,
-            self.surface_config.width,
-            self.surface_config.height,
-            clip,
-        );
+        let (selection_batch, widget_batch, caret_batch) = host_phase!("rect_batches", {
+            let selection_batch = self.rect_renderer.prepare(
+                &self.device,
+                &selection_rects,
+                self.surface_config.width,
+                self.surface_config.height,
+                clip,
+            );
+            let widget_batch = self.rect_renderer.prepare(
+                &self.device,
+                &widget_rects,
+                self.surface_config.width,
+                self.surface_config.height,
+                self.widget_clip_rect(),
+            );
+            let caret_batch = self.rect_renderer.prepare(
+                &self.device,
+                &caret_rects,
+                self.surface_config.width,
+                self.surface_config.height,
+                clip,
+            );
+            (selection_batch, widget_batch, caret_batch)
+        });
 
         let frame = match host_phase!("surface_acquire", self.surface.get_current_texture()) {
             wgpu::CurrentSurfaceTexture::Success(frame) => frame,
@@ -3366,6 +3452,31 @@ fn display_offset_to_cursor(text: &str, offset: usize) -> CosmicCursor {
     CosmicCursor::new(line, offset.saturating_sub(line_start))
 }
 
+/// Diagnostic reference walks sorted byte offsets once, independently of the
+/// selected lookup and without a shared line-start table. Original order remains.
+#[cfg(feature = "native-host-profiling")]
+fn mapping_reference_cursors(text: &str, offsets: &[Option<usize>]) -> Vec<Option<CosmicCursor>> {
+    let mut sorted = offsets
+        .iter()
+        .enumerate()
+        .filter_map(|(id, offset)| offset.map(|offset| (offset.min(text.len()), id)))
+        .collect::<Vec<_>>();
+    sorted.sort_unstable();
+    let mut output = vec![None; offsets.len()];
+    let (mut position, mut line, mut line_start) = (0, 0, 0);
+    for (offset, id) in sorted {
+        while position < offset {
+            if text.as_bytes()[position] == b'\n' {
+                line += 1;
+                line_start = position + 1;
+            }
+            position += 1;
+        }
+        output[id] = Some(CosmicCursor::new(line, offset - line_start));
+    }
+    output
+}
+
 fn cursor_to_display_offset(text: &str, cursor: CosmicCursor) -> Option<usize> {
     let mut line = 0usize;
 
@@ -3389,6 +3500,35 @@ fn cursor_to_display_offset(text: &str, cursor: CosmicCursor) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "native-host-profiling")]
+    #[test]
+    fn streaming_widget_reference_preserves_unordered_crlf_unicode_byte_offsets() {
+        let offsets = [
+            Some(11),
+            Some(8),
+            None,
+            Some(0),
+            Some(100),
+            Some(9),
+            Some(4),
+        ];
+        let actual = super::mapping_reference_cursors("한🙂\r\nx\n", &offsets)
+            .into_iter()
+            .map(|c| c.map(|c| (c.line, c.index)))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            actual,
+            [
+                Some((2, 0)),
+                Some((0, 8)),
+                None,
+                Some((0, 0)),
+                Some((2, 0)),
+                Some((1, 0)),
+                Some((0, 4))
+            ]
+        );
+    }
     use super::*;
 
     fn cursor(index: usize, affinity: glyphon::Affinity) -> CosmicCursor {

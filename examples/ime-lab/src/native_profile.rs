@@ -25,6 +25,13 @@ struct Config {
     stages: bool,
     samples: u32,
     warmups: u32,
+    preparation: &'static str,
+}
+fn parse_preparation(value: &str) -> Result<&'static str, String> {
+    match value {
+        "legacy" => Ok("legacy"),
+        _ => Err("unsupported native preparation strategy".into()),
+    }
 }
 impl Config {
     fn parse(
@@ -58,6 +65,7 @@ impl Config {
             stages: role == "stages",
             samples,
             warmups,
+            preparation: "legacy",
         })
     }
     fn from_env() -> Result<Option<Self>, String> {
@@ -65,15 +73,16 @@ impl Config {
         let Ok(pipe) = std::env::var("MDEDIT_NATIVE_PIPE") else {
             return Ok(None);
         };
-        Self::parse(
+        let mut config = Self::parse(
             &pipe,
             &get("MDEDIT_NATIVE_RUN")?,
             &get("MDEDIT_NATIVE_FIXTURE")?,
             &get("MDEDIT_NATIVE_ROLE")?,
             &get("MDEDIT_NATIVE_SAMPLES")?,
             &get("MDEDIT_NATIVE_WARMUPS")?,
-        )
-        .map(Some)
+        )?;
+        config.preparation = parse_preparation(&get("MDEDIT_NATIVE_PREPARATION")?)?;
+        Ok(Some(config))
     }
 }
 
@@ -197,6 +206,71 @@ struct Trace {
     completed: Option<&'static str>,
     expected_reset: Option<(&'static str, u32)>,
     source: String,
+    work: WorkStats,
+}
+#[derive(Clone, Copy)]
+pub(crate) enum WorkKind {
+    Map,
+    Cursor,
+    Runs,
+}
+impl WorkKind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Map => "anchor_map",
+            Self::Cursor => "anchor_cursor",
+            Self::Runs => "anchor_runs",
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct WorkSummary {
+    calls: u64,
+    units: u64,
+    ns: u64,
+}
+#[derive(Default)]
+struct WorkStats([WorkSummary; 3]);
+impl WorkStats {
+    fn record(&mut self, kind: WorkKind, units: u64, ns: u64) {
+        let row = &mut self.0[kind as usize];
+        row.calls = row.calls.checked_add(1).expect("native work calls");
+        row.units = row.units.checked_add(units).expect("native work units");
+        row.ns = row.ns.checked_add(ns).expect("native work duration");
+    }
+    fn take(&mut self) -> [WorkSummary; 3] {
+        std::mem::take(&mut self.0)
+    }
+}
+pub(crate) struct WorkScope(Option<(u64, WorkKind, u64, Instant)>);
+impl WorkScope {
+    pub(crate) fn new(kind: WorkKind, units: u64) -> Self {
+        Self(TRACE.with(|slot| {
+            let slot = slot.borrow();
+            let trace = slot.as_ref()?;
+            if !trace.stages {
+                return None;
+            }
+            Some((trace.root.as_ref()?.tick.id, kind, units, Instant::now()))
+        }))
+    }
+}
+impl Drop for WorkScope {
+    fn drop(&mut self) {
+        if let Some((root, kind, units, start)) = self.0.take() {
+            let ns = u64::try_from(start.elapsed().as_nanos()).expect("native work duration bound");
+            TRACE.with(|slot| {
+                let mut slot = slot.borrow_mut();
+                let trace = slot.as_mut().expect("native work trace");
+                assert_eq!(
+                    trace.root.as_ref().map(|r| r.tick.id),
+                    Some(root),
+                    "native work crossed root"
+                );
+                trace.work.record(kind, units, ns);
+            });
+        }
+    }
 }
 impl Trace {
     fn begin(&mut self, stage: &str, kind: &str, sample: u32) -> Tick {
@@ -220,6 +294,7 @@ impl Trace {
     }
     fn begin_root(&mut self, kind: &'static str, sample: u32, stage: &str) {
         assert!(self.root.is_none() && self.stack.0.is_empty());
+        self.work.take();
         let tick = self.begin(stage, kind, sample);
         self.root = Some(Root { tick, kind, sample });
     }
@@ -291,7 +366,7 @@ impl Driver {
             };
             client.request(
                 &format!(
-                    "hello,2,{},{},{},{},{},{},{},{},{}",
+                    "hello,3,{},{},{},{},{},{},{},{},{},{}",
                     config.run_id,
                     std::process::id(),
                     handle.hwnd.get(),
@@ -300,7 +375,8 @@ impl Driver {
                     config.samples,
                     config.warmups,
                     source.len(),
-                    digest(&source)
+                    digest(&source),
+                    config.preparation
                 ),
                 "ok,hello",
             );
@@ -313,6 +389,7 @@ impl Driver {
                 completed: None,
                 expected_reset: None,
                 source: source.clone(),
+                work: WorkStats::default(),
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -473,17 +550,17 @@ pub(crate) fn presented(state: &crate::WindowState) {
                 if let Some(root) = trace.root.take() {
                     let (kind, sample) = (root.kind, root.sample);
                     trace.end(root.tick);
-                    Some(("frame", kind, sample))
+                    Some(("frame", kind, sample, trace.work.take()))
                 } else {
                     trace
                         .expected_reset
                         .take()
-                        .map(|(kind, sample)| ("reset", kind, sample))
+                        .map(|(kind, sample)| ("reset", kind, sample, [WorkSummary::default(); 3]))
                 }
             })
         },
         |key| {
-            let Some((record, kind, sample)) = key else {
+            let Some((record, kind, sample, work)) = key else {
                 return;
             };
             // No semantic/reference/context evaluation occurs before the root end
@@ -510,10 +587,21 @@ pub(crate) fn presented(state: &crate::WindowState) {
                 .expect("native fresh reference");
             let current = state.live_preview.native_projection_current(&state.session);
             let source = state.session.document().text();
+            let (widgets, actual_mapping, reference_mapping) = state.native_mapping_proof();
+            assert_eq!(
+                actual_mapping, reference_mapping,
+                "native independent widget mapping differs"
+            );
             context(state, kind, sample, record);
             TRACE.with(|slot| {
                 let mut slot = slot.borrow_mut();
                 let trace = slot.as_mut().expect("native trace");
+                if record == "frame" {
+                    for (kind_work, row) in [WorkKind::Map, WorkKind::Cursor, WorkKind::Runs].into_iter().zip(work) {
+                        trace.client.request(&format!("work,{kind},{sample},{},{},{},{}", kind_work.name(), row.calls, row.units, row.ns), "ok,work");
+                    }
+                }
+                trace.client.request(&format!("mapping,{kind},{sample},{record},{widgets},{actual_mapping},{reference_mapping}"), "ok,mapping");
                 trace.client.request(
                     &format!(
                         "{record},{kind},{sample},{},{},{},{},1,{},{},1",
@@ -538,6 +626,41 @@ pub(crate) fn presented(state: &crate::WindowState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn helper_work_accumulates_units_and_resets_between_roots() {
+        let mut work = WorkStats::default();
+        work.record(WorkKind::Map, 7, 31);
+        work.record(WorkKind::Map, 11, 5);
+        work.record(WorkKind::Cursor, 900, 400);
+        let first = work.take();
+        assert_eq!(
+            first[0],
+            WorkSummary {
+                calls: 2,
+                units: 18,
+                ns: 36
+            }
+        );
+        assert_eq!(
+            first[1],
+            WorkSummary {
+                calls: 1,
+                units: 900,
+                ns: 400
+            }
+        );
+        assert_eq!(first[2], WorkSummary::default());
+        assert_eq!(work.take(), [WorkSummary::default(); 3]);
+    }
+
+    #[test]
+    fn preparation_policy_cannot_label_an_unimplemented_candidate() {
+        assert_eq!(parse_preparation("legacy").unwrap(), "legacy");
+        for bad in ["indexed", "Legacy", "", "unknown"] {
+            assert!(parse_preparation(bad).is_err());
+        }
+    }
 
     #[test]
     fn semantic_check_runs_only_after_end_acknowledgement() {

@@ -1,7 +1,7 @@
 #Requires -Version 7.3
 param([Parameter(Mandatory)][string]$Directory,[switch]$AllowDevelopment)
 $ErrorActionPreference='Stop'
-$outputs=@('verification.json','intervals.csv','summary.csv')
+$outputs=@('verification.json','intervals.csv','summary.csv','preparation-summary.csv')
 foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
 . (Join-Path $PSScriptRoot 'phase8-native-models.ps1')
 function N($text){$n=0L;if([string]$text-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$text,[ref]$n)){throw 'Native integer is invalid'};return [decimal]$n}
@@ -19,9 +19,11 @@ function Csv($name,$header){
 function Median($values){$v=@($values|Sort-Object);$mid=[int][Math]::Floor($v.Count/2);if($v.Count%2){return $v[$mid]};return ($v[$mid-1]+$v[$mid])/2}
 $m=Get-Content -LiteralPath (Join-Path $Directory 'metadata.json') -Raw|ConvertFrom-Json
 $p=Get-Content -LiteralPath (Join-Path $Directory 'process.json') -Raw|ConvertFrom-Json
-if($m.schema-ne 2-or $m.run_id-cnotmatch '^[a-f0-9]{32}$'-or $m.role-cnotin @('total','stages')-or $m.binary_sha256-cnotmatch '^[A-F0-9]{64}$'-or (-not $AllowDevelopment-and $m.source_commit-cnotmatch '^[a-f0-9]{40}$')){throw 'Native run metadata differs'}
+if($m.schema-notin @(2,3)-or $m.run_id-cnotmatch '^[a-f0-9]{32}$'-or $m.role-cnotin @('total','stages')-or $m.binary_sha256-cnotmatch '^[A-F0-9]{64}$'-or (-not $AllowDevelopment-and $m.source_commit-cnotmatch '^[a-f0-9]{40}$')){throw 'Native run metadata differs'}
+if($m.schema-eq 3){. (Join-Path $PSScriptRoot 'phase8-native-preparation.ps1')}else{$outputs=@('verification.json','intervals.csv','summary.csv')}
 $capture=Get-Content -LiteralPath (Join-Path $Directory 'capture.json') -Raw|ConvertFrom-Json
-if($capture.schema-ne 2-or (Get-Content -LiteralPath (Join-Path $Directory '.native-profile-run') -Raw).Trim()-cne $m.run_id-or $capture.run_id-cne $m.run_id-or $capture.features-cne 'native-host-profiling'){throw 'Native fresh capture/run binding differs'}
+if($capture.schema-ne $m.schema-or (Get-Content -LiteralPath (Join-Path $Directory '.native-profile-run') -Raw).Trim()-cne $m.run_id-or $capture.run_id-cne $m.run_id-or $capture.features-cne 'native-host-profiling'){throw 'Native fresh capture/run binding differs'}
+if($m.schema-eq 3-and ($m.preparation-cnotin @('legacy','indexed')-or $capture.preparation-cne $m.preparation)){throw 'Native preparation strategy binding differs'}
 foreach($field in @('source_commit','binary_sha256','fixture','role','samples','warmups')){if([string]$capture.$field-cne [string]$m.$field){throw 'Native capture metadata binding differs'}}
 if(-not $AllowDevelopment){
  $manifest=Join-Path $Directory 'build-manifest.json'
@@ -39,6 +41,7 @@ $rows=@(Csv native.csv 'record|run_id|seq|parent|kind|sample|stage|wall_ns|threa
 $expectedRoots=@(@('startup','0','startup'),@('control','0','control_empty'),@('control','1','control_busy'),@('control','2','control_sleep'))
 foreach($kind in @('warmup','sample')){$count=if($kind-ceq 'warmup'){$warmups}else{$samples};for($i=0;$i-lt $count;$i++){$expectedRoots+=,@($kind,[string]$i,'edit_total')}}
 $allowed=@('layout_refresh','parse','scan','blocks','delimiters','projection','caret_stops','widget_sync','widget_reservations','asset_ready','accessibility','text_prepare','surface_acquire','queue_submit','present')
+if($m.schema-eq 3){$allowed+=@(Get-Phase8NativePreparationStages)}
 $counters=@('thread_user_100ns','thread_kernel_100ns','process_user_100ns','process_kernel_100ns','observer_tick')
 $previous=@{};$stack=[Collections.Generic.List[object]]::new();$intervals=[Collections.Generic.List[object]]::new();$begins=@{};$next=0L;$rootIndex=0;$rootWall=[decimal]0;$rootIds=[Collections.Generic.List[long]]::new()
 foreach($r in $rows){
@@ -77,6 +80,7 @@ foreach($root in $rootIds){
  $rootEntry=$begins[[string]$root]
  if($m.role-ceq 'stages'-and $rootEntry.row.kind-cne 'control'){
   $children=@($begins.Values|Where-Object {$_.root-eq $root-and $_.id-ne $root}|Sort-Object id)
+  if($m.schema-eq 3){Assert-Phase8NativePreparationGraph -Children $children -Root $root;continue}
   $direct=@($children|Where-Object {$_.row.parent-ceq [string]$root})
   $graph=($direct|ForEach-Object {$_.row.stage})-join ','
   $attempt='asset_ready,layout_refresh,widget_sync,widget_reservations,(?:layout_refresh,)?accessibility,(?:text_prepare,)?surface_acquire,'
@@ -123,6 +127,7 @@ for($i=0;$i-lt $contexts.Count;$i++){
  if((N $c.width)-le 0-or (N $c.width)-gt 16384-or (N $c.height)-le 0-or (N $c.height)-gt 16384-or -not [double]::IsFinite($scale)-or $scale-le 0-or $scale-gt 8-or (N $c.scroll_line)-ne 0-or (N $c.scroll_vertical_bits)-ne 0-or (N $c.scroll_horizontal_bits)-ne 0){throw 'Native viewport/scroll context differs'}
  $key=@($c.width,$c.height,$c.scale_bits)-join '|';if($null-ne $viewport-and $key-cne $viewport){throw 'Native viewport changed during run'};$viewport=$key
 }
+$details=$null;if($m.schema-eq 3){$details=Read-Phase8NativePreparation -Directory $Directory -Metadata $m -Frames $frames -Intervals $intervals.ToArray()}
 $perFrame=@(foreach($group in ($intervals|Group-Object kind,sample,stage)){$first=$group.Group[0];$wall=[decimal]0;$ui=[decimal]0;$proc=[decimal]0;$lower=[decimal]0;foreach($v in $group.Group){$wall+=$v.wall_ns;$ui+=$v.ui_cpu_ns;$proc+=$v.process_cpu_ns;$lower+=$v.counter_relative_non_cpu_lower_ns};[pscustomobject]@{kind=$first.kind;stage=$first.stage;wall_ms=$wall/1000000;ui_cpu_ms=$ui/1000000;process_cpu_ms=$proc/1000000;non_cpu_lower_ms=$lower/1000000}})
 $summary=@(foreach($group in ($perFrame|Group-Object kind,stage)){$first=$group.Group[0];[pscustomobject]@{fixture=$m.fixture;role=$m.role;kind=$first.kind;stage=$first.stage;frames=$group.Count;min_wall_ms=($group.Group.wall_ms|Measure-Object -Minimum).Minimum;median_wall_ms=(Median $group.Group.wall_ms);max_wall_ms=($group.Group.wall_ms|Measure-Object -Maximum).Maximum;median_ui_cpu_ms=(Median $group.Group.ui_cpu_ms);median_process_cpu_ms=(Median $group.Group.process_cpu_ms);median_counter_relative_non_cpu_lower_ms=(Median $group.Group.non_cpu_lower_ms)}})
 $staged=@{};$published=$false
@@ -130,7 +135,10 @@ try{
  foreach($file in $outputs){$staged[$file]=Join-Path $Directory ('.native-'+[guid]::NewGuid().ToString('N')+'-'+$file)}
  $intervals|Sort-Object seq|Export-Csv -LiteralPath $staged['intervals.csv'] -NoTypeInformation
  $summary|Sort-Object kind,stage|Export-Csv -LiteralPath $staged['summary.csv'] -NoTypeInformation
- @{protocol=2;formal=(-not $AllowDevelopment);resets=($samples+$warmups);contexts=$contexts.Count;viewport=$viewport;display_context_digest=$displayContext;run_id=$m.run_id;fixture=$m.fixture;role=$m.role;samples=$samples;warmups=$warmups;startup=1;controls=3;intervals=$intervals.Count;counter_margin_ns=31250000;display_digest=$display}|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
- foreach($file in @('intervals.csv','summary.csv','verification.json')){Move-Item -LiteralPath $staged[$file] -Destination (Join-Path $Directory $file) -Force};$published=$true
+ if($m.schema-eq 3){$details.summary|Sort-Object kind,sample,stage|Export-Csv -LiteralPath $staged['preparation-summary.csv'] -NoTypeInformation}
+ $verification=@{protocol=[int]$m.schema;formal=(-not $AllowDevelopment);resets=($samples+$warmups);contexts=$contexts.Count;viewport=$viewport;display_context_digest=$displayContext;run_id=$m.run_id;fixture=$m.fixture;role=$m.role;samples=$samples;warmups=$warmups;startup=1;controls=3;intervals=$intervals.Count;counter_margin_ns=31250000;display_digest=$display}
+ if($m.schema-eq 3){$verification.preparation=$m.preparation;$verification.mapping_proofs=$details.mapping_proofs}
+ $verification|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
+ foreach($file in (@($outputs|Where-Object {$_-cne 'verification.json'})+@('verification.json'))){Move-Item -LiteralPath $staged[$file] -Destination (Join-Path $Directory $file) -Force};$published=$true
 }finally{foreach($path in $staged.Values){if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}};if(-not $published){foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}}}
 Get-Content -LiteralPath (Join-Path $Directory 'verification.json')
