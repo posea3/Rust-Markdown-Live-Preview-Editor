@@ -41,8 +41,13 @@ foreach($case in @('stale-tool-input','missing-marker-input')){Check-Review $cas
   if($IsWindows){[IO.File]::SetAttributes($marker,[IO.FileAttributes]::Hidden)}
   Remove-Item -LiteralPath $marker -Force
  }
- & (Get-Command pwsh).Source -NoProfile -File $PSCommandPath -Evidence $dir -InputOnly *> (Join-Path $root ($case+'.log'))
- if($LASTEXITCODE-eq 0){throw 'Archive input was silently repaired before positive audit'}
+ # Expected child failures must not leak into an invoking CI shell's exit code.
+ $previousExitCode=$global:LASTEXITCODE
+ try{
+  & (Get-Command pwsh).Source -NoProfile -File $PSCommandPath -Evidence $dir -InputOnly *> (Join-Path $root ($case+'.log'))
+  $inputExitCode=$global:LASTEXITCODE
+ }finally{$global:LASTEXITCODE=$previousExitCode}
+ if($inputExitCode-eq 0){throw 'Archive input was silently repaired before positive audit'}
 }}
 foreach($case in @('late-thread','observer-span','missing-successful-map-work','stripped-downgrade-exit','stripped-downgrade-producer')){Check-Review $case {
  $dir=Copy-Evidence $case;$cohort=Join-Path $dir $(if($case-ceq 'missing-successful-map-work'){'native-0-stages-optimized'}else{'native-0-total-optimized'})
