@@ -1,0 +1,16 @@
+{
+  "warmups": 0,
+  "binary_sha256": "3036467957670F0135738CF928D16BF39BFBF170815A7D2A037C28645E5ACE16",
+  "fixture": "mixed-1mb",
+  "run_id": "16f31f6b9c9841acba9fa64925ccbf62",
+  "schema": 3,
+  "preparation": "legacy",
+  "source_dirty": false,
+  "formal": true,
+  "features": "native-host-profiling",
+  "samples": 1,
+  "source_commit": "e2e268c27b8a9d79527ce4f3a7616b5cae6ba0f2",
+  "build_manifest_sha256": "56C4C4EDB87B711D81A60A0CE7F4F081CAF35BA555AFA63FEDE5B26661110690",
+  "started_utc": "2026-12-02T07:38:31.5713285+00:00",
+  "role": "total"
+}

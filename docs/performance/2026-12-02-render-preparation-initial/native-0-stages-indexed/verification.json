@@ -1,0 +1,20 @@
+{
+  "protocol": 3,
+  "warmups": 0.0,
+  "fixture": "mixed-1mb",
+  "intervals": 76,
+  "startup": 1,
+  "run_id": "536a249c359846c19a6df97315e2667f",
+  "display_context_digest": "8875936571003072678",
+  "formal": true,
+  "samples": 1.0,
+  "viewport": "960|680|4607182418800017408",
+  "contexts": 4,
+  "role": "stages",
+  "counter_margin_ns": 31250000,
+  "controls": 3,
+  "preparation": "indexed",
+  "display_digest": "1616823149906183972",
+  "resets": 1.0,
+  "mapping_proofs": 3
+}

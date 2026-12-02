@@ -1460,11 +1460,17 @@ impl WindowState {
         let line_width = (available_width - HORIZONTAL_RULE_INSET * 2.0).max(1.0);
         let source = self.session.document().text();
         let mut rects = Vec::new();
+        #[cfg(feature = "native-host-profiling")]
+        let mut captured = native_profile::capture_mapping_enabled()
+            .then(|| Vec::with_capacity(self.live_preview.widgets(&self.session).len()));
 
         for widget in self.live_preview.widgets(&self.session) {
-            let Some((anchor_x, line_top, line_height)) =
-                self.widget_anchor_geometry_with_cursor(widget, lookup)
-            else {
+            let Some((anchor_x, line_top, line_height)) = self.widget_anchor_geometry_observed(
+                widget,
+                lookup,
+                #[cfg(feature = "native-host-profiling")]
+                captured.as_mut(),
+            ) else {
                 continue;
             };
 
@@ -1578,6 +1584,8 @@ impl WindowState {
             }
         }
 
+        #[cfg(feature = "native-host-profiling")]
+        native_profile::save_mapping(captured);
         rects
     }
 
@@ -1596,6 +1604,22 @@ impl WindowState {
         widget: &ProjectedWidget,
         lookup: &WidgetCursorLookup,
     ) -> Option<(f32, f32, f32)> {
+        self.widget_anchor_geometry_observed(
+            widget,
+            lookup,
+            #[cfg(feature = "native-host-profiling")]
+            None,
+        )
+    }
+
+    fn widget_anchor_geometry_observed(
+        &self,
+        widget: &ProjectedWidget,
+        lookup: &WidgetCursorLookup,
+        #[cfg(feature = "native-host-profiling")] captured: Option<
+            &mut Vec<native_profile::WidgetMappingSample>,
+        >,
+    ) -> Option<(f32, f32, f32)> {
         let display_offset = host_work!(
             Map,
             0,
@@ -1603,9 +1627,19 @@ impl WindowState {
                 &self.session,
                 Anchor::new(widget.source_range().start(), Affinity::Before),
             )
-        )?;
-        let cursor = self.widget_display_cursor(lookup, display_offset);
-        host_work!(Runs, 0, self.anchor_geometry_for_cursor(cursor))
+        );
+        let cursor = display_offset.map(|offset| self.widget_display_cursor(lookup, offset));
+        let geometry =
+            cursor.and_then(|cursor| host_work!(Runs, 0, self.anchor_geometry_for_cursor(cursor)));
+        #[cfg(feature = "native-host-profiling")]
+        if let Some(captured) = captured {
+            captured.push(native_profile::WidgetMappingSample {
+                range: widget.source_range(),
+                cursor,
+                geometry,
+            });
+        }
+        geometry
     }
 
     fn widget_display_cursor(&self, lookup: &WidgetCursorLookup, offset: usize) -> CosmicCursor {
@@ -1634,8 +1668,12 @@ impl WindowState {
     }
 
     #[cfg(feature = "native-host-profiling")]
-    fn native_mapping_proof(&self, lookup: &WidgetCursorLookup) -> (usize, u64, u64) {
+    fn native_mapping_proof(
+        &self,
+        captured: &[native_profile::WidgetMappingSample],
+    ) -> (usize, u64, u64) {
         let widgets = self.live_preview.widgets(&self.session);
+        assert_eq!(captured.len(), widgets.len(), "native widget witness count");
         let offsets = widgets
             .iter()
             .map(|widget| {
@@ -1645,41 +1683,21 @@ impl WindowState {
                 )
             })
             .collect::<Vec<_>>();
-        let actual = offsets
-            .iter()
-            .map(|offset| offset.map(|offset| lookup.cursor(&self.display_text, offset)))
-            .collect::<Vec<_>>();
         let expected = mapping_reference_cursors(&self.display_text, &offsets);
-        let fingerprint = |cursors: &[Option<CosmicCursor>]| {
-            let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-            let mut word = |value: u64| {
-                for byte in value.to_le_bytes() {
-                    hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
-                }
-            };
-            word(widgets.len() as u64);
-            for (widget, cursor) in widgets.iter().zip(cursors) {
-                word(u64::from(widget.source_range().start().get()));
-                word(u64::from(widget.source_range().end().get()));
-                if let Some(cursor) = cursor {
-                    word(1);
-                    word(cursor.line as u64);
-                    word(cursor.index as u64);
-                    if let Some((x, top, height)) = self.anchor_geometry_for_cursor(*cursor) {
-                        word(1);
-                        word(u64::from(x.to_bits()));
-                        word(u64::from(top.to_bits()));
-                        word(u64::from(height.to_bits()));
-                    } else {
-                        word(0);
-                    }
-                } else {
-                    word(0);
-                }
-            }
-            hash
-        };
-        (widgets.len(), fingerprint(&actual), fingerprint(&expected))
+        let reference = widgets
+            .iter()
+            .zip(expected)
+            .map(|(widget, cursor)| native_profile::WidgetMappingSample {
+                range: widget.source_range(),
+                cursor,
+                geometry: cursor.and_then(|cursor| self.anchor_geometry_for_cursor(cursor)),
+            })
+            .collect::<Vec<_>>();
+        (
+            widgets.len(),
+            native_profile::mapping_fingerprint(captured),
+            native_profile::mapping_fingerprint(&reference),
+        )
     }
 
     fn widget_hit_regions(&self) -> Vec<(ProjectedWidget, ScreenRect)> {
@@ -2403,7 +2421,7 @@ impl WindowState {
         host_phase!("queue_submit", self.queue.submit(Some(encoder.finish())));
         host_phase!("present", self.queue.present(frame));
         #[cfg(feature = "native-host-profiling")]
-        native_profile::presented(self, &widget_cursor);
+        native_profile::presented(self);
         if text_prepared {
             self.atlas.trim();
         }

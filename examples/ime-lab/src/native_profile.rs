@@ -209,6 +209,55 @@ struct Trace {
     source: String,
     work: WorkStats,
     preparation: &'static str,
+    mapping: Option<Vec<WidgetMappingSample>>,
+}
+#[derive(Clone, Copy)]
+pub(crate) struct WidgetMappingSample {
+    pub(crate) range: mdedit_core::TextRange,
+    pub(crate) cursor: Option<crate::CosmicCursor>,
+    pub(crate) geometry: Option<(f32, f32, f32)>,
+}
+
+pub(crate) fn capture_mapping_enabled() -> bool {
+    TRACE.with(|slot| slot.borrow().is_some())
+}
+
+pub(crate) fn save_mapping(mapping: Option<Vec<WidgetMappingSample>>) {
+    TRACE.with(|slot| {
+        if let Some(trace) = slot.borrow_mut().as_mut() {
+            trace.mapping = mapping;
+        }
+    });
+}
+
+pub(crate) fn mapping_fingerprint(samples: &[WidgetMappingSample]) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    let mut word = |value: u64| {
+        for byte in value.to_le_bytes() {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+        }
+    };
+    word(samples.len() as u64);
+    for sample in samples {
+        word(u64::from(sample.range.start().get()));
+        word(u64::from(sample.range.end().get()));
+        if let Some(cursor) = sample.cursor {
+            word(1);
+            word(cursor.line as u64);
+            word(cursor.index as u64);
+            if let Some((x, top, height)) = sample.geometry {
+                word(1);
+                word(u64::from(x.to_bits()));
+                word(u64::from(top.to_bits()));
+                word(u64::from(height.to_bits()));
+            } else {
+                word(0);
+            }
+        } else {
+            word(0);
+        }
+    }
+    hash
 }
 #[derive(Clone, Copy)]
 pub(crate) enum WorkKind {
@@ -305,6 +354,7 @@ impl Trace {
     fn begin_root(&mut self, kind: &'static str, sample: u32, stage: &str) {
         assert!(self.root.is_none() && self.stack.0.is_empty());
         self.work.take();
+        self.mapping = None;
         let tick = self.begin(stage, kind, sample);
         self.root = Some(Root { tick, kind, sample });
     }
@@ -408,6 +458,7 @@ impl Driver {
                 source: source.clone(),
                 work: WorkStats::default(),
                 preparation: config.preparation,
+                mapping: None,
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -559,7 +610,7 @@ fn context(state: &crate::WindowState, kind: &str, sample: u32, point: &str) {
     });
 }
 
-pub(crate) fn presented(state: &crate::WindowState, lookup: &crate::WidgetCursorLookup) {
+pub(crate) fn presented(state: &crate::WindowState) {
     after_counter_end(
         || {
             TRACE.with(|slot| {
@@ -568,17 +619,28 @@ pub(crate) fn presented(state: &crate::WindowState, lookup: &crate::WidgetCursor
                 if let Some(root) = trace.root.take() {
                     let (kind, sample) = (root.kind, root.sample);
                     trace.end(root.tick);
-                    Some(("frame", kind, sample, trace.work.take()))
+                    Some((
+                        "frame",
+                        kind,
+                        sample,
+                        trace.work.take(),
+                        trace.mapping.take(),
+                    ))
                 } else {
-                    trace
-                        .expected_reset
-                        .take()
-                        .map(|(kind, sample)| ("reset", kind, sample, [WorkSummary::default(); 3]))
+                    trace.expected_reset.take().map(|(kind, sample)| {
+                        (
+                            "reset",
+                            kind,
+                            sample,
+                            [WorkSummary::default(); 3],
+                            trace.mapping.take(),
+                        )
+                    })
                 }
             })
         },
         |key| {
-            let Some((record, kind, sample, work)) = key else {
+            let Some((record, kind, sample, work, mapping)) = key else {
                 return;
             };
             // No semantic/reference/context evaluation occurs before the root end
@@ -605,7 +667,8 @@ pub(crate) fn presented(state: &crate::WindowState, lookup: &crate::WidgetCursor
                 .expect("native fresh reference");
             let current = state.live_preview.native_projection_current(&state.session);
             let source = state.session.document().text();
-            let (widgets, actual_mapping, reference_mapping) = state.native_mapping_proof(lookup);
+            let (widgets, actual_mapping, reference_mapping) =
+                state.native_mapping_proof(&mapping.expect("native rendered widget mapping"));
             assert_eq!(
                 actual_mapping, reference_mapping,
                 "native independent widget mapping differs"
@@ -644,6 +707,32 @@ pub(crate) fn presented(state: &crate::WindowState, lookup: &crate::WidgetCursor
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn captured_mapping_fingerprint_uses_actual_cursor_and_geometry() {
+        let sample = WidgetMappingSample {
+            range: mdedit_core::TextRange::new(TextSize::ZERO, TextSize::new(1)).unwrap(),
+            cursor: Some(crate::CosmicCursor::new(0, 0)),
+            geometry: Some((2.0, 3.0, 4.0)),
+        };
+        let original = mapping_fingerprint(&[sample]);
+        assert_eq!(original, 12_903_830_961_301_700_165);
+        assert_ne!(
+            original,
+            mapping_fingerprint(&[WidgetMappingSample {
+                cursor: Some(crate::CosmicCursor::new(1, 0)),
+                ..sample
+            }])
+        );
+        assert_ne!(
+            original,
+            mapping_fingerprint(&[WidgetMappingSample {
+                geometry: None,
+                ..sample
+            }])
+        );
+        assert_ne!(original, mapping_fingerprint(&[]));
+    }
 
     #[test]
     fn helper_work_accumulates_units_and_resets_between_roots() {
