@@ -19,15 +19,18 @@ function Csv($name,$header){
 function Median($values){$v=@($values|Sort-Object);$mid=[int][Math]::Floor($v.Count/2);if($v.Count%2){return $v[$mid]};return ($v[$mid-1]+$v[$mid])/2}
 $m=Get-Content -LiteralPath (Join-Path $Directory 'metadata.json') -Raw|ConvertFrom-Json
 $p=Get-Content -LiteralPath (Join-Path $Directory 'process.json') -Raw|ConvertFrom-Json
-if($m.schema-notin @(2,3,4)-or $m.run_id-cnotmatch '^[a-f0-9]{32}$'-or $m.role-cnotin @('total','stages')-or $m.binary_sha256-cnotmatch '^[A-F0-9]{64}$'-or (-not $AllowDevelopment-and $m.source_commit-cnotmatch '^[a-f0-9]{40}$')){throw 'Native run metadata differs'}
-if($m.schema-in @(3,4)){. (Join-Path $PSScriptRoot 'phase8-native-preparation.ps1')}else{$outputs=@('verification.json','intervals.csv','summary.csv')}
+if($m.schema-notin @(2,3,4,5)-or $m.run_id-cnotmatch '^[a-f0-9]{32}$'-or $m.role-cnotin @('total','stages')-or $m.binary_sha256-cnotmatch '^[A-F0-9]{64}$'-or (-not $AllowDevelopment-and $m.source_commit-cnotmatch '^[a-f0-9]{40}$')){throw 'Native run metadata differs'}
+if($m.schema-in @(3,4,5)){. (Join-Path $PSScriptRoot 'phase8-native-preparation.ps1')}else{$outputs=@('verification.json','intervals.csv','summary.csv')}
 if($m.schema-eq 4){. (Join-Path $PSScriptRoot 'phase8-native-anchor-layout.ps1')}
+if($m.schema-eq 5){. (Join-Path $PSScriptRoot 'phase8-native-refresh-reuse.ps1')}
 $capture=Get-Content -LiteralPath (Join-Path $Directory 'capture.json') -Raw|ConvertFrom-Json
 if($capture.schema-ne $m.schema-or (Get-Content -LiteralPath (Join-Path $Directory '.native-profile-run') -Raw).Trim()-cne $m.run_id-or $capture.run_id-cne $m.run_id-or $capture.features-cne 'native-host-profiling'){throw 'Native fresh capture/run binding differs'}
 if($m.schema-eq 2-and (($m.PSObject.Properties.Name-ccontains 'preparation')-or ($capture.PSObject.Properties.Name-ccontains 'preparation')-or (Test-Path -LiteralPath (Join-Path $Directory 'preparation.csv')))){throw 'Native protocol2 contains protocol3-only records'}
-if($m.schema-in @(3,4)-and ($m.preparation-cnotin @('legacy','indexed')-or $capture.preparation-cne $m.preparation)){throw 'Native preparation strategy binding differs'}
+if($m.schema-in @(3,4,5)-and ($m.preparation-cnotin @('legacy','indexed')-or $capture.preparation-cne $m.preparation)){throw 'Native preparation strategy binding differs'}
 if($m.schema-lt 4-and (($m.PSObject.Properties.Name-ccontains 'anchor_layout')-or ($capture.PSObject.Properties.Name-ccontains 'anchor_layout')-or ($p.PSObject.Properties.Name-ccontains 'process_exit_100ns'))){throw 'Native protocol contains protocol4-only fields'}
-if($m.schema-eq 4-and ($m.preparation-cne 'indexed'-or $m.anchor_layout-cnotin @('baseline','optimized')-or $capture.anchor_layout-cne $m.anchor_layout)){throw 'Native anchor-layout policy binding differs'}
+if($m.schema-ge 4-and ($m.preparation-cne 'indexed'-or $m.anchor_layout-cnotin @('baseline','optimized')-or $capture.anchor_layout-cne $m.anchor_layout)){throw 'Native anchor-layout policy binding differs'}
+if($m.schema-lt 5-and (($m.PSObject.Properties.Name-ccontains 'refresh_reuse')-or ($capture.PSObject.Properties.Name-ccontains 'refresh_reuse'))){throw 'Native protocol contains protocol5-only fields'}
+if($m.schema-eq 5-and ($m.anchor_layout-cne 'optimized'-or $m.refresh_reuse-cnotin @('baseline','optimized')-or $capture.refresh_reuse-cne $m.refresh_reuse)){throw 'Native refresh-reuse policy binding differs'}
 foreach($field in @('source_commit','binary_sha256','fixture','role','samples','warmups')){if([string]$capture.$field-cne [string]$m.$field){throw 'Native capture metadata binding differs'}}
 if(-not $AllowDevelopment){
  $manifest=Join-Path $Directory 'build-manifest.json'
@@ -44,7 +47,7 @@ if($samples-lt 1-or $samples-gt 10-or $warmups-gt 3-or $pidValue-eq 0-or $tid-eq
 $elapsed=0.0
 if($p.run_id-cne $m.run_id-or (N $p.pid)-ne $pidValue-or $p.status-cne 'completed'-or $p.exit_code-ne 0-or $p.done-isnot [bool]-or -not $p.done-or (N $p.timeout_seconds)-ne 90-or (N $p.max_working_set_bytes)-ne 1500000000-or (N $p.observed_peak_working_set_bytes)-le 0-or (N $p.observed_peak_working_set_bytes)-gt 1500000000-or -not [double]::TryParse([string]$p.elapsed_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$elapsed)-or -not [double]::IsFinite($elapsed)-or $elapsed-le 0-or $elapsed-gt 90000){throw 'Native process outcome/observed guard differs'}
 $lifetimeMs=[decimal]$elapsed
-if($m.schema-eq 4){
+if($m.schema-ge 4){
  $json=[Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText((Join-Path $Directory 'capture.json')))
  try{$lifetime=Get-Phase8NativeAnchorLifetime -Metadata $m -Process $p -StartedUtc $json.RootElement.GetProperty('started_utc').GetString()}finally{$json.Dispose()}
  if($lifetime.lifetime_ms-gt 95000){throw 'Native actual process lifetime exceeds guard envelope'}
@@ -54,8 +57,8 @@ $rows=@(Csv native.csv 'record|run_id|seq|parent|kind|sample|stage|wall_ns|threa
 $expectedRoots=@(@('startup','0','startup'),@('control','0','control_empty'),@('control','1','control_busy'),@('control','2','control_sleep'))
 foreach($kind in @('warmup','sample')){$count=if($kind-ceq 'warmup'){$warmups}else{$samples};for($i=0;$i-lt $count;$i++){$expectedRoots+=,@($kind,[string]$i,'edit_total')}}
 $allowed=@('layout_refresh','parse','scan','blocks','delimiters','projection','caret_stops','widget_sync','widget_reservations','asset_ready','accessibility','text_prepare','surface_acquire','queue_submit','present')
-if($m.schema-in @(3,4)){$allowed+=@(Get-Phase8NativePreparationStages)}
-if($m.schema-eq 4){$allowed+=@(Get-Phase8NativeAnchorLayoutStages)}
+if($m.schema-in @(3,4,5)){$allowed+=@(Get-Phase8NativePreparationStages)}
+if($m.schema-ge 4){$allowed+=@(Get-Phase8NativeAnchorLayoutStages)}
 $counters=@('thread_user_100ns','thread_kernel_100ns','process_user_100ns','process_kernel_100ns','observer_tick')
 $previous=@{};$stack=[Collections.Generic.List[object]]::new();$intervals=[Collections.Generic.List[object]]::new();$begins=@{};$next=0L;$rootIndex=0;$rootWall=[decimal]0;$rootIds=[Collections.Generic.List[long]]::new()
 foreach($r in $rows){
@@ -90,7 +93,7 @@ foreach($r in $rows){
 }
 if($stack.Count-or $rootIndex-ne $expectedRoots.Count-or $rootWall-gt [decimal]$elapsed*1000000+1000000){throw 'Native incomplete roots or process wall bound'}
 if((N $p.ui_cpu_100ns)-gt (N $p.process_cpu_100ns)+312500-or (N $p.ui_cpu_100ns)*100-gt [decimal]$elapsed*1000000+1000000000-or (N $p.process_cpu_100ns)*100-gt ([decimal]$elapsed*1000000+1000000000)*$cores){throw 'Native lifetime CPU bounds differ'}
-if($m.schema-eq 4){
+if($m.schema-ge 4){
  Assert-Phase8NativeAnchorObserverSpan -Rows $rows -Frequency $frequency -ElapsedMs $elapsed -Lifetime $lifetime
  if($rootWall-gt $lifetimeMs*1000000+1000000-or (N $p.ui_cpu_100ns)*100-gt $lifetime.thread_lifetime_ms*1000000+31250000-or (N $p.process_cpu_100ns)*100-gt ($lifetimeMs*1000000+31250000)*$cores){throw 'Native actual lifetime counter bounds differ'}
 }
@@ -99,7 +102,7 @@ foreach($root in $rootIds){
  if($m.role-ceq 'stages'-and $rootEntry.row.kind-cne 'control'){
   $children=@($begins.Values|Where-Object {$_.root-eq $root-and $_.id-ne $root}|Sort-Object id)
   if($m.schema-eq 3){Assert-Phase8NativePreparationGraph -Children $children -Root $root;continue}
-  if($m.schema-eq 4){Assert-Phase8NativeAnchorLayoutGraph -Children $children -Root $root;continue}
+  if($m.schema-ge 4){Assert-Phase8NativeAnchorLayoutGraph -Children $children -Root $root;continue}
   $direct=@($children|Where-Object {$_.row.parent-ceq [string]$root})
   $graph=($direct|ForEach-Object {$_.row.stage})-join ','
   $attempt='asset_ready,layout_refresh,widget_sync,widget_reservations,(?:layout_refresh,)?accessibility,(?:text_prepare,)?surface_acquire,'
@@ -148,6 +151,7 @@ for($i=0;$i-lt $contexts.Count;$i++){
 }
 $details=$null;if($m.schema-eq 3){$details=Read-Phase8NativePreparation -Directory $Directory -Metadata $m -Frames $frames -Intervals $intervals.ToArray()}
 if($m.schema-eq 4){$details=Read-Phase8NativeAnchorLayout -Directory $Directory -Metadata $m -Frames $frames -Intervals $intervals.ToArray()}
+if($m.schema-eq 5){$details=Read-Phase8NativeRefreshReuse -Directory $Directory -Metadata $m -Frames $frames -Intervals $intervals.ToArray()}
 $perFrame=@(foreach($group in ($intervals|Group-Object kind,sample,stage)){$first=$group.Group[0];$wall=[decimal]0;$ui=[decimal]0;$proc=[decimal]0;$lower=[decimal]0;foreach($v in $group.Group){$wall+=$v.wall_ns;$ui+=$v.ui_cpu_ns;$proc+=$v.process_cpu_ns;$lower+=$v.counter_relative_non_cpu_lower_ns};[pscustomobject]@{kind=$first.kind;stage=$first.stage;wall_ms=$wall/1000000;ui_cpu_ms=$ui/1000000;process_cpu_ms=$proc/1000000;non_cpu_lower_ms=$lower/1000000}})
 $summary=@(foreach($group in ($perFrame|Group-Object kind,stage)){$first=$group.Group[0];[pscustomobject]@{fixture=$m.fixture;role=$m.role;kind=$first.kind;stage=$first.stage;frames=$group.Count;min_wall_ms=($group.Group.wall_ms|Measure-Object -Minimum).Minimum;median_wall_ms=(Median $group.Group.wall_ms);max_wall_ms=($group.Group.wall_ms|Measure-Object -Maximum).Maximum;median_ui_cpu_ms=(Median $group.Group.ui_cpu_ms);median_process_cpu_ms=(Median $group.Group.process_cpu_ms);median_counter_relative_non_cpu_lower_ms=(Median $group.Group.non_cpu_lower_ms)}})
 $staged=@{};$published=$false
@@ -155,10 +159,11 @@ try{
  foreach($file in $outputs){$staged[$file]=Join-Path $Directory ('.native-'+[guid]::NewGuid().ToString('N')+'-'+$file)}
  $intervals|Sort-Object seq|Export-Csv -LiteralPath $staged['intervals.csv'] -NoTypeInformation
  $summary|Sort-Object kind,stage|Export-Csv -LiteralPath $staged['summary.csv'] -NoTypeInformation
- if($m.schema-in @(3,4)){$details.summary|Sort-Object kind,sample,stage|Export-Csv -LiteralPath $staged['preparation-summary.csv'] -NoTypeInformation}
+ if($m.schema-in @(3,4,5)){$details.summary|Sort-Object kind,sample,stage|Export-Csv -LiteralPath $staged['preparation-summary.csv'] -NoTypeInformation}
  $verification=@{protocol=[int]$m.schema;formal=(-not $AllowDevelopment);resets=($samples+$warmups);contexts=$contexts.Count;viewport=$viewport;display_context_digest=$displayContext;run_id=$m.run_id;fixture=$m.fixture;role=$m.role;samples=$samples;warmups=$warmups;startup=1;controls=3;intervals=$intervals.Count;counter_margin_ns=31250000;display_digest=$display}
- if($m.schema-in @(3,4)){$verification.preparation=$m.preparation;$verification.mapping_proofs=$details.mapping_proofs}
- if($m.schema-eq 4){$verification.anchor_layout=$m.anchor_layout}
+ if($m.schema-in @(3,4,5)){$verification.preparation=$m.preparation;$verification.mapping_proofs=$details.mapping_proofs}
+ if($m.schema-ge 4){$verification.anchor_layout=$m.anchor_layout}
+ if($m.schema-eq 5){$verification.refresh_reuse=$m.refresh_reuse}
  $verification|ConvertTo-Json|Set-Content -LiteralPath $staged['verification.json']
  foreach($file in (@($outputs|Where-Object {$_-cne 'verification.json'})+@('verification.json'))){Move-Item -LiteralPath $staged[$file] -Destination (Join-Path $Directory $file) -Force};$published=$true
 }finally{foreach($path in $staged.Values){if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}};if(-not $published){foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}}}

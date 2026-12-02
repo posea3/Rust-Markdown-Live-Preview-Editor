@@ -162,7 +162,7 @@ impl LivePreviewState {
             .as_ref()
             .is_some_and(|frame| frame.matches(session, &self.reservations, &self.reservation_key))
         {
-            return Ok(LivePreviewRefresh::unchanged());
+            return host_work!(RefreshUnchanged, 0, Ok(LivePreviewRefresh::unchanged()));
         }
 
         if session.composition().is_some()
@@ -173,13 +173,27 @@ impl LivePreviewState {
                 &self.reservation_key,
             )
         {
-            frame.update_composition_overlay(session)?;
-            return Ok(LivePreviewRefresh {
-                changed: true,
-                reflow: None,
+            return host_work!(CompositionReuse, 0, {
+                frame.update_composition_overlay(session)?;
+                Ok(LivePreviewRefresh {
+                    changed: true,
+                    reflow: None,
+                })
             });
         }
 
+        let _reservation_only = self.frame.as_ref().is_some_and(|frame| {
+            frame.reservation_only(session, &self.reservations, &self.reservation_key)
+        });
+        #[cfg(feature = "native-host-profiling")]
+        let _refresh_work = crate::native_profile::WorkScope::new(
+            if _reservation_only {
+                crate::native_profile::WorkKind::ReservationRebuild
+            } else {
+                crate::native_profile::WorkKind::RefreshBuild
+            },
+            0,
+        );
         let next = match LivePreviewFrame::build(
             session,
             &mut self.block_cache,
@@ -528,6 +542,28 @@ impl LivePreviewFrame {
             Arc::ptr_eq(&self.reservation_key, key)
         }
     }
+    fn composition_matches(&self, session: &EditorSession) -> bool {
+        match (&self.composition, session.composition()) {
+            (None, None) => true,
+            (Some(key), Some(composition)) => key.matches(composition),
+            _ => false,
+        }
+    }
+    fn reservation_only(
+        &self,
+        session: &EditorSession,
+        reservations: &[WidgetBlockReservation],
+        key: &Arc<()>,
+    ) -> bool {
+        self.revision == session.document().revision()
+            && &self.selections == session.selections()
+            && self.composition_matches(session)
+            && matches!(
+                self.projection.status(),
+                mdedit_live::ProjectionStatus::Projected
+            )
+            && !self.reservations_match(reservations, key, self.policy)
+    }
     fn matches(
         &self,
         session: &EditorSession,
@@ -546,11 +582,7 @@ impl LivePreviewFrame {
         self.revision == session.document().revision()
             && &self.selections == session.selections()
             && self.reservations_match(reservations, key, policy)
-            && match (&self.composition, session.composition()) {
-                (None, None) => true,
-                (Some(key), Some(composition)) => key.matches(composition),
-                _ => false,
-            }
+            && self.composition_matches(session)
     }
 
     fn display_text(&self) -> &str {
@@ -1126,6 +1158,39 @@ mod tests {
             reservation_specs_indexed("0123456789", candidates, &reservations).unwrap(),
             vec![(2, 2), (8, 1)]
         );
+    }
+
+    #[test]
+    fn reservation_only_guard_rejects_changed_source_selection_and_composition() {
+        let mut session = EditorSession::new("a\n\n![a](x)\n\nz").unwrap();
+        session.set_caret(anchor(13, Affinity::After));
+        let mut state = LivePreviewState::new();
+        state.refresh(&session).unwrap();
+        let range = TextRange::new(TextSize::new(3), TextSize::new(10)).unwrap();
+        assert!(!state.frame().unwrap().reservation_only(
+            &session,
+            &state.reservations,
+            &state.reservation_key
+        ));
+        state.set_widget_reservations(vec![WidgetBlockReservation::new(range, 2)]);
+        assert!(state.frame().unwrap().reservation_only(
+            &session,
+            &state.reservations,
+            &state.reservation_key
+        ));
+        session.set_caret(anchor(0, Affinity::Before));
+        assert!(!state.frame().unwrap().reservation_only(
+            &session,
+            &state.reservations,
+            &state.reservation_key
+        ));
+        session.set_caret(anchor(13, Affinity::After));
+        session.handle(EditorInput::InsertText("x".into())).unwrap();
+        assert!(!state.frame().unwrap().reservation_only(
+            &session,
+            &state.reservations,
+            &state.reservation_key
+        ));
     }
 
     #[test]

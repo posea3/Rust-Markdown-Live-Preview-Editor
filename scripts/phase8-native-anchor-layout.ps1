@@ -57,8 +57,6 @@ function Assert-Phase8NativeAnchorLayoutGraph {
 }
 function Read-Phase8NativeAnchorLayout {
  param([string]$Directory,$Metadata,[object[]]$Frames,[object[]]$Intervals)
- function N($value){$n=0L;if([string]$value-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$value,[ref]$n)){throw 'Anchor integer differs'};return [decimal]$n}
- function D($value){$n=0UL;if([string]$value-cnotmatch '^[0-9]+$'-or -not [ulong]::TryParse([string]$value,[ref]$n)){throw 'Anchor digest differs'};return [string]$value}
  if($Metadata.schema-ne 4-or $Metadata.preparation-cne 'indexed'-or $Metadata.anchor_layout-cnotin @('baseline','optimized')-or $Metadata.role-cnotin @('stages','total')){throw 'Anchor policy/schema differs'}
  $path=Join-Path $Directory preparation.csv
  if((Get-Item -LiteralPath $path).Length-gt 2000000){throw 'Anchor details exceed bound'}
@@ -66,6 +64,14 @@ function Read-Phase8NativeAnchorLayout {
  foreach($line in ($text.Replace("`r`n","`n").TrimEnd("`n")-split "`n")){if(($line-split ',').Count-ne 11){throw 'Anchor detail columns differ'}}
  $rows=@($text|ConvertFrom-Csv)
  if($rows.Count-eq 0-or $rows.Count-gt 1000-or ($rows[0].PSObject.Properties.Name-join '|')-cne 'record|run_id|kind|sample|point|stage|calls|units|wall_ns|digest|reference_digest'){throw 'Anchor detail schema differs'}
+ return Read-Phase8NativeAnchorLayoutRows -Rows $rows -Metadata $Metadata -Frames $Frames -Intervals $Intervals
+}
+# Protocol-specific file readers validate their full wire/schema before selecting
+# the original nine groups for this shared work/mapping validator.
+function Read-Phase8NativeAnchorLayoutRows {
+ param([object[]]$Rows,$Metadata,[object[]]$Frames,[object[]]$Intervals)
+ function N($value){$n=0L;if([string]$value-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$value,[ref]$n)){throw 'Anchor integer differs'};return [decimal]$n}
+ function D($value){$n=0UL;if([string]$value-cnotmatch '^[0-9]+$'-or -not [ulong]::TryParse([string]$value,[ref]$n)){throw 'Anchor digest differs'};return [string]$value}
  $names=@(Get-Phase8NativeAnchorLayoutWork);$index=0;$proofs=0;$summary=[Collections.Generic.List[object]]::new()
  foreach($frame in $Frames){
   $entries=@()

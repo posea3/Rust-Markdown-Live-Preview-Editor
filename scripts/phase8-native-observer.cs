@@ -21,8 +21,8 @@ public sealed class Phase8NativeObserver : IDisposable {
     struct Counts { public long tu,tk,pu,pk,qpc; }
     sealed class Span { public long id,parent; public string kind,stage; public int sample; }
     readonly NamedPipeServerStream pipe;
-    readonly string directory,run,fixture,role,binary,source,preparation,anchorLayout;
-    static readonly string[] WorkNames={"anchor_map","anchor_cursor","anchor_runs","map_check","map_endpoint","map_reservation","map_composition","reservation_source","overlay_lookup"};
+    readonly string directory,run,fixture,role,binary,source,preparation,anchorLayout,refreshReuse;
+    static readonly string[] WorkNames={"anchor_map","anchor_cursor","anchor_runs","map_check","map_endpoint","map_reservation","map_composition","reservation_source","overlay_lookup","refresh_build","reservation_rebuild","reservation_reuse","composition_reuse","refresh_unchanged"};
     readonly int samples,warmups;
     readonly StreamWriter trace,frames,contexts,details;
     readonly Stack<Span> stack=new Stack<Span>();
@@ -35,11 +35,12 @@ public sealed class Phase8NativeObserver : IDisposable {
     int frameCount,rootCount,resetCount;
     int workIndex;
     bool mappingSent;
-    public Phase8NativeObserver(string name,string directory,string run,string fixture,string role,int samples,int warmups,string binary,string source,string preparation,string anchorLayout) {
+    public Phase8NativeObserver(string name,string directory,string run,string fixture,string role,int samples,int warmups,string binary,string source,string preparation,string anchorLayout,string refreshReuse) {
         this.directory=directory;this.run=run;this.fixture=fixture;this.role=role;this.samples=samples;this.warmups=warmups;this.binary=binary;this.source=source;
         this.preparation=preparation;
         this.anchorLayout=anchorLayout;
-        Check(preparation=="indexed"&&(anchorLayout=="baseline"||anchorLayout=="optimized"),"anchor-layout policy differs");
+        this.refreshReuse=refreshReuse;
+        Check(preparation=="indexed"&&anchorLayout=="optimized"&&(refreshReuse=="baseline"||refreshReuse=="optimized"),"refresh-reuse policy differs");
         pipe=new NamedPipeServerStream(name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
         trace=new StreamWriter(Path.Combine(directory,"native.csv"),false,new UTF8Encoding(false)){AutoFlush=true};
         frames=new StreamWriter(Path.Combine(directory,"frames.csv"),false,new UTF8Encoding(false)){AutoFlush=true};
@@ -77,7 +78,7 @@ public sealed class Phase8NativeObserver : IDisposable {
             var writer=new StreamWriter(pipe,new UTF8Encoding(false),4096,true){AutoFlush=true};
             var pending=reader.ReadLineAsync();Await(pending,process,watch);string hello=pending.Result;
             Check(hello!=null&&hello.Length<1024,"missing handshake");string[] h=hello.Split(',');
-            Check(h.Length==13&&h[0]=="hello"&&h[1]=="4"&&h[2]==run&&Number(h[3])==process.Id&&h[5]==fixture&&h[6]==role&&Number(h[7])==samples&&Number(h[8])==warmups&&h[11]==preparation&&h[12]==anchorLayout,"handshake differs");
+            Check(h.Length==14&&h[0]=="hello"&&h[1]=="5"&&h[2]==run&&Number(h[3])==process.Id&&h[5]==fixture&&h[6]==role&&Number(h[7])==samples&&Number(h[8])==warmups&&h[11]==preparation&&h[12]==anchorLayout&&h[13]==refreshReuse,"handshake differs");
             var identity=Phase8NativeFixture.Get(fixture);Check(Number(h[9])==identity.source_bytes&&h[10]==identity.source_digest,"fixture identity differs");
             uint client;Check(GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(),out client)&&client==(uint)process.Id,"pipe client PID differs");
             uint windowPid;threadId=GetWindowThreadProcessId(new IntPtr(Number(h[4])),out windowPid);Check(threadId!=0&&windowPid==(uint)process.Id,"window ownership differs");
@@ -85,7 +86,7 @@ public sealed class Phase8NativeObserver : IDisposable {
             FT pc,pe,pk,pu,tc=default(FT),te,tk,tu;
             Check(GetProcessTimes(process.Handle,out pc,out pe,out pk,out pu)&&GetThreadTimes(thread,out tc,out te,out tk,out tu),"initial counters unavailable");
             processCreation=pc.Value;threadCreation=tc.Value;
-            Save(Path.Combine(directory,"metadata.json"),new{schema=4,preparation=preparation,anchor_layout=anchorLayout,run_id=run,fixture=fixture,role=role,samples=samples,warmups=warmups,source_bytes=identity.source_bytes,source_digest=identity.source_digest,pid=process.Id,client_pid=client,window_pid=windowPid,thread_id=threadId,process_creation_100ns=processCreation.ToString(),thread_creation_100ns=threadCreation.ToString(),stopwatch_frequency=Stopwatch.Frequency,logical_processors=Environment.ProcessorCount,binary_sha256=binary,source_commit=source});
+            Save(Path.Combine(directory,"metadata.json"),new{schema=5,preparation=preparation,anchor_layout=anchorLayout,refresh_reuse=refreshReuse,run_id=run,fixture=fixture,role=role,samples=samples,warmups=warmups,source_bytes=identity.source_bytes,source_digest=identity.source_digest,pid=process.Id,client_pid=client,window_pid=windowPid,thread_id=threadId,process_creation_100ns=processCreation.ToString(),thread_creation_100ns=threadCreation.ToString(),stopwatch_frequency=Stopwatch.Frequency,logical_processors=Environment.ProcessorCount,binary_sha256=binary,source_commit=source});
             writer.WriteLine("ok,hello");
             while(true){
                 pending=reader.ReadLineAsync();Await(pending,process,watch);string line=pending.Result;
