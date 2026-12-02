@@ -1,0 +1,10 @@
+record,run_id,kind,sample,point,stage,calls,units,wall_ns,digest,reference_digest
+work,3eaffc6560ab442fbcca18a090be479d,startup,0,frame,anchor_map,47410,0,798583000,0,0
+work,3eaffc6560ab442fbcca18a090be479d,startup,0,frame,anchor_cursor,47410,13794230425,8803833800,0,0
+work,3eaffc6560ab442fbcca18a090be479d,startup,0,frame,anchor_runs,47410,0,25068900,0,0
+mapping,3eaffc6560ab442fbcca18a090be479d,startup,0,frame,anchors,21550,0,0,12716180758758453335,12716180758758453335
+work,3eaffc6560ab442fbcca18a090be479d,sample,0,frame,anchor_map,51720,0,1291934300,0,0
+work,3eaffc6560ab442fbcca18a090be479d,sample,0,frame,anchor_cursor,51720,15159748330,9687962500,0,0
+work,3eaffc6560ab442fbcca18a090be479d,sample,0,frame,anchor_runs,51720,0,26565600,0,0
+mapping,3eaffc6560ab442fbcca18a090be479d,sample,0,frame,anchors,21550,0,0,15750902864030964162,15750902864030964162
+mapping,3eaffc6560ab442fbcca18a090be479d,sample,0,reset,anchors,21550,0,0,7979091628049853867,7979091628049853867

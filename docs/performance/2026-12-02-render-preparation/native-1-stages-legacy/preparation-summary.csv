@@ -1,0 +1,7 @@
+"fixture","preparation","role","kind","sample","stage","calls","units","wall_ms","unit"
+"mixed-1mb","legacy","stages","sample","0","anchor_cursor","51720","15159748330","9687.9625","prefix_bytes"
+"mixed-1mb","legacy","stages","sample","0","anchor_map","51720","0","1291.9343","none"
+"mixed-1mb","legacy","stages","sample","0","anchor_runs","51720","0","26.5656","none"
+"mixed-1mb","legacy","stages","startup","0","anchor_cursor","47410","13794230425","8803.8338","prefix_bytes"
+"mixed-1mb","legacy","stages","startup","0","anchor_map","47410","0","798.583","none"
+"mixed-1mb","legacy","stages","startup","0","anchor_runs","47410","0","25.0689","none"

@@ -51,8 +51,8 @@
 
 - [x] RED: archive/model fixtures reject incomplete/reordered/unbalanced strategy schedule, wrong source/binary/manifest, wrong reference, units, torn/replayed records, forged gate and stale per-run/aggregate successes.
 - [x] Implement strict portable source/raw/order/CPU/detail/mapping/gate audit; preserve old raw manifests. Require independent numeric recomputation of comparison and acceptance.
-- [ ] Freeze committed producer, capture12cohorts sequentially without concurrent builds/tests, retain all failures and reject incomplete evidence. Reproduce archive and adversarial suites. If gate fails remove the default optimization and report why; never hide adverse runs.
-- [ ] Full Rust/static/vendor/public/docs/PS compatibility and historical/new archives GREEN; report measured results, limits, remaining steps and current pins. Commit evidence.
+- [x] Freeze committed producer, capture12cohorts sequentially without concurrent builds/tests, retain all failures and reject incomplete evidence. Reproduce archive and adversarial suites. If gate fails remove the default optimization and report why; never hide adverse runs.
+- [x] Full Rust/static/vendor/public/docs/PS compatibility and historical/new archives GREEN; report measured results, limits, remaining steps and current pins. Commit evidence.
 
 ## Task4 — final review and delivery
 
