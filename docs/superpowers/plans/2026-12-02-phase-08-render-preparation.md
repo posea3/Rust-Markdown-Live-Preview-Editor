@@ -49,8 +49,8 @@
 **Consumes:** one clean source/binary/manifest fromTask2; fixed12-process schedule; schema3 counters/proof.
 **Produces:** all raw cohorts including adverse outcomes; per-run intervals/summary/preparation-summary/verification; aggregate comparison/pairs/verification; pinned source/current tools/raw, explicit10%/31.25ms gate result.
 
-- [ ] RED: archive/model fixtures reject incomplete/reordered/unbalanced strategy schedule, wrong source/binary/manifest, wrong reference, units, torn/replayed records, forged gate and stale per-run/aggregate successes.
-- [ ] Implement strict portable source/raw/order/CPU/detail/mapping/gate audit; preserve old raw manifests. Require independent numeric recomputation of comparison and acceptance.
+- [x] RED: archive/model fixtures reject incomplete/reordered/unbalanced strategy schedule, wrong source/binary/manifest, wrong reference, units, torn/replayed records, forged gate and stale per-run/aggregate successes.
+- [x] Implement strict portable source/raw/order/CPU/detail/mapping/gate audit; preserve old raw manifests. Require independent numeric recomputation of comparison and acceptance.
 - [ ] Freeze committed producer, capture12cohorts sequentially without concurrent builds/tests, retain all failures and reject incomplete evidence. Reproduce archive and adversarial suites. If gate fails remove the default optimization and report why; never hide adverse runs.
 - [ ] Full Rust/static/vendor/public/docs/PS compatibility and historical/new archives GREEN; report measured results, limits, remaining steps and current pins. Commit evidence.
 

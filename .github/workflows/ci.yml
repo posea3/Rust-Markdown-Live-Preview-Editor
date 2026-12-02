@@ -64,6 +64,13 @@ jobs:
         run: pwsh -NoProfile -File ./scripts/tests/phase8-native-audit.ps1
       - name: Native CPU corrected evidence audit regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-native-v2-audit.ps1
+      - name: Native rendering preparation protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-preparation.ps1
+      - name: Native rendering preparation acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-preparation-evidence.ps1
+      - name: Native rendering preparation archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-native-preparation-audit.ps1 -Evidence ./docs/performance/2026-12-02-render-preparation
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

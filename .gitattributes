@@ -9,3 +9,4 @@ docs/performance/2026-12-01-parse-latency/** -text whitespace=cr-at-eol
 docs/performance/2026-12-01-parse-latency/constructor-kernel.log -text whitespace=cr-at-eol,-blank-at-eof
 docs/performance/2026-12-02-native-cpu-wait/** -text whitespace=cr-at-eol
 docs/performance/2026-12-02-native-cpu-wait-v2/** -text whitespace=cr-at-eol
+docs/performance/2026-12-02-render-preparation/** -text whitespace=cr-at-eol
