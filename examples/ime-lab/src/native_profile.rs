@@ -26,6 +26,13 @@ struct Config {
     samples: u32,
     warmups: u32,
     preparation: &'static str,
+    anchor_layout: &'static str,
+}
+fn parse_anchor_layout(value: &str) -> Result<&'static str, String> {
+    match value {
+        "baseline" => Ok("baseline"),
+        _ => Err("unsupported native anchor-layout policy".into()),
+    }
 }
 fn parse_preparation(value: &str) -> Result<&'static str, String> {
     match value {
@@ -67,6 +74,7 @@ impl Config {
             samples,
             warmups,
             preparation: "indexed",
+            anchor_layout: "baseline",
         })
     }
     fn from_env() -> Result<Option<Self>, String> {
@@ -83,6 +91,10 @@ impl Config {
             &get("MDEDIT_NATIVE_WARMUPS")?,
         )?;
         config.preparation = parse_preparation(&get("MDEDIT_NATIVE_PREPARATION")?)?;
+        if config.preparation != "indexed" {
+            return Err("protocol4 requires indexed display cursors".into());
+        }
+        config.anchor_layout = parse_anchor_layout(&get("MDEDIT_NATIVE_ANCHOR_LAYOUT")?)?;
         Ok(Some(config))
     }
 }
@@ -210,6 +222,7 @@ struct Trace {
     work: WorkStats,
     preparation: &'static str,
     mapping: Option<Vec<WidgetMappingSample>>,
+    map_work_active: bool,
 }
 #[derive(Clone, Copy)]
 pub(crate) struct WidgetMappingSample {
@@ -264,13 +277,45 @@ pub(crate) enum WorkKind {
     Map,
     Cursor,
     Runs,
+    MapCheck,
+    MapEndpoint,
+    MapReservation,
+    MapComposition,
+    ReservationSource,
+    OverlayLookup,
 }
 impl WorkKind {
+    const ALL: [Self; 9] = [
+        Self::Map,
+        Self::Cursor,
+        Self::Runs,
+        Self::MapCheck,
+        Self::MapEndpoint,
+        Self::MapReservation,
+        Self::MapComposition,
+        Self::ReservationSource,
+        Self::OverlayLookup,
+    ];
+    fn is_map_child(self) -> bool {
+        matches!(
+            self,
+            Self::MapCheck | Self::MapEndpoint | Self::MapReservation | Self::MapComposition
+        )
+    }
+    fn enabled_under(self, stages: bool, root: bool, map: bool) -> bool {
+        stages && root && (!self.is_map_child() || map)
+    }
     fn name(self) -> &'static str {
         match self {
             Self::Map => "anchor_map",
             Self::Cursor => "anchor_cursor",
             Self::Runs => "anchor_runs",
+            Self::MapCheck => "map_check",
+            Self::MapEndpoint => "map_endpoint",
+            Self::MapReservation => "map_reservation",
+            Self::MapComposition => "map_composition",
+            Self::ReservationSource => "reservation_source",
+            Self::OverlayLookup => "overlay_lookup",
         }
     }
 }
@@ -281,7 +326,7 @@ struct WorkSummary {
     ns: u64,
 }
 #[derive(Default)]
-struct WorkStats([WorkSummary; 3]);
+struct WorkStats([WorkSummary; 9]);
 impl WorkStats {
     fn record(&mut self, kind: WorkKind, units: u64, ns: u64) {
         let row = &mut self.0[kind as usize];
@@ -289,7 +334,7 @@ impl WorkStats {
         row.units = row.units.checked_add(units).expect("native work units");
         row.ns = row.ns.checked_add(ns).expect("native work duration");
     }
-    fn take(&mut self) -> [WorkSummary; 3] {
+    fn take(&mut self) -> [WorkSummary; 9] {
         std::mem::take(&mut self.0)
     }
 }
@@ -305,10 +350,14 @@ impl WorkScope {
     }
     pub(crate) fn new(kind: WorkKind, units: u64) -> Self {
         Self(TRACE.with(|slot| {
-            let slot = slot.borrow();
-            let trace = slot.as_ref()?;
-            if !trace.stages {
+            let mut slot = slot.borrow_mut();
+            let trace = slot.as_mut()?;
+            if !kind.enabled_under(trace.stages, trace.root.is_some(), trace.map_work_active) {
                 return None;
+            }
+            if matches!(kind, WorkKind::Map) {
+                assert!(!trace.map_work_active, "nested native anchor map");
+                trace.map_work_active = true;
             }
             Some((trace.root.as_ref()?.tick.id, kind, units, Instant::now()))
         }))
@@ -327,6 +376,10 @@ impl Drop for WorkScope {
                     "native work crossed root"
                 );
                 trace.work.record(kind, units, ns);
+                if matches!(kind, WorkKind::Map) {
+                    assert!(trace.map_work_active, "missing native anchor map parent");
+                    trace.map_work_active = false;
+                }
             });
         }
     }
@@ -353,6 +406,7 @@ impl Trace {
     }
     fn begin_root(&mut self, kind: &'static str, sample: u32, stage: &str) {
         assert!(self.root.is_none() && self.stack.0.is_empty());
+        assert!(!self.map_work_active, "native helper crossed root");
         self.work.take();
         self.mapping = None;
         let tick = self.begin(stage, kind, sample);
@@ -433,7 +487,7 @@ impl Driver {
             };
             client.request(
                 &format!(
-                    "hello,3,{},{},{},{},{},{},{},{},{},{}",
+                    "hello,4,{},{},{},{},{},{},{},{},{},{},{}",
                     config.run_id,
                     std::process::id(),
                     handle.hwnd.get(),
@@ -443,7 +497,8 @@ impl Driver {
                     config.warmups,
                     source.len(),
                     digest(&source),
-                    config.preparation
+                    config.preparation,
+                    config.anchor_layout
                 ),
                 "ok,hello",
             );
@@ -459,6 +514,7 @@ impl Driver {
                 work: WorkStats::default(),
                 preparation: config.preparation,
                 mapping: None,
+                map_work_active: false,
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -632,7 +688,7 @@ pub(crate) fn presented(state: &crate::WindowState) {
                             "reset",
                             kind,
                             sample,
-                            [WorkSummary::default(); 3],
+                            [WorkSummary::default(); 9],
                             trace.mapping.take(),
                         )
                     })
@@ -678,7 +734,7 @@ pub(crate) fn presented(state: &crate::WindowState) {
                 let mut slot = slot.borrow_mut();
                 let trace = slot.as_mut().expect("native trace");
                 if record == "frame" {
-                    for (kind_work, row) in [WorkKind::Map, WorkKind::Cursor, WorkKind::Runs].into_iter().zip(work) {
+                    for (kind_work, row) in WorkKind::ALL.into_iter().zip(work) {
                         trace.client.request(&format!("work,{kind},{sample},{},{},{},{}", kind_work.name(), row.calls, row.units, row.ns), "ok,work");
                     }
                 }
@@ -707,6 +763,66 @@ pub(crate) fn presented(state: &crate::WindowState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn anchor_layout_protocol_work_order_and_root_parent_eligibility() {
+        assert_eq!(parse_anchor_layout("baseline"), Ok("baseline"));
+        assert!(parse_anchor_layout("optimized").is_err());
+        assert!(parse_anchor_layout("unknown").is_err());
+        assert_eq!(
+            WorkKind::ALL.map(WorkKind::name),
+            [
+                "anchor_map",
+                "anchor_cursor",
+                "anchor_runs",
+                "map_check",
+                "map_endpoint",
+                "map_reservation",
+                "map_composition",
+                "reservation_source",
+                "overlay_lookup",
+            ]
+        );
+        for kind in [
+            WorkKind::MapCheck,
+            WorkKind::MapEndpoint,
+            WorkKind::MapReservation,
+            WorkKind::MapComposition,
+        ] {
+            assert!(kind.enabled_under(true, true, true));
+            assert!(!kind.enabled_under(true, true, false));
+            assert!(!kind.enabled_under(false, true, true));
+            assert!(!kind.enabled_under(true, false, true));
+        }
+        assert!(WorkKind::ReservationSource.enabled_under(true, true, false));
+        let mut stats = WorkStats::default();
+        stats.record(WorkKind::MapEndpoint, 0, 21);
+        stats.record(WorkKind::ReservationSource, 1_000_001, 34);
+        let work = stats.take();
+        assert_eq!(work.len(), 9);
+        assert_eq!(
+            work[4],
+            WorkSummary {
+                calls: 1,
+                units: 0,
+                ns: 21
+            }
+        );
+        assert_eq!(
+            work[7],
+            WorkSummary {
+                calls: 1,
+                units: 1_000_001,
+                ns: 34
+            }
+        );
+        assert!(
+            stats
+                .take()
+                .iter()
+                .all(|row| *row == WorkSummary::default())
+        );
+    }
 
     #[test]
     fn captured_mapping_fingerprint_uses_actual_cursor_and_geometry() {
@@ -758,7 +874,7 @@ mod tests {
             }
         );
         assert_eq!(first[2], WorkSummary::default());
-        assert_eq!(work.take(), [WorkSummary::default(); 3]);
+        assert_eq!(work.take(), [WorkSummary::default(); 9]);
     }
 
     #[test]

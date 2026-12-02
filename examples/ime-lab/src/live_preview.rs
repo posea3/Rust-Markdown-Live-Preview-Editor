@@ -173,10 +173,12 @@ impl LivePreviewState {
         session: &EditorSession,
         anchor: Anchor,
     ) -> Option<usize> {
-        self.frame
-            .as_ref()
-            .filter(|frame| frame.matches(session, &self.reservations))
-            .and_then(|frame| frame.source_anchor_to_display(anchor))
+        let frame = host_work!(MapCheck, self.reservations.len() as u64, {
+            self.frame
+                .as_ref()
+                .filter(|frame| frame.matches(session, &self.reservations))
+        })?;
+        frame.source_anchor_to_display(anchor)
     }
 
     #[must_use]
@@ -477,16 +479,26 @@ impl LivePreviewFrame {
     }
 
     fn source_anchor_to_display(&self, anchor: Anchor) -> Option<usize> {
-        let endpoint =
-            ProjectedSelectionEndpoint::from_source(&self.projection, &self.stops, anchor)?;
+        let endpoint = host_work!(
+            MapEndpoint,
+            0,
+            ProjectedSelectionEndpoint::from_source(&self.projection, &self.stops, anchor)
+        )?;
         let projected = endpoint.projected().to_usize();
 
-        let reserved = self
-            .reservation_overlay
-            .projected_to_display(projected, anchor.affinity)?;
-        self.overlay.as_ref().map_or(Some(reserved), |overlay| {
-            overlay.reserved_to_display(reserved, anchor.affinity)
-        })
+        let reserved = host_work!(
+            MapReservation,
+            self.reservation_overlay.entries.len() as u64,
+            self.reservation_overlay
+                .projected_to_display(projected, anchor.affinity)
+        )?;
+        host_work!(
+            MapComposition,
+            0,
+            self.overlay.as_ref().map_or(Some(reserved), |overlay| {
+                overlay.reserved_to_display(reserved, anchor.affinity)
+            })
+        )
     }
 
     fn move_source_caret(&self, anchor: Anchor, direction: CaretDirection) -> Option<Anchor> {
@@ -575,26 +587,27 @@ impl ReservationOverlay {
         projection: &Projection,
         reservations: &[WidgetBlockReservation],
     ) -> Result<Self, String> {
-        let mut specs = Vec::<(usize, usize)>::new();
-
-        for reservation in reservations {
-            let Some(widget) = projection.widgets().iter().find(|widget| {
-                matches!(
-                    widget.kind(),
-                    WidgetKind::Image
-                        | WidgetKind::DisplayMath
-                        | WidgetKind::Table
-                        | WidgetKind::Callout
-                ) && widget.source_range() == reservation.source_range
-            }) else {
-                continue;
+        let _build = host_scope!("overlay_build");
+        let mut specs = host_phase!("overlay_match", {
+            #[cfg(feature = "native-host-profiling")]
+            let mut work = crate::native_profile::WorkScope::new(
+                crate::native_profile::WorkKind::OverlayLookup,
+                0,
+            );
+            #[cfg(feature = "native-host-profiling")]
+            let (specs, visited) = if work.enabled() {
+                reservation_specs_baseline::<true>(display_text, projection, reservations)?
+            } else {
+                reservation_specs_baseline::<false>(display_text, projection, reservations)?
             };
-            let anchor = widget.projected_range().start().to_usize();
-            if anchor > display_text.len() || !display_text.is_char_boundary(anchor) {
-                return Err("widget reservation anchor is outside projected text".to_owned());
-            }
-            specs.push((anchor, usize::from(reservation.extra_lines)));
-        }
+            #[cfg(not(feature = "native-host-profiling"))]
+            let (specs, _) =
+                reservation_specs_baseline::<false>(display_text, projection, reservations)?;
+            #[cfg(feature = "native-host-profiling")]
+            work.set_units(visited);
+            specs
+        });
+        let _splice = host_scope!("overlay_splice");
 
         specs.sort_unstable_by_key(|(anchor, _)| *anchor);
         let mut merged = Vec::<(usize, usize)>::new();
@@ -665,6 +678,37 @@ impl ReservationOverlay {
         }
         display.checked_sub(added)
     }
+}
+
+fn reservation_specs_baseline<const COUNT: bool>(
+    display_text: &str,
+    projection: &Projection,
+    reservations: &[WidgetBlockReservation],
+) -> Result<(Vec<(usize, usize)>, u64), String> {
+    let mut specs = Vec::new();
+    let mut visited = 0;
+    for reservation in reservations {
+        let Some(widget) = projection.widgets().iter().find(|widget| {
+            if COUNT {
+                visited += 1;
+            }
+            matches!(
+                widget.kind(),
+                WidgetKind::Image
+                    | WidgetKind::DisplayMath
+                    | WidgetKind::Table
+                    | WidgetKind::Callout
+            ) && widget.source_range() == reservation.source_range
+        }) else {
+            continue;
+        };
+        let anchor = widget.projected_range().start().to_usize();
+        if anchor > display_text.len() || !display_text.is_char_boundary(anchor) {
+            return Err("widget reservation anchor is outside projected text".to_owned());
+        }
+        specs.push((anchor, usize::from(reservation.extra_lines)));
+    }
+    Ok((specs, visited))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

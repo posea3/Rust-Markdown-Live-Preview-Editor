@@ -16,6 +16,14 @@ macro_rules! host_phase {
         $work
     }};
 }
+macro_rules! host_work {
+    ($kind:ident, $units:expr, $value:expr) => {{
+        #[cfg(feature = "native-host-profiling")]
+        let _work =
+            crate::native_profile::WorkScope::new(crate::native_profile::WorkKind::$kind, $units);
+        $value
+    }};
+}
 
 mod accessibility;
 mod callout_embed_widget;
@@ -28,13 +36,6 @@ mod native_profile;
 
 mod display_lines;
 
-macro_rules! host_work {
-    ($kind:ident, $units:expr, $value:expr) => {{
-        #[cfg(feature = "native-host-profiling")]
-        let _work = native_profile::WorkScope::new(native_profile::WorkKind::$kind, $units);
-        $value
-    }};
-}
 mod trace_capture;
 
 use std::{
@@ -1202,14 +1203,16 @@ impl WindowState {
             .composition()
             .map(|composition| composition.preedit());
 
-        let (projection_changed, reflow) = match self.live_preview.refresh(&self.session) {
-            Ok(refresh) => (refresh.changed(), refresh.reflow()),
-            Err(error) => {
-                eprintln!("[mdedit-ime-lab] live preview projection error: {error}");
-                (false, None)
-            }
-        };
+        let (projection_changed, reflow) =
+            match host_phase!("live_refresh", self.live_preview.refresh(&self.session)) {
+                Ok(refresh) => (refresh.changed(), refresh.reflow()),
+                Err(error) => {
+                    eprintln!("[mdedit-ime-lab] live preview projection error: {error}");
+                    (false, None)
+                }
+            };
         let reflow_before = reflow.and_then(|reflow| {
+            let _scope = host_scope!("reflow_before");
             measure_layout_position(
                 &mut self.text_buffer,
                 &mut self.font_system,
@@ -1219,18 +1222,22 @@ impl WindowState {
             .map(|position| (reflow, position))
         });
 
-        let next_display_text = self
-            .live_preview
-            .display_text()
-            .map(str::to_owned)
-            .unwrap_or_else(|| {
-                self.session
+        let (next_display_text, next_preedit_range, display_changed) =
+            host_phase!("display_copy", {
+                let next_display_text = self
+                    .live_preview
                     .display_text()
-                    .unwrap_or_else(|_| self.session.document().text())
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| {
+                        self.session
+                            .display_text()
+                            .unwrap_or_else(|_| self.session.document().text())
+                    });
+                let next_preedit_range = self.live_preview.preedit_range();
+                let display_changed = self.display_text != next_display_text
+                    || self.preedit_range != next_preedit_range;
+                (next_display_text, next_preedit_range, display_changed)
             });
-        let next_preedit_range = self.live_preview.preedit_range();
-        let display_changed =
-            self.display_text != next_display_text || self.preedit_range != next_preedit_range;
 
         if self.live_preview_trace_enabled && display_changed {
             let primary = self.session.selections().primary();
@@ -1253,6 +1260,7 @@ impl WindowState {
         }
 
         if display_changed {
+            let _scope = host_scope!("buffer_update");
             let old_scroll = viewport_anchor
                 .map(|anchor| anchor.scroll)
                 .unwrap_or_else(|| self.text_buffer.scroll());
@@ -1291,40 +1299,49 @@ impl WindowState {
 
         if viewport_anchor.is_none()
             && let Some((reflow, before)) = reflow_before
-            && let Some(after) = measure_layout_position(
+        {
+            let _scope = host_scope!("reflow_after");
+            if let Some(after) = measure_layout_position(
                 &mut self.text_buffer,
                 &mut self.font_system,
                 &self.display_text,
                 reflow.after_display_offset(),
-            )
-        {
-            let measurement = ReflowMeasurement::new(reflow.anchor(), before, after);
-            if let Some(adjustment) = measurement.scroll_adjustment()
-                && adjustment.block().abs() > f32::EPSILON
-            {
-                let mut scroll = self.text_buffer.scroll();
-                scroll.vertical += adjustment.block();
-                self.text_buffer.set_scroll(scroll);
-                self.text_buffer
-                    .shape_until_scroll(&mut self.font_system, false);
-                self.layout_dirty = false;
-                self.text_render_dirty = true;
+            ) {
+                let measurement = ReflowMeasurement::new(reflow.anchor(), before, after);
+                if let Some(adjustment) = measurement.scroll_adjustment()
+                    && adjustment.block().abs() > f32::EPSILON
+                {
+                    let mut scroll = self.text_buffer.scroll();
+                    scroll.vertical += adjustment.block();
+                    self.text_buffer.set_scroll(scroll);
+                    self.text_buffer
+                        .shape_until_scroll(&mut self.font_system, false);
+                    self.layout_dirty = false;
+                    self.text_render_dirty = true;
+                }
             }
         }
 
-        let display_caret = self
-            .live_preview
-            .display_caret_offset(&self.session)
-            .unwrap_or_else(|| self.session.selections().primary().head.offset.to_usize());
-        let cursor = display_offset_to_cursor(&self.display_text, display_caret);
+        let (display_caret, cursor) = host_phase!("caret_map", {
+            let display_caret = self
+                .live_preview
+                .display_caret_offset(&self.session)
+                .unwrap_or_else(|| self.session.selections().primary().head.offset.to_usize());
+            (
+                display_caret,
+                display_offset_to_cursor(&self.display_text, display_caret),
+            )
+        });
 
         if self.layout_dirty {
+            let _scope = host_scope!("layout_shape");
             self.text_buffer
                 .shape_until_scroll(&mut self.font_system, false);
             self.layout_dirty = false;
         }
 
         if let Some(anchor) = viewport_anchor {
+            let _scope = host_scope!("viewport_restore");
             // A preserved viewport is authoritative across transient projection/layout
             // rebuilds. IME and widget history both use this path so an unrelated
             // caret cannot turn a source-only change into a persistent scroll jump.
@@ -1335,6 +1352,7 @@ impl WindowState {
         }
 
         if self.ensure_caret_visible {
+            let _scope = host_scope!("caret_visibility");
             let caret_is_visible = self.text_buffer.cursor_position(&cursor).is_some();
             if !caret_is_visible {
                 if cursor.line < self.text_buffer.lines.len() {
@@ -1352,21 +1370,27 @@ impl WindowState {
             self.ensure_caret_visible = false;
         }
 
-        if let Some((x, top, height)) = self.text_buffer.layout_runs().find_map(|run| {
-            run.cursor_position(&cursor)
-                .map(|x| (x, run.line_top, run.line_height))
-        }) {
-            self.caret_xy = (x, top);
-            self.caret_height = height;
+        {
+            let _scope = host_scope!("caret_geometry_refresh");
+            if let Some((x, top, height)) = self.text_buffer.layout_runs().find_map(|run| {
+                run.cursor_position(&cursor)
+                    .map(|x| (x, run.line_top, run.line_height))
+            }) {
+                self.caret_xy = (x, top);
+                self.caret_height = height;
+            }
         }
 
-        self.window.set_ime_cursor_area(
-            PhysicalPosition::new(
-                (TEXT_LEFT + self.caret_xy.0).round() as i32,
-                (TEXT_TOP + self.caret_xy.1).round() as i32,
-            ),
-            PhysicalSize::new(CARET_WIDTH.ceil() as u32, self.caret_height.ceil() as u32),
-        );
+        {
+            let _scope = host_scope!("ime_area");
+            self.window.set_ime_cursor_area(
+                PhysicalPosition::new(
+                    (TEXT_LEFT + self.caret_xy.0).round() as i32,
+                    (TEXT_TOP + self.caret_xy.1).round() as i32,
+                ),
+                PhysicalSize::new(CARET_WIDTH.ceil() as u32, self.caret_height.ceil() as u32),
+            );
+        }
 
         if self.live_preview_trace_enabled && display_changed {
             eprintln!(
@@ -1793,48 +1817,54 @@ impl WindowState {
 
     fn update_block_widget_reservations(&mut self) -> bool {
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(LINE_HEIGHT);
-        let reservations = self
-            .live_preview
-            .widgets(&self.session)
-            .iter()
-            .filter_map(|widget| {
-                let extra_lines = if let Some(image) = widget.image() {
-                    let (width, height) = self.image_widgets.intrinsic_size(image.destination())?;
-                    image_block_layout(width, height, available_width, LINE_HEIGHT)
-                        .rows
-                        .saturating_sub(1)
-                } else if let Some(math) = widget.display_math() {
-                    let (width, height) = self
-                        .math_widgets
-                        .intrinsic_size(math.tex(), &self.image_widgets)?;
-                    math_block_layout(width, height, available_width, LINE_HEIGHT)
-                        .rows
-                        .saturating_sub(1)
-                } else if widget.table().is_some() {
-                    table_reservation_extra_lines(
-                        &self.session.document().text(),
-                        widget.source_range(),
-                    )?
-                } else if widget.callout().is_some() {
-                    source_range_newline_count(
-                        &self.session.document().text(),
-                        widget.source_range(),
-                    )?
-                } else {
-                    widget.custom_embed()?;
-                    0
-                };
+        let reservations = host_phase!(
+            "reservation_collect",
+            self.live_preview
+                .widgets(&self.session)
+                .iter()
+                .filter_map(|widget| {
+                    let extra_lines = if let Some(image) = widget.image() {
+                        let (width, height) =
+                            self.image_widgets.intrinsic_size(image.destination())?;
+                        image_block_layout(width, height, available_width, LINE_HEIGHT)
+                            .rows
+                            .saturating_sub(1)
+                    } else if let Some(math) = widget.display_math() {
+                        let (width, height) = self
+                            .math_widgets
+                            .intrinsic_size(math.tex(), &self.image_widgets)?;
+                        math_block_layout(width, height, available_width, LINE_HEIGHT)
+                            .rows
+                            .saturating_sub(1)
+                    } else if widget.table().is_some() {
+                        table_reservation_extra_lines(
+                            &reservation_source_snapshot(&self.session),
+                            widget.source_range(),
+                        )?
+                    } else if widget.callout().is_some() {
+                        source_range_newline_count(
+                            &reservation_source_snapshot(&self.session),
+                            widget.source_range(),
+                        )?
+                    } else {
+                        widget.custom_embed()?;
+                        0
+                    };
 
-                (extra_lines > 0).then(|| {
-                    WidgetBlockReservation::new(
-                        widget.source_range(),
-                        u16::try_from(extra_lines).unwrap_or(u16::MAX),
-                    )
+                    (extra_lines > 0).then(|| {
+                        WidgetBlockReservation::new(
+                            widget.source_range(),
+                            u16::try_from(extra_lines).unwrap_or(u16::MAX),
+                        )
+                    })
                 })
-            })
-            .collect();
+                .collect()
+        );
 
-        self.live_preview.set_widget_reservations(reservations)
+        host_phase!(
+            "reservation_commit",
+            self.live_preview.set_widget_reservations(reservations)
+        )
     }
 
     fn image_draw_requests(&self, lookup: &WidgetCursorLookup) -> Vec<ImageDrawRequest> {
@@ -2970,6 +3000,15 @@ struct TableTextSpec {
     bounds: ScreenRect,
     alignment: SyntaxTableAlignment,
     header: bool,
+}
+
+fn reservation_source_snapshot(session: &EditorSession) -> String {
+    #[cfg(feature = "native-host-profiling")]
+    let mut work = native_profile::WorkScope::new(native_profile::WorkKind::ReservationSource, 0);
+    let text = session.document().text();
+    #[cfg(feature = "native-host-profiling")]
+    work.set_units(text.len() as u64);
+    text
 }
 
 fn table_reservation_extra_lines(source: &str, range: TextRange) -> Option<usize> {
