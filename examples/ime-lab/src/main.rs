@@ -26,6 +26,7 @@ macro_rules! host_work {
 }
 
 mod accessibility;
+mod anchor_layout;
 mod callout_embed_widget;
 mod geometry;
 mod image_widget;
@@ -1701,7 +1702,7 @@ impl WindowState {
         let offsets = widgets
             .iter()
             .map(|widget| {
-                self.live_preview.source_anchor_to_display(
+                self.live_preview.native_reference_source_anchor(
                     &self.session,
                     Anchor::new(widget.source_range().start(), Affinity::Before),
                 )
@@ -1817,6 +1818,8 @@ impl WindowState {
 
     fn update_block_widget_reservations(&mut self) -> bool {
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(LINE_HEIGHT);
+        let mut cached_source = None;
+        let policy = self.live_preview.policy();
         let reservations = host_phase!(
             "reservation_collect",
             self.live_preview
@@ -1838,12 +1841,16 @@ impl WindowState {
                             .saturating_sub(1)
                     } else if widget.table().is_some() {
                         table_reservation_extra_lines(
-                            &reservation_source_snapshot(&self.session),
+                            &anchor_layout::reservation_source(&mut cached_source, policy, || {
+                                reservation_source_snapshot(&self.session)
+                            }),
                             widget.source_range(),
                         )?
                     } else if widget.callout().is_some() {
                         source_range_newline_count(
-                            &reservation_source_snapshot(&self.session),
+                            &anchor_layout::reservation_source(&mut cached_source, policy, || {
+                                reservation_source_snapshot(&self.session)
+                            }),
                             widget.source_range(),
                         )?
                     } else {

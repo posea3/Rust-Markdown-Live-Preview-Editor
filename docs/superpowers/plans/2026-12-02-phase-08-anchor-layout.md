@@ -39,9 +39,9 @@
 **Consumes:** Task1 measured attribution, baseline work/proof interfaces.
 **Produces:** baseline/optimized native policy, provisional optimized normal path, independent legacy references after timing.
 
-- [ ] RED: literal/differential tests for selected algorithms, cache freshness/equal-revert identity, boundary affinities/duplicates/invalid anchors/Unicode/empty inputs, source-loader call counts and operation lifetime. Include growth/complexity checks only where algorithmically meaningful.
-- [ ] Implement only confirmed candidates, preserving legacy behavior for reference/A-B. No persistent geometry cache or core parser changes.
-- [ ] GREEN: full default/native tests, fmt/check/Clippy, both-role/both-policy actual10KB3edit/reset smokes with fresh reference/context/captured-output proofs. Commit; default remains provisional until native gate.
+- [x] RED: literal/differential tests for selected algorithms, cache freshness/equal-revert identity, boundary affinities/duplicates/invalid anchors/Unicode/empty inputs, source-loader call counts and operation lifetime. Include growth/complexity checks only where algorithmically meaningful.
+- [x] Implement only confirmed candidates, preserving legacy behavior for reference/A-B. No persistent geometry cache or core parser changes.
+- [x] GREEN: full default/native tests, fmt/check/Clippy, both-role/both-policy actual10KB3edit/reset smokes with fresh reference/context/captured-output proofs. Commit; default remains provisional until native gate.
 
 ## Task3 — complete matched archive and publication
 

@@ -1,4 +1,5 @@
-use std::ops::Range;
+use crate::anchor_layout::Policy;
+use std::{ops::Range, sync::Arc};
 
 use mdedit_core::{Affinity, Anchor, Revision, SelectionSet, TextRange};
 use mdedit_input::EditorSession;
@@ -31,6 +32,8 @@ pub struct LivePreviewState {
     block_cache: BlockCache,
     frame: Option<LivePreviewFrame>,
     reservations: Vec<WidgetBlockReservation>,
+    reservation_key: Arc<()>,
+    policy: Policy,
 }
 
 impl Default for LivePreviewState {
@@ -64,26 +67,62 @@ impl LivePreviewState {
         &self,
         session: &EditorSession,
     ) -> Result<String, String> {
-        LivePreviewFrame::build(session, &mut BlockCache::new(), &self.reservations)
-            .map(|frame| frame.display_text)
+        LivePreviewFrame::build(
+            session,
+            &mut BlockCache::new(),
+            &self.reservations,
+            self.reservation_key.clone(),
+            Policy::baseline(),
+        )
+        .map(|frame| frame.display_text)
     }
     #[cfg(feature = "native-host-profiling")]
     pub(crate) fn native_projection_current(&self, session: &EditorSession) -> bool {
         self.frame.as_ref().is_some_and(|frame| {
-            frame.matches(session, &self.reservations)
-                && matches!(
-                    frame.projection.status(),
-                    mdedit_live::ProjectionStatus::Projected
-                )
+            frame.matches_with_policy(
+                session,
+                &self.reservations,
+                &self.reservation_key,
+                Policy::baseline(),
+            ) && matches!(
+                frame.projection.status(),
+                mdedit_live::ProjectionStatus::Projected
+            )
         })
     }
     #[must_use]
     pub fn new() -> Self {
+        Self::with_policy(Policy::current())
+    }
+    pub(crate) fn with_policy(policy: Policy) -> Self {
         Self {
             block_cache: BlockCache::new(),
             frame: None,
             reservations: Vec::new(),
+            reservation_key: Arc::new(()),
+            policy,
         }
+    }
+    pub(crate) fn policy(&self) -> Policy {
+        self.policy
+    }
+    #[cfg(feature = "native-host-profiling")]
+    pub(crate) fn native_reference_source_anchor(
+        &self,
+        session: &EditorSession,
+        anchor: Anchor,
+    ) -> Option<usize> {
+        self.frame
+            .as_ref()
+            .filter(|frame| {
+                frame.matches_with_policy(
+                    session,
+                    &self.reservations,
+                    &self.reservation_key,
+                    Policy::baseline(),
+                )
+            })?
+            .source_anchor_to_display_with_policy(anchor, Policy::baseline())
     }
 
     pub fn set_widget_reservations(
@@ -104,6 +143,11 @@ impl LivePreviewState {
             return false;
         }
 
+        self.reservation_key = self
+            .frame
+            .as_ref()
+            .filter(|frame| frame.reservations == reservations)
+            .map_or_else(|| Arc::new(()), |frame| frame.reservation_key.clone());
         self.reservations = reservations;
         true
     }
@@ -112,14 +156,18 @@ impl LivePreviewState {
         if self
             .frame
             .as_ref()
-            .is_some_and(|frame| frame.matches(session, &self.reservations))
+            .is_some_and(|frame| frame.matches(session, &self.reservations, &self.reservation_key))
         {
             return Ok(LivePreviewRefresh::unchanged());
         }
 
         if session.composition().is_some()
             && let Some(frame) = self.frame.as_mut()
-            && frame.can_reuse_projection_for_composition(session, &self.reservations)
+            && frame.can_reuse_projection_for_composition(
+                session,
+                &self.reservations,
+                &self.reservation_key,
+            )
         {
             frame.update_composition_overlay(session)?;
             return Ok(LivePreviewRefresh {
@@ -128,8 +176,13 @@ impl LivePreviewState {
             });
         }
 
-        let next = match LivePreviewFrame::build(session, &mut self.block_cache, &self.reservations)
-        {
+        let next = match LivePreviewFrame::build(
+            session,
+            &mut self.block_cache,
+            &self.reservations,
+            self.reservation_key.clone(),
+            self.policy,
+        ) {
             Ok(frame) => frame,
             Err(error) => {
                 self.frame = None;
@@ -163,7 +216,7 @@ impl LivePreviewState {
     pub fn display_caret_offset(&self, session: &EditorSession) -> Option<usize> {
         self.frame
             .as_ref()
-            .filter(|frame| frame.matches(session, &self.reservations))
+            .filter(|frame| frame.matches(session, &self.reservations, &self.reservation_key))
             .and_then(|frame| frame.display_caret_offset(session))
     }
 
@@ -176,7 +229,7 @@ impl LivePreviewState {
         let frame = host_work!(MapCheck, self.reservations.len() as u64, {
             self.frame
                 .as_ref()
-                .filter(|frame| frame.matches(session, &self.reservations))
+                .filter(|frame| frame.matches(session, &self.reservations, &self.reservation_key))
         })?;
         frame.source_anchor_to_display(anchor)
     }
@@ -190,7 +243,7 @@ impl LivePreviewState {
     ) -> Option<Anchor> {
         self.frame
             .as_ref()
-            .filter(|frame| frame.matches(session, &self.reservations))
+            .filter(|frame| frame.matches(session, &self.reservations, &self.reservation_key))
             .and_then(|frame| frame.display_to_source_anchor(display_offset, affinity))
     }
 
@@ -203,7 +256,7 @@ impl LivePreviewState {
     ) -> Option<Anchor> {
         self.frame
             .as_ref()
-            .filter(|frame| frame.matches(session, &self.reservations))
+            .filter(|frame| frame.matches(session, &self.reservations, &self.reservation_key))
             .and_then(|frame| frame.move_source_caret(anchor, direction))
     }
 
@@ -211,7 +264,7 @@ impl LivePreviewState {
     pub fn widgets<'a>(&'a self, session: &EditorSession) -> &'a [ProjectedWidget] {
         self.frame
             .as_ref()
-            .filter(|frame| frame.matches(session, &self.reservations))
+            .filter(|frame| frame.matches(session, &self.reservations, &self.reservation_key))
             .map_or(&[], |frame| frame.projection.widgets())
     }
 
@@ -278,6 +331,8 @@ struct LivePreviewFrame {
     stops: ProjectedCaretStops,
     display_text: String,
     reservations: Vec<WidgetBlockReservation>,
+    reservation_key: Arc<()>,
+    policy: Policy,
     reservation_overlay: ReservationOverlay,
     overlay: Option<CompositionOverlay>,
     preedit_range: Option<Range<usize>>,
@@ -289,6 +344,8 @@ impl LivePreviewFrame {
         session: &EditorSession,
         block_cache: &mut BlockCache,
         reservations: &[WidgetBlockReservation],
+        reservation_key: Arc<()>,
+        policy: Policy,
     ) -> Result<Self, String> {
         let document = session.document().snapshot();
         let syntax = host_phase!(
@@ -343,6 +400,8 @@ impl LivePreviewFrame {
             stops,
             display_text,
             reservations: reservations.to_vec(),
+            reservation_key,
+            policy,
             reservation_overlay: ReservationOverlay::default(),
             overlay: None,
             preedit_range: None,
@@ -356,19 +415,21 @@ impl LivePreviewFrame {
         &self,
         session: &EditorSession,
         reservations: &[WidgetBlockReservation],
+        reservation_key: &Arc<()>,
     ) -> bool {
         self.revision == session.document().revision()
             && &self.selections == session.selections()
-            && self.reservations == reservations
+            && self.reservations_match(reservations, reservation_key, self.policy)
             && session.composition().is_some()
     }
 
     fn update_composition_overlay(&mut self, session: &EditorSession) -> Result<(), String> {
         self.display_text = self.projection.text().to_owned();
-        self.reservation_overlay = ReservationOverlay::apply(
+        self.reservation_overlay = ReservationOverlay::apply_with_policy(
             &mut self.display_text,
             &self.projection,
             &self.reservations,
+            self.policy,
         )?;
         self.overlay = None;
         self.preedit_range = None;
@@ -394,11 +455,11 @@ impl LivePreviewFrame {
             .to_usize();
         let reserved_start = self
             .reservation_overlay
-            .projected_to_display(projected_start, Affinity::Before)
+            .projected_to_display_with_policy(projected_start, Affinity::Before, self.policy)
             .ok_or_else(|| "composition start is outside reserved layout".to_owned())?;
         let reserved_end = self
             .reservation_overlay
-            .projected_to_display(projected_end, Affinity::After)
+            .projected_to_display_with_policy(projected_end, Affinity::After, self.policy)
             .ok_or_else(|| "composition end is outside reserved layout".to_owned())?;
 
         if reserved_start > reserved_end
@@ -451,10 +512,36 @@ impl LivePreviewFrame {
         })
     }
 
-    fn matches(&self, session: &EditorSession, reservations: &[WidgetBlockReservation]) -> bool {
+    fn reservations_match(
+        &self,
+        reservations: &[WidgetBlockReservation],
+        key: &Arc<()>,
+        policy: Policy,
+    ) -> bool {
+        if policy.is_baseline() {
+            self.reservations == reservations
+        } else {
+            Arc::ptr_eq(&self.reservation_key, key)
+        }
+    }
+    fn matches(
+        &self,
+        session: &EditorSession,
+        reservations: &[WidgetBlockReservation],
+        key: &Arc<()>,
+    ) -> bool {
+        self.matches_with_policy(session, reservations, key, self.policy)
+    }
+    fn matches_with_policy(
+        &self,
+        session: &EditorSession,
+        reservations: &[WidgetBlockReservation],
+        key: &Arc<()>,
+        policy: Policy,
+    ) -> bool {
         self.revision == session.document().revision()
             && &self.selections == session.selections()
-            && self.reservations == reservations
+            && self.reservations_match(reservations, key, policy)
             && match (&self.composition, session.composition()) {
                 (None, None) => true,
                 (Some(key), Some(composition)) => key.matches(composition),
@@ -479,6 +566,13 @@ impl LivePreviewFrame {
     }
 
     fn source_anchor_to_display(&self, anchor: Anchor) -> Option<usize> {
+        self.source_anchor_to_display_with_policy(anchor, self.policy)
+    }
+    fn source_anchor_to_display_with_policy(
+        &self,
+        anchor: Anchor,
+        policy: Policy,
+    ) -> Option<usize> {
         let endpoint = host_work!(
             MapEndpoint,
             0,
@@ -489,8 +583,11 @@ impl LivePreviewFrame {
         let reserved = host_work!(
             MapReservation,
             self.reservation_overlay.entries.len() as u64,
-            self.reservation_overlay
-                .projected_to_display(projected, anchor.affinity)
+            self.reservation_overlay.projected_to_display_with_policy(
+                projected,
+                anchor.affinity,
+                policy
+            )
         )?;
         host_work!(
             MapComposition,
@@ -529,9 +626,11 @@ impl LivePreviewFrame {
             .map_or(Some(display_offset), |overlay| {
                 overlay.display_to_reserved(display_offset, affinity)
             })?;
-        let projected = self
-            .reservation_overlay
-            .display_to_projected(reserved, affinity)?;
+        let projected = self.reservation_overlay.display_to_projected_with_policy(
+            reserved,
+            affinity,
+            self.policy,
+        )?;
         let projected = ProjectedSize::new(u32::try_from(projected).ok()?);
         let bias = match affinity {
             Affinity::Before => HitBias::Before,
@@ -582,32 +681,66 @@ struct ReservationOverlay {
 }
 
 impl ReservationOverlay {
-    fn apply(
+    fn apply_with_policy(
         display_text: &mut String,
         projection: &Projection,
         reservations: &[WidgetBlockReservation],
+        policy: Policy,
     ) -> Result<Self, String> {
         let _build = host_scope!("overlay_build");
-        let mut specs = host_phase!("overlay_match", {
+        let specs = host_phase!("overlay_match", {
             #[cfg(feature = "native-host-profiling")]
             let mut work = crate::native_profile::WorkScope::new(
                 crate::native_profile::WorkKind::OverlayLookup,
                 0,
             );
-            #[cfg(feature = "native-host-profiling")]
-            let (specs, visited) = if work.enabled() {
-                reservation_specs_baseline::<true>(display_text, projection, reservations)?
+            if !policy.is_baseline() {
+                #[cfg(feature = "native-host-profiling")]
+                work.set_units(if reservations.is_empty() {
+                    0
+                } else {
+                    (projection.widgets().len() + reservations.len()) as u64
+                });
+                reservation_specs_indexed(
+                    display_text,
+                    projection.widgets().iter().map(|widget| {
+                        (
+                            widget.kind(),
+                            widget.source_range(),
+                            widget.projected_range().start().to_usize(),
+                        )
+                    }),
+                    reservations,
+                )?
             } else {
-                reservation_specs_baseline::<false>(display_text, projection, reservations)?
-            };
-            #[cfg(not(feature = "native-host-profiling"))]
-            let (specs, _) =
-                reservation_specs_baseline::<false>(display_text, projection, reservations)?;
-            #[cfg(feature = "native-host-profiling")]
-            work.set_units(visited);
-            specs
+                #[cfg(feature = "native-host-profiling")]
+                let (specs, visited) = if work.enabled() {
+                    reservation_specs_baseline::<true>(display_text, projection, reservations)?
+                } else {
+                    reservation_specs_baseline::<false>(display_text, projection, reservations)?
+                };
+                #[cfg(not(feature = "native-host-profiling"))]
+                let (specs, _) =
+                    reservation_specs_baseline::<false>(display_text, projection, reservations)?;
+                #[cfg(feature = "native-host-profiling")]
+                work.set_units(visited);
+                specs
+            }
         });
+        Self::from_specs(display_text, specs, policy)
+    }
+
+    fn from_specs(
+        display_text: &mut String,
+        mut specs: Vec<(usize, usize)>,
+        policy: Policy,
+    ) -> Result<Self, String> {
         let _splice = host_scope!("overlay_splice");
+        for (anchor, _) in &specs {
+            if *anchor > display_text.len() || !display_text.is_char_boundary(*anchor) {
+                return Err("widget reservation anchor is outside projected text".to_owned());
+            }
+        }
 
         specs.sort_unstable_by_key(|(anchor, _)| *anchor);
         let mut merged = Vec::<(usize, usize)>::new();
@@ -639,10 +772,26 @@ impl ReservationOverlay {
                 .ok_or_else(|| "widget reservation offset overflow".to_owned())?;
         }
 
-        for (anchor, count) in merged.into_iter().rev() {
-            if count > 0 {
-                display_text.insert_str(anchor, &"\n".repeat(count));
+        if policy.is_baseline() {
+            for (anchor, count) in merged.into_iter().rev() {
+                if count > 0 {
+                    display_text.insert_str(anchor, &"\n".repeat(count));
+                }
             }
+        } else if added > 0 {
+            let capacity = display_text
+                .len()
+                .checked_add(added)
+                .ok_or_else(|| "widget reservation offset overflow".to_owned())?;
+            let mut next = String::with_capacity(capacity);
+            let mut previous = 0;
+            for (anchor, count) in merged {
+                next.push_str(&display_text[previous..anchor]);
+                next.extend(std::iter::repeat_n('\n', count));
+                previous = anchor;
+            }
+            next.push_str(&display_text[previous..]);
+            *display_text = next;
         }
 
         Ok(Self { entries })
@@ -664,6 +813,37 @@ impl ReservationOverlay {
         }
         projected.checked_add(added)
     }
+    fn projected_to_display_with_policy(
+        &self,
+        projected: usize,
+        affinity: Affinity,
+        policy: Policy,
+    ) -> Option<usize> {
+        if policy.is_baseline() {
+            return self.projected_to_display(projected, affinity);
+        }
+        let index = self
+            .entries
+            .partition_point(|entry| entry.projected_anchor < projected);
+        if let Some(entry) = self.entries.get(index)
+            && entry.projected_anchor == projected
+        {
+            return Some(match affinity {
+                Affinity::Before => entry.display.start,
+                Affinity::After => entry.display.end,
+            });
+        }
+        let added = if index == 0 {
+            0
+        } else {
+            let previous = &self.entries[index - 1];
+            previous
+                .display
+                .end
+                .checked_sub(previous.projected_anchor)?
+        };
+        projected.checked_add(added)
+    }
 
     fn display_to_projected(&self, display: usize, _affinity: Affinity) -> Option<usize> {
         let mut added = 0usize;
@@ -678,6 +858,70 @@ impl ReservationOverlay {
         }
         display.checked_sub(added)
     }
+    fn display_to_projected_with_policy(
+        &self,
+        display: usize,
+        affinity: Affinity,
+        policy: Policy,
+    ) -> Option<usize> {
+        if policy.is_baseline() {
+            return self.display_to_projected(display, affinity);
+        }
+        let index = self
+            .entries
+            .partition_point(|entry| entry.display.end < display);
+        if let Some(entry) = self.entries.get(index)
+            && display >= entry.display.start
+        {
+            return Some(entry.projected_anchor);
+        }
+        let added = if index == 0 {
+            0
+        } else {
+            let previous = &self.entries[index - 1];
+            previous
+                .display
+                .end
+                .checked_sub(previous.projected_anchor)?
+        };
+        display.checked_sub(added)
+    }
+}
+
+fn reservation_specs_indexed(
+    display_text: &str,
+    candidates: impl IntoIterator<Item = (WidgetKind, TextRange, usize)>,
+    reservations: &[WidgetBlockReservation],
+) -> Result<Vec<(usize, usize)>, String> {
+    if reservations.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut index = std::collections::HashMap::new();
+    for (kind, range, anchor) in candidates {
+        if matches!(
+            kind,
+            WidgetKind::Image | WidgetKind::DisplayMath | WidgetKind::Table | WidgetKind::Callout
+        ) {
+            index
+                .entry((range.start().get(), range.end().get()))
+                .or_insert(anchor);
+        }
+    }
+    let mut specs = Vec::new();
+    for reservation in reservations {
+        let key = (
+            reservation.source_range.start().get(),
+            reservation.source_range.end().get(),
+        );
+        let Some(&anchor) = index.get(&key) else {
+            continue;
+        };
+        if anchor > display_text.len() || !display_text.is_char_boundary(anchor) {
+            return Err("widget reservation anchor is outside projected text".to_owned());
+        }
+        specs.push((anchor, usize::from(reservation.extra_lines)));
+    }
+    Ok(specs)
 }
 
 fn reservation_specs_baseline<const COUNT: bool>(
@@ -764,6 +1008,236 @@ mod tests {
 
     fn anchor(offset: u32, affinity: Affinity) -> Anchor {
         Anchor::new(TextSize::new(offset), affinity)
+    }
+
+    #[test]
+    fn reservation_index_keeps_exact_affinity_and_inclusive_display_edges() {
+        use crate::anchor_layout::Policy;
+        let overlay = ReservationOverlay {
+            entries: vec![
+                ReservationEntry {
+                    projected_anchor: 2,
+                    display: 2..5,
+                },
+                ReservationEntry {
+                    projected_anchor: 7,
+                    display: 10..12,
+                },
+            ],
+        };
+        let projected = [0, 1, 2, 3, 6, 7, 8, 10];
+        let before = [0, 1, 2, 6, 9, 10, 13, 15];
+        let after = [0, 1, 5, 6, 9, 12, 13, 15];
+        for policy in [Policy::baseline(), Policy::optimized()] {
+            for ((p, b), a) in projected.into_iter().zip(before).zip(after) {
+                assert_eq!(
+                    overlay.projected_to_display_with_policy(p, Affinity::Before, policy),
+                    Some(b)
+                );
+                assert_eq!(
+                    overlay.projected_to_display_with_policy(p, Affinity::After, policy),
+                    Some(a)
+                );
+            }
+            for (display, p) in [0, 1, 2, 2, 2, 2, 3, 4, 5, 6, 7, 7, 7, 8, 9, 10]
+                .into_iter()
+                .enumerate()
+            {
+                for affinity in [Affinity::Before, Affinity::After] {
+                    assert_eq!(
+                        overlay.display_to_projected_with_policy(display, affinity, policy),
+                        Some(p)
+                    );
+                }
+            }
+            assert_eq!(
+                overlay.projected_to_display_with_policy(usize::MAX, Affinity::After, policy),
+                None
+            );
+            assert_eq!(
+                overlay.display_to_projected_with_policy(usize::MAX, Affinity::Before, policy),
+                Some(usize::MAX - 5)
+            );
+            assert_eq!(
+                ReservationOverlay::default().projected_to_display_with_policy(
+                    usize::MAX,
+                    Affinity::Before,
+                    policy
+                ),
+                Some(usize::MAX)
+            );
+        }
+    }
+
+    #[test]
+    fn reservation_splice_merges_unsorted_unicode_anchors_without_partial_errors() {
+        use crate::anchor_layout::Policy;
+        for policy in [Policy::baseline(), Policy::optimized()] {
+            let mut text = "🙂é\n".to_owned();
+            let overlay =
+                ReservationOverlay::from_specs(&mut text, vec![(4, 2), (0, 1), (4, 3)], policy)
+                    .unwrap();
+            assert_eq!(text, "\n🙂\n\n\n\n\né\n");
+            assert_eq!(
+                overlay.entries,
+                vec![
+                    ReservationEntry {
+                        projected_anchor: 0,
+                        display: 0..1
+                    },
+                    ReservationEntry {
+                        projected_anchor: 4,
+                        display: 5..10
+                    }
+                ]
+            );
+            for specs in [vec![(2, 1)], vec![(8, 1)], vec![(0, usize::MAX), (4, 1)]] {
+                let mut invalid = "🙂é\n".to_owned();
+                assert!(ReservationOverlay::from_specs(&mut invalid, specs, policy).is_err());
+                assert_eq!(invalid, "🙂é\n");
+            }
+        }
+    }
+
+    #[test]
+    fn reservation_widget_index_keeps_first_eligible_duplicate_and_ignores_unknowns() {
+        let range = |s, e| TextRange::new(TextSize::new(s), TextSize::new(e)).unwrap();
+        let a = range(0, 2);
+        let b = range(3, 4);
+        let c = range(5, 6);
+        let candidates = [
+            (WidgetKind::CustomEmbed, a, 1),
+            (WidgetKind::Image, a, 2),
+            (WidgetKind::Table, a, 6),
+            (WidgetKind::HorizontalRule, b, 9),
+            (WidgetKind::Callout, c, 8),
+        ];
+        let reservations = [
+            WidgetBlockReservation::new(a, 2),
+            WidgetBlockReservation::new(b, 3),
+            WidgetBlockReservation::new(c, 1),
+            WidgetBlockReservation::new(range(7, 8), 2),
+        ];
+        assert_eq!(
+            reservation_specs_indexed("0123456789", candidates, &reservations).unwrap(),
+            vec![(2, 2), (8, 1)]
+        );
+    }
+
+    #[test]
+    fn reservation_identity_preserves_equal_reverts_and_rejects_changed_session_state() {
+        use crate::anchor_layout::Policy;
+        for policy in [Policy::baseline(), Policy::optimized()] {
+            let mut session = EditorSession::new("a\n\n![a](x)\n\nz").unwrap();
+            session.set_caret(anchor(13, Affinity::After));
+            let range = TextRange::new(TextSize::new(3), TextSize::new(10)).unwrap();
+            let a = WidgetBlockReservation::new(range, 2);
+            let b = WidgetBlockReservation::new(range, 3);
+            let mut state = LivePreviewState::with_policy(policy);
+            state.set_widget_reservations(vec![a]);
+            assert!(state.refresh(&session).unwrap().changed());
+            assert!(!state.set_widget_reservations(vec![
+                a,
+                a,
+                WidgetBlockReservation::new(range, 0)
+            ]));
+            assert!(!state.refresh(&session).unwrap().changed());
+            assert!(state.set_widget_reservations(vec![b]));
+            assert!(
+                state
+                    .source_anchor_to_display(&session, anchor(0, Affinity::Before))
+                    .is_none()
+            );
+            assert!(state.set_widget_reservations(vec![a]));
+            assert!(!state.refresh(&session).unwrap().changed());
+            session.set_caret(anchor(0, Affinity::Before));
+            assert!(
+                state
+                    .source_anchor_to_display(&session, anchor(0, Affinity::Before))
+                    .is_none()
+            );
+            assert!(state.refresh(&session).unwrap().changed());
+            session.handle(EditorInput::InsertText("x".into())).unwrap();
+            assert!(state.widgets(&session).is_empty());
+            assert!(state.refresh(&session).unwrap().changed());
+        }
+    }
+
+    #[test]
+    fn host_policies_agree_through_unicode_selection_composition_edit_and_undo() {
+        fn agree(
+            session: &EditorSession,
+            baseline: &mut LivePreviewState,
+            optimized: &mut LivePreviewState,
+        ) {
+            baseline.refresh(session).unwrap();
+            optimized.refresh(session).unwrap();
+            let reservations = baseline
+                .widgets(session)
+                .iter()
+                .filter(|w| {
+                    matches!(
+                        w.kind(),
+                        WidgetKind::Image
+                            | WidgetKind::DisplayMath
+                            | WidgetKind::Table
+                            | WidgetKind::Callout
+                    )
+                })
+                .map(|w| WidgetBlockReservation::new(w.source_range(), 2))
+                .collect::<Vec<_>>();
+            baseline.set_widget_reservations(reservations.clone());
+            optimized.set_widget_reservations(reservations);
+            baseline.refresh(session).unwrap();
+            optimized.refresh(session).unwrap();
+            assert_eq!(baseline.display_text(), optimized.display_text());
+            let source = session.document().text();
+            for offset in 0..=source.len() + 1 {
+                if offset <= source.len() && !source.is_char_boundary(offset) {
+                    continue;
+                }
+                for affinity in [Affinity::Before, Affinity::After] {
+                    let a = anchor(u32::try_from(offset).unwrap(), affinity);
+                    assert_eq!(
+                        baseline.source_anchor_to_display(session, a),
+                        optimized.source_anchor_to_display(session, a)
+                    );
+                }
+            }
+            for offset in 0..=baseline.display_text().unwrap().len() + 1 {
+                for affinity in [Affinity::Before, Affinity::After] {
+                    assert_eq!(
+                        baseline.display_to_source_anchor(session, offset, affinity),
+                        optimized.display_to_source_anchor(session, offset, affinity)
+                    );
+                }
+            }
+        }
+        let source = "🙂 **한글**\n\n![a](x)\n\n> [!note] 메모\n> 본문\n";
+        let mut session = EditorSession::new(source).unwrap();
+        session.set_caret(anchor(
+            u32::try_from(source.len()).unwrap(),
+            Affinity::After,
+        ));
+        let mut baseline = LivePreviewState::with_policy(Policy::baseline());
+        let mut optimized = LivePreviewState::with_policy(Policy::optimized());
+        agree(&session, &mut baseline, &mut optimized);
+        session.set_caret(anchor(5, Affinity::Before));
+        agree(&session, &mut baseline, &mut optimized);
+        session.handle(EditorInput::ImeEnabled).unwrap();
+        session
+            .handle(EditorInput::ImePreedit {
+                text: "가🙂".into(),
+                selection: Some(7..7),
+            })
+            .unwrap();
+        agree(&session, &mut baseline, &mut optimized);
+        session
+            .handle(EditorInput::ImeCommit("가🙂".into()))
+            .unwrap();
+        agree(&session, &mut baseline, &mut optimized);
+        session.handle(EditorInput::Undo).unwrap();
+        agree(&session, &mut baseline, &mut optimized);
     }
 
     #[test]

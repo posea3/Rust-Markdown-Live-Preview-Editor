@@ -31,6 +31,7 @@ struct Config {
 fn parse_anchor_layout(value: &str) -> Result<&'static str, String> {
     match value {
         "baseline" => Ok("baseline"),
+        "optimized" => Ok("optimized"),
         _ => Err("unsupported native anchor-layout policy".into()),
     }
 }
@@ -223,6 +224,7 @@ struct Trace {
     preparation: &'static str,
     mapping: Option<Vec<WidgetMappingSample>>,
     map_work_active: bool,
+    anchor_layout: &'static str,
 }
 #[derive(Clone, Copy)]
 pub(crate) struct WidgetMappingSample {
@@ -421,6 +423,13 @@ pub(crate) fn legacy_preparation() -> bool {
             .is_some_and(|trace| trace.preparation == "legacy")
     })
 }
+pub(crate) fn baseline_anchor_layout() -> bool {
+    TRACE.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|trace| trace.anchor_layout == "baseline")
+    })
+}
 
 pub(crate) struct Scope(Option<Tick>);
 impl Scope {
@@ -515,6 +524,7 @@ impl Driver {
                 preparation: config.preparation,
                 mapping: None,
                 map_work_active: false,
+                anchor_layout: config.anchor_layout,
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -767,7 +777,7 @@ mod tests {
     #[test]
     fn anchor_layout_protocol_work_order_and_root_parent_eligibility() {
         assert_eq!(parse_anchor_layout("baseline"), Ok("baseline"));
-        assert!(parse_anchor_layout("optimized").is_err());
+        assert_eq!(parse_anchor_layout("optimized"), Ok("optimized"));
         assert!(parse_anchor_layout("unknown").is_err());
         assert_eq!(
             WorkKind::ALL.map(WorkKind::name),
