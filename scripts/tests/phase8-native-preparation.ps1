@@ -47,6 +47,11 @@ foreach($case in @('missing-buffer','order','parent','nested','missing-present',
  Reject {Assert-Phase8NativePreparationGraph -Children $g -Root 1};$cases++
 }
 foreach($role in @('total','stages')){$request=Good "good-$role" $role;$result=Read-Phase8NativePreparation @request;if($result.mapping_proofs-ne 3-or $result.summary.Count-ne 6){throw 'Preparation positive membership differs'};$cases++}
+$request=Good good-indexed;$request.Metadata.preparation='indexed';$path=Join-Path $request.Directory 'preparation.csv';$r=@(Import-Csv $path)
+foreach($row in $r){if($row.stage-ceq 'anchor_cursor'){$row.units=128}};$r|Export-Csv $path -NoTypeInformation
+$result=Read-Phase8NativePreparation @request
+if(@($result.summary|Where-Object {$_.stage-ceq 'anchor_cursor'-and $_.unit-ceq 'line_start_comparisons'}).Count-ne 2){throw 'Preparation comparison units differ'};$cases++
+$r[1].units=513;$r|Export-Csv $path -NoTypeInformation;Reject {Read-Phase8NativePreparation @request};$cases++
 foreach($case in @('strategy','run','point','stage','missing-work','order','duplicate','missing-reset','mismatch','overflow','counter','work-bound','tail','total-work')){
  $request=Good $case;$path=Join-Path $request.Directory 'preparation.csv';$r=@(Import-Csv $path)
  switch($case){

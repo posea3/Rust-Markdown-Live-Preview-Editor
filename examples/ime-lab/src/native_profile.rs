@@ -30,6 +30,7 @@ struct Config {
 fn parse_preparation(value: &str) -> Result<&'static str, String> {
     match value {
         "legacy" => Ok("legacy"),
+        "indexed" => Ok("indexed"),
         _ => Err("unsupported native preparation strategy".into()),
     }
 }
@@ -65,7 +66,7 @@ impl Config {
             stages: role == "stages",
             samples,
             warmups,
-            preparation: "legacy",
+            preparation: "indexed",
         })
     }
     fn from_env() -> Result<Option<Self>, String> {
@@ -207,6 +208,7 @@ struct Trace {
     expected_reset: Option<(&'static str, u32)>,
     source: String,
     work: WorkStats,
+    preparation: &'static str,
 }
 #[derive(Clone, Copy)]
 pub(crate) enum WorkKind {
@@ -244,6 +246,14 @@ impl WorkStats {
 }
 pub(crate) struct WorkScope(Option<(u64, WorkKind, u64, Instant)>);
 impl WorkScope {
+    pub(crate) fn enabled(&self) -> bool {
+        self.0.is_some()
+    }
+    pub(crate) fn set_units(&mut self, value: u64) {
+        if let Some((_, _, units, _)) = self.0.as_mut() {
+            *units = value;
+        }
+    }
     pub(crate) fn new(kind: WorkKind, units: u64) -> Self {
         Self(TRACE.with(|slot| {
             let slot = slot.borrow();
@@ -300,6 +310,13 @@ impl Trace {
     }
 }
 thread_local! { static TRACE: RefCell<Option<Trace>> = const { RefCell::new(None) }; }
+pub(crate) fn legacy_preparation() -> bool {
+    TRACE.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|trace| trace.preparation == "legacy")
+    })
+}
 
 pub(crate) struct Scope(Option<Tick>);
 impl Scope {
@@ -390,6 +407,7 @@ impl Driver {
                 expected_reset: None,
                 source: source.clone(),
                 work: WorkStats::default(),
+                preparation: config.preparation,
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -541,7 +559,7 @@ fn context(state: &crate::WindowState, kind: &str, sample: u32, point: &str) {
     });
 }
 
-pub(crate) fn presented(state: &crate::WindowState) {
+pub(crate) fn presented(state: &crate::WindowState, lookup: &crate::WidgetCursorLookup) {
     after_counter_end(
         || {
             TRACE.with(|slot| {
@@ -587,7 +605,7 @@ pub(crate) fn presented(state: &crate::WindowState) {
                 .expect("native fresh reference");
             let current = state.live_preview.native_projection_current(&state.session);
             let source = state.session.document().text();
-            let (widgets, actual_mapping, reference_mapping) = state.native_mapping_proof();
+            let (widgets, actual_mapping, reference_mapping) = state.native_mapping_proof(lookup);
             assert_eq!(
                 actual_mapping, reference_mapping,
                 "native independent widget mapping differs"
@@ -655,9 +673,10 @@ mod tests {
     }
 
     #[test]
-    fn preparation_policy_cannot_label_an_unimplemented_candidate() {
+    fn preparation_policy_accepts_only_supported_exact_strategies() {
         assert_eq!(parse_preparation("legacy").unwrap(), "legacy");
-        for bad in ["indexed", "Legacy", "", "unknown"] {
+        assert_eq!(parse_preparation("indexed").unwrap(), "indexed");
+        for bad in ["Legacy", "Indexed", "", "unknown"] {
             assert!(parse_preparation(bad).is_err());
         }
     }

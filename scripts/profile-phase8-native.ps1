@@ -2,7 +2,7 @@
 param(
  [Parameter(Mandatory)][string]$Binary,[Parameter(Mandatory)][string]$Directory,[string]$BuildManifest,
  [ValidateSet('mixed-10kb','mixed-100kb','mixed-1mb')][string]$Fixture='mixed-1mb',
- [ValidateSet('total','stages')][string]$Role='total',[ValidateSet('legacy')][string]$Preparation='legacy',
+ [ValidateSet('total','stages')][string]$Role='total',[ValidateSet('legacy','indexed')][string]$Preparation='indexed',
  [ValidateRange(1,10)][int]$Samples=3,[ValidateRange(0,3)][int]$Warmups=1,[switch]$AllowDirty
 )
 $ErrorActionPreference='Stop'

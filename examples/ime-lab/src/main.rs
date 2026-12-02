@@ -26,6 +26,8 @@ mod math_widget;
 #[cfg(feature = "native-host-profiling")]
 mod native_profile;
 
+mod display_lines;
+
 macro_rules! host_work {
     ($kind:ident, $units:expr, $value:expr) => {{
         #[cfg(feature = "native-host-profiling")]
@@ -1453,14 +1455,15 @@ impl WindowState {
         rects
     }
 
-    fn widget_rectangles(&self) -> Vec<ScreenRect> {
+    fn widget_rectangles(&self, lookup: &WidgetCursorLookup) -> Vec<ScreenRect> {
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(1.0);
         let line_width = (available_width - HORIZONTAL_RULE_INSET * 2.0).max(1.0);
         let source = self.session.document().text();
         let mut rects = Vec::new();
 
         for widget in self.live_preview.widgets(&self.session) {
-            let Some((anchor_x, line_top, line_height)) = self.widget_anchor_geometry(widget)
+            let Some((anchor_x, line_top, line_height)) =
+                self.widget_anchor_geometry_with_cursor(widget, lookup)
             else {
                 continue;
             };
@@ -1579,6 +1582,20 @@ impl WindowState {
     }
 
     fn widget_anchor_geometry(&self, widget: &ProjectedWidget) -> Option<(f32, f32, f32)> {
+        // Input/accessibility lookup retains its original behavior and is not
+        // mixed into render-only byte/comparison work counters.
+        let offset = self.live_preview.source_anchor_to_display(
+            &self.session,
+            Anchor::new(widget.source_range().start(), Affinity::Before),
+        )?;
+        self.anchor_geometry_for_cursor(display_offset_to_cursor(&self.display_text, offset))
+    }
+
+    fn widget_anchor_geometry_with_cursor(
+        &self,
+        widget: &ProjectedWidget,
+        lookup: &WidgetCursorLookup,
+    ) -> Option<(f32, f32, f32)> {
         let display_offset = host_work!(
             Map,
             0,
@@ -1587,12 +1604,21 @@ impl WindowState {
                 Anchor::new(widget.source_range().start(), Affinity::Before),
             )
         )?;
-        let cursor = host_work!(
-            Cursor,
-            display_offset.min(self.display_text.len()) as u64,
-            display_offset_to_cursor(&self.display_text, display_offset)
-        );
+        let cursor = self.widget_display_cursor(lookup, display_offset);
         host_work!(Runs, 0, self.anchor_geometry_for_cursor(cursor))
+    }
+
+    fn widget_display_cursor(&self, lookup: &WidgetCursorLookup, offset: usize) -> CosmicCursor {
+        #[cfg(feature = "native-host-profiling")]
+        {
+            let mut work = native_profile::WorkScope::new(native_profile::WorkKind::Cursor, 0);
+            if work.enabled() {
+                let (cursor, units) = lookup.cursor_with_work(&self.display_text, offset);
+                work.set_units(units);
+                return cursor;
+            }
+        }
+        lookup.cursor(&self.display_text, offset)
     }
 
     fn anchor_geometry_for_cursor(&self, cursor: CosmicCursor) -> Option<(f32, f32, f32)> {
@@ -1608,7 +1634,7 @@ impl WindowState {
     }
 
     #[cfg(feature = "native-host-profiling")]
-    fn native_mapping_proof(&self) -> (usize, u64, u64) {
+    fn native_mapping_proof(&self, lookup: &WidgetCursorLookup) -> (usize, u64, u64) {
         let widgets = self.live_preview.widgets(&self.session);
         let offsets = widgets
             .iter()
@@ -1621,7 +1647,7 @@ impl WindowState {
             .collect::<Vec<_>>();
         let actual = offsets
             .iter()
-            .map(|offset| offset.map(|offset| display_offset_to_cursor(&self.display_text, offset)))
+            .map(|offset| offset.map(|offset| lookup.cursor(&self.display_text, offset)))
             .collect::<Vec<_>>();
         let expected = mapping_reference_cursors(&self.display_text, &offsets);
         let fingerprint = |cursors: &[Option<CosmicCursor>]| {
@@ -1793,7 +1819,7 @@ impl WindowState {
         self.live_preview.set_widget_reservations(reservations)
     }
 
-    fn image_draw_requests(&self) -> Vec<ImageDrawRequest> {
+    fn image_draw_requests(&self, lookup: &WidgetCursorLookup) -> Vec<ImageDrawRequest> {
         let viewport_bottom = self.surface_config.height as f32 - TEXT_TOP;
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(LINE_HEIGHT);
 
@@ -1803,7 +1829,8 @@ impl WindowState {
             .filter_map(|widget| {
                 let image = widget.image()?;
                 let (width, height) = self.image_widgets.intrinsic_size(image.destination())?;
-                let (anchor_x, line_top, line_height) = self.widget_anchor_geometry(widget)?;
+                let (anchor_x, line_top, line_height) =
+                    self.widget_anchor_geometry_with_cursor(widget, lookup)?;
                 let layout = image_block_layout(width, height, available_width, line_height);
                 let rect = image_block_rect(anchor_x, line_top, line_height, layout);
 
@@ -1813,7 +1840,7 @@ impl WindowState {
             .collect()
     }
 
-    fn math_draw_requests(&self) -> Vec<ImageDrawRequest> {
+    fn math_draw_requests(&self, lookup: &WidgetCursorLookup) -> Vec<ImageDrawRequest> {
         let viewport_bottom = self.surface_config.height as f32 - TEXT_TOP;
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(LINE_HEIGHT);
 
@@ -1825,7 +1852,8 @@ impl WindowState {
                 let (width, height) = self
                     .math_widgets
                     .intrinsic_size(math.tex(), &self.image_widgets)?;
-                let (_, line_top, line_height) = self.widget_anchor_geometry(widget)?;
+                let (_, line_top, line_height) =
+                    self.widget_anchor_geometry_with_cursor(widget, lookup)?;
                 let layout = math_block_layout(width, height, available_width, line_height);
                 let rect = math_block_rect(line_top, line_height, available_width, layout);
 
@@ -1835,7 +1863,7 @@ impl WindowState {
             .collect()
     }
 
-    fn table_text_specs(&self) -> Vec<TableTextSpec> {
+    fn table_text_specs(&self, lookup: &WidgetCursorLookup) -> Vec<TableTextSpec> {
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(LINE_HEIGHT);
         let mut specs = Vec::new();
 
@@ -1843,7 +1871,9 @@ impl WindowState {
             let Some(table) = widget.table() else {
                 continue;
             };
-            let Some((_, line_top, line_height)) = self.widget_anchor_geometry(widget) else {
+            let Some((_, line_top, line_height)) =
+                self.widget_anchor_geometry_with_cursor(widget, lookup)
+            else {
                 continue;
             };
             let (columns, visual_rows) = table_dimensions(table);
@@ -1864,13 +1894,15 @@ impl WindowState {
         specs
     }
 
-    fn card_text_specs(&self) -> Vec<CardTextSpec> {
+    fn card_text_specs(&self, lookup: &WidgetCursorLookup) -> Vec<CardTextSpec> {
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(LINE_HEIGHT);
         let source = self.session.document().text();
         let mut specs = Vec::new();
 
         for widget in self.live_preview.widgets(&self.session) {
-            let Some((_, line_top, line_height)) = self.widget_anchor_geometry(widget) else {
+            let Some((_, line_top, line_height)) =
+                self.widget_anchor_geometry_with_cursor(widget, lookup)
+            else {
                 continue;
             };
 
@@ -2053,7 +2085,13 @@ impl WindowState {
         });
         self.refresh_layout_with_widgets();
         host_phase!("accessibility", self.update_accessibility_tree());
-        host_phase!("display_index", ());
+        let widget_cursor = host_phase!(
+            "display_index",
+            WidgetCursorLookup::for_render(
+                &self.display_text,
+                !self.live_preview.widgets(&self.session).is_empty()
+            )
+        );
 
         if self.viewport_dirty {
             self.viewport.update(
@@ -2075,7 +2113,7 @@ impl WindowState {
 
         let text_prepared = self.text_render_dirty;
         if text_prepared {
-            let table_specs = host_phase!("table_specs", self.table_text_specs());
+            let table_specs = host_phase!("table_specs", self.table_text_specs(&widget_cursor));
             let table_buffers = host_phase!("table_buffers", {
                 let mut table_buffers = Vec::with_capacity(table_specs.len());
                 for spec in &table_specs {
@@ -2101,7 +2139,7 @@ impl WindowState {
                 table_buffers
             });
 
-            let card_specs = host_phase!("card_specs", self.card_text_specs());
+            let card_specs = host_phase!("card_specs", self.card_text_specs(&widget_cursor));
             let card_buffers = host_phase!("card_buffers", {
                 let mut card_buffers = Vec::with_capacity(card_specs.len());
                 for spec in &card_specs {
@@ -2188,9 +2226,13 @@ impl WindowState {
         }
 
         let selection_rects = host_phase!("selection_geometry", self.selection_rectangles());
-        let widget_rects = host_phase!("widget_geometry", self.widget_rectangles());
-        let mut texture_draws = host_phase!("image_draws", self.image_draw_requests());
-        texture_draws.extend(host_phase!("math_draws", self.math_draw_requests()));
+        let widget_rects = host_phase!("widget_geometry", self.widget_rectangles(&widget_cursor));
+        let mut texture_draws =
+            host_phase!("image_draws", self.image_draw_requests(&widget_cursor));
+        texture_draws.extend(host_phase!(
+            "math_draws",
+            self.math_draw_requests(&widget_cursor)
+        ));
         let image_batches = host_phase!(
             "image_batches",
             self.image_widgets.prepare(
@@ -2361,7 +2403,7 @@ impl WindowState {
         host_phase!("queue_submit", self.queue.submit(Some(encoder.finish())));
         host_phase!("present", self.queue.present(frame));
         #[cfg(feature = "native-host-profiling")]
-        native_profile::presented(self);
+        native_profile::presented(self, &widget_cursor);
         if text_prepared {
             self.atlas.trim();
         }
@@ -3437,6 +3479,39 @@ fn measure_layout_position(
     })
 }
 
+/// A single render owns this lookup. Input/hit-testing retains the legacy wrapper.
+enum WidgetCursorLookup {
+    Legacy,
+    Indexed(display_lines::DisplayLineIndex),
+}
+impl WidgetCursorLookup {
+    fn for_render(text: &str, has_widgets: bool) -> Self {
+        if !has_widgets {
+            return Self::Legacy;
+        }
+        #[cfg(feature = "native-host-profiling")]
+        if native_profile::legacy_preparation() {
+            return Self::Legacy;
+        }
+        Self::Indexed(display_lines::DisplayLineIndex::new(text))
+    }
+    fn cursor(&self, text: &str, offset: usize) -> CosmicCursor {
+        match self {
+            Self::Legacy => display_offset_to_cursor(text, offset),
+            Self::Indexed(index) => index.cursor(offset),
+        }
+    }
+    #[cfg(feature = "native-host-profiling")]
+    fn cursor_with_work(&self, text: &str, offset: usize) -> (CosmicCursor, u64) {
+        match self {
+            Self::Legacy => (
+                display_offset_to_cursor(text, offset),
+                offset.min(text.len()) as u64,
+            ),
+            Self::Indexed(index) => index.cursor_with_work(offset),
+        }
+    }
+}
 fn display_offset_to_cursor(text: &str, offset: usize) -> CosmicCursor {
     let offset = offset.min(text.len());
     let mut line = 0usize;

@@ -1,16 +1,16 @@
 {
-  "intervals": 50,
-  "protocol": 1,
-  "reset_viewport_proof": false,
-  "counter_margin_ns": 31250000,
-  "run_id": "233e944ab892494193c06f290f09c900",
-  "fixture": "mixed-1mb",
-  "display_digest": "1616823149906183972",
-  "boundary": "includes pre-end projection check",
-  "role": "stages",
-  "exploratory": true,
   "controls": 3,
-  "warmups": 0.0,
+  "reset_viewport_proof": false,
+  "intervals": 50,
+  "role": "stages",
+  "fixture": "mixed-1mb",
+  "run_id": "233e944ab892494193c06f290f09c900",
+  "samples": 1.0,
+  "boundary": "includes pre-end projection check",
   "startup": 1,
-  "samples": 1.0
+  "counter_margin_ns": 31250000,
+  "exploratory": true,
+  "warmups": 0.0,
+  "protocol": 1,
+  "display_digest": "1616823149906183972"
 }

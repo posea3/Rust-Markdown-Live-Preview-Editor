@@ -39,9 +39,9 @@
 **Consumes:** Task1 helper/phase observations and protocol3 identity.
 **Produces:** DisplayLineIndex::new(&str), cursor(offset)->CosmicCursor; immutable WidgetCursorLookup::Legacy|Indexed; independent streaming reference; default optimized render plus opt-in native legacy override.
 
-- [ ] RED: literal tests for empty, consecutive/trailing LF,CRLF,Korean/emoji,interior-byte offsets and clamp. Differential checks against original linear mapping and an independent streaming reference over unordered/repeated widget offsets; a late document query uses logarithmic line-start comparisons rather than prefix-byte work. Native strategy/mapping mismatches and missing reset proof reject.
-- [ ] Implement exact byte-line index only if Task1 confirms the cause. Build once per render with widgets; pass lookup to table/card/widget/image/math consumers; non-render wrapper unchanged. Reference diagnostics remain after counters.
-- [ ] GREEN: focused mapping/consumer/protocol tests and default/native Clippy; actual total/stage10KB strategy smokes with fresh display/context/reset/mapping proof and natural exit. Commit before freeze.
+- [x] RED: literal tests for empty, consecutive/trailing LF,CRLF,Korean/emoji,interior-byte offsets and clamp. Differential checks against original linear mapping and an independent streaming reference over unordered/repeated widget offsets; a late document query uses logarithmic line-start comparisons rather than prefix-byte work. Native strategy/mapping mismatches and missing reset proof reject.
+- [x] Implement exact byte-line index only if Task1 confirms the cause. Build once per render with widgets; pass lookup to table/card/widget/image/math consumers; non-render wrapper unchanged. Reference diagnostics remain after counters.
+- [x] GREEN: focused mapping/consumer/protocol tests and default/native Clippy; actual total/stage10KB strategy smokes with fresh display/context/reset/mapping proof and natural exit. Commit before freeze.
 
 ## Task3 — matched Windows evidence and audit
 
