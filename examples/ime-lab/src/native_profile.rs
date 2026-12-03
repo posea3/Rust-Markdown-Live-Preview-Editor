@@ -286,6 +286,7 @@ struct Trace {
     live_work_active: bool,
     anchor_layout: &'static str,
     refresh_reuse: &'static str,
+    first_refresh: &'static str,
     action: Action,
 }
 #[derive(Clone, Copy)]
@@ -461,6 +462,13 @@ impl WorkStats {
 }
 pub(crate) struct WorkScope(Option<(u64, WorkKind, u64, Instant)>);
 impl WorkScope {
+    pub(crate) fn reclassify_refresh(&mut self, kind: WorkKind) {
+        assert!(kind.is_refresh());
+        if let Some((_, previous, _, _)) = self.0.as_mut() {
+            assert!(previous.is_refresh());
+            *previous = kind;
+        }
+    }
     pub(crate) fn enabled(&self) -> bool {
         self.0.is_some()
     }
@@ -563,6 +571,13 @@ pub(crate) fn baseline_refresh_reuse() -> bool {
         slot.borrow()
             .as_ref()
             .is_some_and(|trace| trace.refresh_reuse == "baseline")
+    })
+}
+pub(crate) fn baseline_first_refresh() -> bool {
+    TRACE.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|trace| trace.first_refresh == "baseline")
     })
 }
 
@@ -679,6 +694,7 @@ impl Driver {
                 live_work_active: false,
                 anchor_layout: config.anchor_layout,
                 refresh_reuse: config.refresh_reuse,
+                first_refresh: config.first_refresh,
                 action: config.action,
             };
             trace.begin_root("startup", 0, "startup");

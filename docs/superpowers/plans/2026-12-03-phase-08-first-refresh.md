@@ -36,9 +36,9 @@
 **Interfaces:** PreparedSource::build(session,&mut BlockCache)->Result<Self,String>; PreparedSource::matches(session)->bool; LivePreviewFrame::from_source(session,&PreparedSource,reservations,key,policy)->Result<Self,String>. Protocol6 Config action/first_refresh and20WorkKind rows; Read-Phase8NativeFirstRefresh validates rows and source/full/projection-only scope classes. This task retains full preparation for every frame construction.
 
 - [x] Correct the diagnostic wording: only reported observations remain; raw development files were temporary and removed. Verify prose diff/links; no implementation-mirroring document test.
-- [ ] RED: source preparation/release/snapshot/check work membership/units/root eligibility, actual edit/selection/reset source/caret contracts, strict6row reader negatives, and genuine1..5 compatibility.
-- [ ] Factor the current full build into source preparation and from_source without caching; keep source release measured and fresh reference independent. Add6action/identity wiring, deferred20rows and strict6graph/reader; old file entrypoints stay strict.
-- [ ] GREEN default/native/static + old/new portable checks. Commit clean probes and build a frozen baseline; capture bounded10KB and1MB baseline edit/selection diagnostics with no concurrent work. Report actual source preparations and first-refresh costs before candidate.
+- [x] RED: source preparation/release/snapshot/check work membership/units/root eligibility, actual edit/selection/reset source/caret contracts, strict6row reader negatives, and genuine1..5 compatibility.
+- [x] Factor the current full build into source preparation and from_source without caching; keep source release measured and fresh reference independent. Add6action/identity wiring, deferred20rows and strict6graph/reader; old file entrypoints stay strict.
+- [x] GREEN default/native/static + old/new portable checks. Commit clean probes and build a frozen baseline; capture bounded10KB and1MB baseline edit/selection diagnostics with no concurrent work. Report actual source preparations and first-refresh costs before candidate.
 
 ## Task2 — revision-owned prepared source reuse
 

@@ -1,4 +1,5 @@
 use crate::anchor_layout::Policy;
+use crate::first_refresh::Policy as SourcePolicy;
 use crate::refresh_reuse::Policy as RefreshPolicy;
 use std::{ops::Range, sync::Arc};
 
@@ -37,6 +38,8 @@ pub struct LivePreviewState {
     reservation_key: Arc<()>,
     policy: Policy,
     refresh_policy: RefreshPolicy,
+    source_policy: SourcePolicy,
+    source: Option<PreparedSource>,
 }
 
 /// One post-timing known-source frame. Its baseline overlay remains alive for
@@ -124,6 +127,13 @@ impl LivePreviewState {
         Self::with_policies(policy, RefreshPolicy::current())
     }
     pub(crate) fn with_policies(policy: Policy, refresh_policy: RefreshPolicy) -> Self {
+        Self::with_source_policy(policy, refresh_policy, SourcePolicy::current())
+    }
+    pub(crate) fn with_source_policy(
+        policy: Policy,
+        refresh_policy: RefreshPolicy,
+        source_policy: SourcePolicy,
+    ) -> Self {
         Self {
             block_cache: BlockCache::new(),
             frame: None,
@@ -131,6 +141,8 @@ impl LivePreviewState {
             reservation_key: Arc::new(()),
             policy,
             refresh_policy,
+            source_policy,
+            source: None,
         }
     }
     pub(crate) fn policy(&self) -> Policy {
@@ -164,6 +176,17 @@ impl LivePreviewState {
     }
 
     pub fn refresh(&mut self, session: &EditorSession) -> Result<LivePreviewRefresh, String> {
+        let result = self.refresh_inner(session);
+        if result.is_err() {
+            // Every failing branch invalidates both certificates, including
+            // in-place composition reconstruction and reservation overlays.
+            self.frame = None;
+            self.source = None;
+        }
+        result
+    }
+
+    fn refresh_inner(&mut self, session: &EditorSession) -> Result<LivePreviewRefresh, String> {
         if self
             .frame
             .as_ref()
@@ -216,7 +239,7 @@ impl LivePreviewState {
             });
         }
         #[cfg(feature = "native-host-profiling")]
-        let _refresh_work = crate::native_profile::WorkScope::new(
+        let mut _refresh_work = crate::native_profile::WorkScope::new(
             if reservation_only {
                 crate::native_profile::WorkKind::ReservationRebuild
             } else {
@@ -224,13 +247,57 @@ impl LivePreviewState {
             },
             0,
         );
-        let next = match LivePreviewFrame::build(
-            session,
-            &mut self.block_cache,
-            &self.reservations,
-            self.reservation_key.clone(),
-            self.policy,
-        ) {
+        let next = match if self.source_policy.is_baseline() {
+            LivePreviewFrame::build(
+                session,
+                &mut self.block_cache,
+                &self.reservations,
+                self.reservation_key.clone(),
+                self.policy,
+            )
+        } else {
+            let _bytes = u64::from(
+                session
+                    .document()
+                    .len()
+                    .map_err(|error| error.to_string())?
+                    .get(),
+            );
+            let cached = host_work!(SourceCheck, _bytes, {
+                match self.source.take() {
+                    Some(source) if source.matches(session) => {
+                        host_work!(SourceReuse, _bytes, Some(source))
+                    }
+                    stale => {
+                        drop(stale);
+                        None
+                    }
+                }
+            });
+            #[cfg(feature = "native-host-profiling")]
+            if cached.is_some() {
+                _refresh_work
+                    .reclassify_refresh(crate::native_profile::WorkKind::RefreshProjection);
+            }
+            let source = match cached {
+                Some(source) => source,
+                None => PreparedSource::build(session, &mut self.block_cache)?,
+            };
+            let next = LivePreviewFrame::from_source(
+                session,
+                &source,
+                &self.reservations,
+                self.reservation_key.clone(),
+                self.policy,
+            )?;
+            if matches!(
+                next.projection.status(),
+                mdedit_live::ProjectionStatus::Projected
+            ) {
+                self.source = Some(source);
+            }
+            Ok(next)
+        } {
             Ok(frame) => frame,
             Err(error) => {
                 self.frame = None;
@@ -1445,8 +1512,11 @@ mod tests {
             u32::try_from(source.len()).unwrap(),
             Affinity::After,
         ));
-        let mut baseline =
-            LivePreviewState::with_policies(Policy::optimized(), RefreshPolicy::baseline());
+        let mut baseline = LivePreviewState::with_source_policy(
+            Policy::optimized(),
+            RefreshPolicy::baseline(),
+            SourcePolicy::baseline(),
+        );
         let mut reused =
             LivePreviewState::with_policies(Policy::optimized(), RefreshPolicy::optimized());
         agree(&session, &mut baseline, &mut reused);
@@ -1575,6 +1645,7 @@ mod tests {
         state.set_widget_reservations(vec![WidgetBlockReservation::new(range, 3)]);
         assert!(state.refresh(&session).is_err());
         assert!(state.frame().is_none());
+        assert!(state.source.is_none());
         assert!(state.display_text().is_none());
         assert!(
             state
@@ -1592,6 +1663,207 @@ mod tests {
         .unwrap();
         assert_eq!(state.display_text(), Some(expected.display_text()));
         assert_eq!(state.preedit_range(), expected.preedit_range());
+    }
+
+    #[test]
+    fn first_refresh_reuses_source_through_reveal_and_invalidates_each_text_revision() {
+        use crate::first_refresh::Policy as SourcePolicy;
+        let mut session = EditorSession::new("**한**\r\nend").unwrap();
+        session.set_caret(anchor(12, Affinity::After));
+        let mut state = LivePreviewState::with_source_policy(
+            Policy::optimized(),
+            RefreshPolicy::optimized(),
+            SourcePolicy::optimized(),
+        );
+        state.refresh(&session).unwrap();
+        assert_eq!(state.display_text(), Some("한\r\nend"));
+        let tree = state
+            .source
+            .as_ref()
+            .unwrap()
+            .data()
+            .syntax
+            .root()
+            .children()
+            .as_ptr();
+        assert!(
+            !state
+                .source
+                .as_ref()
+                .unwrap()
+                .data()
+                .syntax
+                .root()
+                .children()
+                .is_empty()
+        );
+        for (offset, expected) in [
+            (2, "**한**\r\nend"),
+            (12, "한\r\nend"),
+            (0, "**한**\r\nend"),
+        ] {
+            session.set_caret(anchor(offset, Affinity::After));
+            assert!(state.refresh(&session).unwrap().changed());
+            assert_eq!(state.display_text(), Some(expected));
+            assert_eq!(
+                state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .syntax
+                    .root()
+                    .children()
+                    .as_ptr(),
+                tree
+            );
+            let fresh = LivePreviewFrame::build(
+                &session,
+                &mut BlockCache::new(),
+                &[],
+                Arc::new(()),
+                Policy::optimized(),
+            )
+            .unwrap();
+            for offset in [0, 2, 5, 7, 9, 12] {
+                for affinity in [Affinity::Before, Affinity::After] {
+                    assert_eq!(
+                        state.source_anchor_to_display(&session, anchor(offset, affinity)),
+                        fresh.source_anchor_to_display(anchor(offset, affinity))
+                    );
+                }
+            }
+        }
+        for input in [
+            EditorInput::InsertText("x".into()),
+            EditorInput::Undo,
+            EditorInput::Redo,
+        ] {
+            let old = state.source.as_ref().unwrap().data().document.revision();
+            session.handle(input).unwrap();
+            state.refresh(&session).unwrap();
+            let current = state.source.as_ref().unwrap().data().document.revision();
+            assert_ne!(old, current);
+            assert_eq!(current, session.document().revision());
+            let fresh = LivePreviewFrame::build(
+                &session,
+                &mut BlockCache::new(),
+                &[],
+                Arc::new(()),
+                Policy::optimized(),
+            )
+            .unwrap();
+            assert_eq!(state.display_text(), Some(fresh.display_text()));
+        }
+        let mut baseline = LivePreviewState::with_source_policy(
+            Policy::optimized(),
+            RefreshPolicy::optimized(),
+            SourcePolicy::baseline(),
+        );
+        baseline.refresh(&session).unwrap();
+        assert!(baseline.source.is_none());
+    }
+
+    #[test]
+    fn first_refresh_projection_error_clears_source_and_frame_before_old_key_recovery() {
+        use crate::first_refresh::Policy as SourcePolicy;
+        let mut session = EditorSession::new("**한**\r\nend").unwrap();
+        session.set_caret(anchor(12, Affinity::After));
+        let mut state = LivePreviewState::with_source_policy(
+            Policy::optimized(),
+            RefreshPolicy::optimized(),
+            SourcePolicy::optimized(),
+        );
+        state.refresh(&session).unwrap();
+        // A real registry identity change makes the cached scan unacceptable.
+        state
+            .source
+            .as_mut()
+            .unwrap()
+            .artifacts
+            .as_mut()
+            .unwrap()
+            .scanners
+            .invalidate_configuration();
+        session.set_caret(anchor(2, Affinity::After));
+        assert!(
+            state
+                .refresh(&session)
+                .unwrap_err()
+                .contains("configuration")
+        );
+        assert!(state.frame.is_none());
+        assert!(state.source.is_none());
+        assert!(state.display_text().is_none());
+        session.set_caret(anchor(12, Affinity::After));
+        assert!(state.refresh(&session).unwrap().changed());
+        assert_eq!(state.display_text(), Some("한\r\nend"));
+        assert!(state.source.as_ref().unwrap().matches(&session));
+    }
+
+    #[test]
+    fn first_refresh_raw_projection_does_not_retain_prepared_source() {
+        let mut session = EditorSession::new("~~word~~\nend").unwrap();
+        session.set_caret(anchor(0, Affinity::After));
+        let mut state = LivePreviewState::new();
+        state.refresh(&session).unwrap();
+        // A same-revision syntax tree from another dialect is structurally
+        // current but cannot own the Obsidian strike delimiters.
+        let data = state.source.as_mut().unwrap().artifacts.as_mut().unwrap();
+        let plain = PulldownCmarkParser.parse(&data.document, &MarkdownDialect::commonmark());
+        data.syntax = plain;
+        session.set_caret(anchor(12, Affinity::After));
+        state.refresh(&session).unwrap();
+        assert!(matches!(
+            state.frame().unwrap().projection.status(),
+            mdedit_live::ProjectionStatus::RawFallback(_)
+        ));
+        assert_eq!(state.display_text(), Some("~~word~~\nend"));
+        assert!(state.source.is_none());
+        session.set_caret(anchor(0, Affinity::After));
+        state.refresh(&session).unwrap();
+        assert!(state.source.as_ref().unwrap().matches(&session));
+    }
+
+    #[test]
+    fn first_refresh_empty_and_unicode_sources_match_full_preparation() {
+        for text in ["", "🙂\r\n**한글**\r\n", "`unterminated\n**a"] {
+            let mut session = EditorSession::new(text).unwrap();
+            let mut state = LivePreviewState::new();
+            state.refresh(&session).unwrap();
+            for offset in 0..=text.len() {
+                if !text.is_char_boundary(offset) {
+                    continue;
+                }
+                for affinity in [Affinity::Before, Affinity::After] {
+                    session.set_caret(anchor(u32::try_from(offset).unwrap(), affinity));
+                    state.refresh(&session).unwrap();
+                    let fresh = LivePreviewFrame::build(
+                        &session,
+                        &mut BlockCache::new(),
+                        &[],
+                        Arc::new(()),
+                        Policy::optimized(),
+                    )
+                    .unwrap();
+                    assert_eq!(state.display_text(), Some(fresh.display_text()));
+                    assert_eq!(
+                        state.display_caret_offset(&session),
+                        fresh.display_caret_offset(&session)
+                    );
+                    assert_eq!(
+                        state.source_anchor_to_display(
+                            &session,
+                            anchor(u32::try_from(offset).unwrap(), affinity)
+                        ),
+                        fresh.source_anchor_to_display(anchor(
+                            u32::try_from(offset).unwrap(),
+                            affinity
+                        ))
+                    );
+                }
+            }
+        }
     }
 
     #[test]
@@ -1693,6 +1965,7 @@ mod tests {
                 .unwrap();
             assert!(state.refresh(&session).is_err());
             assert!(state.frame().is_none());
+            assert!(state.source.is_none());
             assert!(state.display_text().is_none());
             assert!(
                 state
