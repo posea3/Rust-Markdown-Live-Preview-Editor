@@ -2,6 +2,19 @@
 param([Parameter(Mandatory)][string]$Directory,[switch]$AllowDevelopment)
 $ErrorActionPreference='Stop'
 $outputs=@('verification.json','intervals.csv','summary.csv','preparation-summary.csv')
+$Directory=[IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Directory))
+if(-not(Test-Path -LiteralPath $Directory -PathType Container)-or ((Get-Item -LiteralPath $Directory).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native run ownership directory differs'}
+$marker=Join-Path $Directory '.native-profile-run';$ownerCapture=Join-Path $Directory capture.json
+foreach($path in @($marker,$ownerCapture)){
+ if(-not(Test-Path -LiteralPath $path -PathType Leaf)-or ((Get-Item -LiteralPath $path).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native run ownership marker/capture missing or linked'}
+}
+$ownerRun=[IO.File]::ReadAllText($marker).Trim()
+$owner=Get-Content -LiteralPath $ownerCapture -Raw|ConvertFrom-Json
+if($ownerRun-cnotmatch '^[a-f0-9]{32}$'-or $owner.run_id-cne $ownerRun-or $owner.features-cne 'native-host-profiling'-or $owner.schema-notin @(2,3,4,5,6)){throw 'Native run ownership binding differs'}
+foreach($file in $outputs){
+ $path=Join-Path $Directory $file
+ if(Test-Path -LiteralPath $path){if(-not(Test-Path -LiteralPath $path -PathType Leaf)-or ((Get-Item -LiteralPath $path).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native owned output is not a regular file'}}
+}
 foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
 . (Join-Path $PSScriptRoot 'phase8-native-models.ps1')
 function N($text){$n=0L;if([string]$text-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$text,[ref]$n)){throw 'Native integer is invalid'};return [decimal]$n}
@@ -48,6 +61,7 @@ if((N $m.source_bytes)-ne $fixture.source_bytes-or (D $m.source_digest)-cne $fix
 $samples=N $m.samples;$warmups=N $m.warmups;$pidValue=N $m.pid;$tid=N $m.thread_id;$frequency=N $m.stopwatch_frequency;$cores=N $m.logical_processors
 if($samples-lt 1-or $samples-gt 10-or $warmups-gt 3-or $pidValue-eq 0-or $tid-eq 0-or (N $m.client_pid)-ne $pidValue-or (N $m.window_pid)-ne $pidValue-or (N $m.process_creation_100ns)-le 0-or (N $m.thread_creation_100ns)-lt (N $m.process_creation_100ns)-or $frequency-le 0-or $cores-lt 1-or $cores-gt 1024){throw 'Native owned process/thread/count identity differs'}
 $elapsed=0.0
+if($m.schema-eq 6-and (($p.PSObject.Properties.Name-cnotcontains 'shutdown_grace_seconds')-or [string]$p.shutdown_grace_seconds-cne '5')){throw 'Native shutdown guard differs'}
 if($p.run_id-cne $m.run_id-or (N $p.pid)-ne $pidValue-or $p.status-cne 'completed'-or $p.exit_code-ne 0-or $p.done-isnot [bool]-or -not $p.done-or (N $p.timeout_seconds)-ne 90-or (N $p.max_working_set_bytes)-ne 1500000000-or (N $p.observed_peak_working_set_bytes)-le 0-or (N $p.observed_peak_working_set_bytes)-gt 1500000000-or -not [double]::TryParse([string]$p.elapsed_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$elapsed)-or -not [double]::IsFinite($elapsed)-or $elapsed-le 0-or $elapsed-gt 90000){throw 'Native process outcome/observed guard differs'}
 $lifetimeMs=[decimal]$elapsed
 if($m.schema-ge 4){
@@ -105,7 +119,12 @@ foreach($root in $rootIds){
  if($m.role-ceq 'stages'-and $rootEntry.row.kind-cne 'control'){
   $children=@($begins.Values|Where-Object {$_.root-eq $root-and $_.id-ne $root}|Sort-Object id)
   if($m.schema-eq 3){Assert-Phase8NativePreparationGraph -Children $children -Root $root;continue}
-  if($m.schema-ge 4){Assert-Phase8NativeAnchorLayoutGraph -Children $children -Root $root -AllowProjectionOnly:($m.schema-eq 6);continue}
+  if($m.schema-ge 4){
+   # A source-changing edit and startup dirty the first text preparation.
+   # Only the source-stable selection scenario can preserve the display.
+   $unchangedText=$m.schema-eq 6-and $m.action-ceq 'selection'-and $rootEntry.row.kind-cne 'startup'
+   Assert-Phase8NativeAnchorLayoutGraph -Children $children -Root $root -AllowProjectionOnly:($m.schema-eq 6) -AllowUnchangedText:$unchangedText;continue
+  }
   $direct=@($children|Where-Object {$_.row.parent-ceq [string]$root})
   $graph=($direct|ForEach-Object {$_.row.stage})-join ','
   $attempt='asset_ready,layout_refresh,widget_sync,widget_reservations,(?:layout_refresh,)?accessibility,(?:text_prepare,)?surface_acquire,'

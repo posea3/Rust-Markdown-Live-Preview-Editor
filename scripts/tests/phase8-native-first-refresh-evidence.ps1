@@ -37,7 +37,7 @@ foreach($r in $extra){
 $v=Get-Phase8FirstRefreshComparison -Action $action -Roots @(Roots) -SourceWork $extra
 if(-not $v.accepted-or -not $v.paired_source_path_passed){throw "First-refresh rejected valid later same-revision reuse: $action"};$cases++
 
- foreach($case in @('boundary','below-threshold','counter-boundary','counter-below','one-pair-regression','missing-total','missing-stage','duplicate-root','wrong-action','wrong-policy','wrong-refresh','wrong-case','NaN','missing-work','duplicate-work','wrong-work-cohort','wrong-work-stage','negative-work','overflow-work','prepare-hit','reuse-miss','release-miss','snapshot-miss','wrong-check','reservation-rebuild','composition','unequal-projections')){
+ foreach($case in @('boundary','below-threshold','counter-boundary','counter-below','one-pair-regression','missing-total','missing-stage','duplicate-root','wrong-action','wrong-policy','wrong-refresh','wrong-case','NaN','missing-work','duplicate-work','wrong-work-cohort','wrong-work-stage','negative-work','overflow-work','prepare-hit','reuse-miss','release-miss','snapshot-miss','wrong-check','reservation-rebuild','composition','unequal-projections','reservation-count','unchanged-count')){
   $roots=@(Roots);$work=@(Work);$missing=@();$reject=$false;$want=$false
   switch($case){
    boundary{$roots=@(Roots 1000 $(if($action-ceq 'selection'){900}else{1031.25}));$want=$true}
@@ -67,9 +67,38 @@ if(-not $v.accepted-or -not $v.paired_source_path_passed){throw "First-refresh r
    reservation-rebuild{$work[1].calls=1}
    composition{$work[3].calls=1}
    unequal-projections{($work|Where-Object {$_.cohort-ceq 'native-0-stages-optimized'-and $_.stage-ceq 'refresh_projection'}).calls=2}
+   reservation-count{($work|Where-Object {$_.cohort-ceq 'native-0-stages-optimized'-and $_.stage-ceq 'reservation_reuse'}).calls=0}
+   unchanged-count{($work|Where-Object {$_.cohort-ceq 'native-0-stages-optimized'-and $_.stage-ceq 'refresh_unchanged'}).calls=1}
   }
   $failure=$null;$v=$null;try{$v=Get-Phase8FirstRefreshComparison -Action $action -Roots $roots -SourceWork $work -Incomplete $missing}catch{$failure=$_.Exception.Message}
   if($reject){if(-not $failure){throw "First-refresh malformed gate accepted: $action/$case"}}elseif($failure-or $v.accepted-ne $want){throw "First-refresh gate differs: $action/$case/$failure"};$cases++
  }
 }
+function CombinedRunsFixture {
+ $ordinal=0;$epoch=[DateTimeOffset]'2026-12-03T00:00:00Z'
+ foreach($actionName in @('selection','edit')){foreach($s in (Get-Phase8FirstRefreshSchedule -Action $actionName)){
+  $ordinal++;$created=$epoch.AddSeconds(10*$ordinal).ToFileTime()
+  [pscustomobject]@{action=$actionName;cohort=$s.cohort;run_id=$ordinal.ToString('x32');pid=(100+$ordinal);capture_started_100ns=[string]($created-10000);creation_100ns=[string]$created;exit_100ns=[string]($created+40000000)}
+ }}
+}
+$runs=@(CombinedRunsFixture)
+Assert-Phase8FirstRefreshCombinedRuns -Runs $runs -SelectionEnvironmentHash ('A'*64) -EditEnvironmentHash ('A'*64)|Out-Null;$cases++
+$runs[12].pid=$runs[0].pid
+Assert-Phase8FirstRefreshCombinedRuns -Runs $runs -SelectionEnvironmentHash ('A'*64) -EditEnvironmentHash ('A'*64)|Out-Null;$cases++
+foreach($fault in @('environment','missing','duplicate-run','duplicate-lifetime','process-overlap','capture-overlap','order','action-case','cohort-case','exit','negative','overflow','pid','missing-action')){
+ $runs=@(CombinedRunsFixture);$otherHash='A'*64
+ switch($fault){
+  environment{$otherHash='B'*64} missing{$runs=$runs[0..22]}
+  duplicate-run{$runs[12].run_id=$runs[0].run_id}
+  duplicate-lifetime{foreach($field in @('pid','creation_100ns','exit_100ns','capture_started_100ns')){$runs[12].$field=$runs[0].$field}}
+  process-overlap{$runs[12].creation_100ns=[string]([long]$runs[11].exit_100ns-1);$runs[12].capture_started_100ns=[string]([long]$runs[12].creation_100ns-1);$runs[12].exit_100ns=[string]([long]$runs[12].creation_100ns+40000000)}
+  capture-overlap{$runs[12].capture_started_100ns=[string]([long]$runs[11].exit_100ns-1)}
+  order{$swap=$runs[12];$runs[12]=$runs[13];$runs[13]=$swap}
+  action-case{$runs[12].action='EDIT'} cohort-case{$runs[12].cohort=$runs[12].cohort.ToUpperInvariant()}
+  exit{$runs[12].exit_100ns=$runs[12].creation_100ns} negative{$runs[12].creation_100ns='-1'} overflow{$runs[12].exit_100ns='18446744073709551616'} pid{$runs[12].pid=0} missing-action{$runs[12].PSObject.Properties.Remove('action')}
+ }
+ $failure=$null;try{Assert-Phase8FirstRefreshCombinedRuns -Runs $runs -SelectionEnvironmentHash ('A'*64) -EditEnvironmentHash $otherHash|Out-Null}catch{$failure=$_.Exception.Message}
+ if(-not $failure-or $failure-notlike '*combined*'){throw "Combined first-refresh false acceptance: $fault/$failure"};$cases++
+}
+
 Write-Output "PASS: $cases first-refresh action/schedule/time/source-path cases"

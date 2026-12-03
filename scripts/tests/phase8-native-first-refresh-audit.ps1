@@ -1,5 +1,5 @@
 #Requires -Version 7.3
-param([string]$Evidence,[string]$Action='selection',[switch]$InputOnly,[switch]$ReviewOnly)
+param([string]$Evidence,[string]$Action='selection',[switch]$InputOnly,[switch]$ReviewOnly,[string]$Regression)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo 'scripts/phase8-native-first-refresh-evidence.ps1')
@@ -30,11 +30,43 @@ $cases=1
 $caseFailures=0
 function Check-Case($name,$operation){try{& $operation;$script:cases++;Write-Output "PASS check-$name"}catch{$script:caseFailures++;Write-Output "FAIL check-${name}: $($_.Exception.Message)"}}
 function Expect-Rejection($dir,$pattern){$message=$null;try{Audit $dir}catch{$message=$_.Exception.Message};if(-not $message-or $message-notlike $pattern){throw "Expected rejection $pattern, got $message"}}
-function Expect-Extract-Rejection($dir,$pattern){
+function Expect-Extract-Rejection($dir,[string[]]$pattern){
  $message=$null;try{& (Join-Path $repo scripts/extract-phase8-native.ps1) -Directory $dir|Out-Null}catch{$message=$_.Exception.Message}
- if(-not $message-or $message-notlike $pattern-or (Test-Path (Join-Path $dir verification.json))){throw "Expected extract rejection $pattern, got $message"}
+ $matchingPatterns=@($pattern|Where-Object {$message-like $_})
+ if(-not $message-or $matchingPatterns.Count-eq 0-or (Test-Path (Join-Path $dir verification.json))){throw "Expected extract rejection $pattern, got $message"}
 }
 if($InputOnly){return}
+foreach($case in @('action-ownership','shutdown-missing','shutdown-changed','text-startup','text-edit')){
+ if($case-ceq 'text-edit'-and $Action-cne 'edit'){continue}
+ if($Regression-and $Regression-cne $case){continue}
+ Check-Case $case {
+  $dir=Copy-Evidence $case
+  if($case-ceq 'action-ownership'){
+   Audit $dir
+   $names=@('verification.json','comparison.csv','pairs.csv','process-observations.csv','scope-gaps.csv','preparation-comparison.csv','source-pairs.csv','first-refresh-breakdown.csv')
+   foreach($s in (Get-Phase8FirstRefreshSchedule -Action $Action)){foreach($name in @('verification.json','intervals.csv','summary.csv','preparation-summary.csv')){$names+=($s.cohort+'/'+$name)}}
+   $before=@{};foreach($name in $names){$before[$name]=(Get-FileHash (Join-Path $dir $name)).Hash}
+   $failure=$null;try{& (Join-Path $repo docs/performance/2026-12-03-first-refresh-selection/audit-evidence.ps1) -Directory $dir -Repository $repo -Action $(if($Action-ceq 'edit'){'selection'}else{'edit'})|Out-Null}catch{$failure=$_.Exception.Message}
+   if(-not $failure-or $failure-notlike '*action*'){throw 'Wrong action was not rejected'}
+   foreach($name in $names){$path=Join-Path $dir $name;if(-not(Test-Path -LiteralPath $path)-or (Get-FileHash $path).Hash-cne $before[$name]){throw 'Wrong action deleted successful archive results'}}
+  }elseif($case-like 'text-*'){
+   $cohort=Join-Path $dir native-0-stages-optimized;$path=Join-Path $cohort native.csv;$rows=@(Import-Csv $path)
+   $kind=if($case-ceq 'text-startup'){'startup'}else{'sample'}
+   $rows=@($rows|Where-Object {-not ($_.kind-ceq $kind-and $_.stage-cin @('table_specs','table_buffers','card_specs','card_buffers','text_areas','text_prepare'))})
+   $ids=@{};$ordinal=0
+   foreach($r in $rows){if($r.record-ceq 'begin'){$ordinal++;$ids[$r.seq]=[string]$ordinal}}
+   foreach($r in $rows){$r.seq=$ids[$r.seq];if($r.parent-cne '0'){$r.parent=$ids[$r.parent]}}
+   $rows|Export-Csv $path -NoTypeInformation
+   Expect-Extract-Rejection $cohort '*render*graph*'
+  }else{
+   $cohort=Join-Path $dir native-0-total-optimized;$path=Join-Path $cohort process.json;$p=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable
+   if($case-ceq 'shutdown-missing'){$p.Remove('shutdown_grace_seconds')}else{$p.shutdown_grace_seconds=4}
+   $p|ConvertTo-Json|Set-Content $path
+   Expect-Extract-Rejection $cohort '*shutdown*guard*'
+  }
+ }
+}
+if($Regression){if($caseFailures){throw "$caseFailures requested regression cases failed"};Write-Output "PASS: $cases targeted regression cases";return}
 foreach($case in @('stale-tool-input','missing-marker-input')){Check-Case $case {
  $dir=Copy-Evidence $case
  if($case-ceq 'stale-tool-input'){$path=Join-Path $dir validation.json;$v=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$v.tool_sha256['scripts/extract-phase8-native.ps1']='0'*64;$v|ConvertTo-Json -Depth 12|Set-Content $path}else{
@@ -81,7 +113,7 @@ foreach($case in @('action-relabeled','false-source','wrong-reset-anchor','wrong
    $path=Join-Path $cohort preparation.csv;$rows=@(Import-Csv $path|Where-Object {$_.record-ceq 'mapping'-or $_.stage-cnotin @('source_prepare','source_reuse','source_release','source_snapshot','source_check','refresh_projection')});$rows|Export-Csv $path -NoTypeInformation
   }
  }
- $pattern=switch($case){action-relabeled{'*frame/source/revision*'} false-source{'*frame/source/revision*'} wrong-reset-anchor{'*caret/selection*'} wrong-reset-revision{'*frame/source/revision*'} stripped-protocol6{'*protocol*'} default{'*First-refresh*'}}
+ $pattern=switch($case){action-relabeled{@('*frame/source/revision*','*render*graph*')} false-source{'*frame/source/revision*'} wrong-reset-anchor{'*caret/selection*'} wrong-reset-revision{'*frame/source/revision*'} stripped-protocol6{'*protocol*'} default{'*First-refresh*'}}
  Expect-Extract-Rejection $cohort $pattern
  Repin $dir;Expect-Rejection $dir '*'
 }}

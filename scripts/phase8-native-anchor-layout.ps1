@@ -24,7 +24,7 @@ function Assert-Phase8NativeAnchorObserverSpan {
  if($span-gt $ElapsedMs+[decimal]'31.25'-or $span-gt $Lifetime.lifetime_ms+[decimal]'31.25'-or $span-gt $Lifetime.thread_lifetime_ms+[decimal]'31.25'){throw 'Anchor observer span exceeds owned lifetime/elapsed bounds'}
 }
 function Assert-Phase8NativeAnchorLayoutGraph {
- param([object[]]$Children,[long]$Root,[switch]$AllowProjectionOnly)
+ param([object[]]$Children,[long]$Root,[switch]$AllowProjectionOnly,[switch]$AllowUnchangedText)
  $direct=@($Children|Where-Object {$_.row.parent-ceq [string]$Root}|Sort-Object id)
  $projected=[Collections.Generic.List[object]]::new();foreach($n in $direct){$projected.Add($n)}
  $nodes=@{};foreach($n in $Children){$nodes[[string]$n.id]=$n}
@@ -54,7 +54,7 @@ function Assert-Phase8NativeAnchorLayoutGraph {
    ($n.depth-eq 4-and $parent.depth-eq 3-and $parent.row.stage-ceq 'overlay_build'))
   if(-not $valid){throw 'Anchor scope parent/depth differs'}
  }
- try{Assert-Phase8NativePreparationGraph -Children $projected.ToArray() -Root $Root -AllowNoParse:$AllowProjectionOnly -AllowUnchangedText:$AllowProjectionOnly}catch{throw "Anchor outer render graph: $($_.Exception.Message)"}
+ try{Assert-Phase8NativePreparationGraph -Children $projected.ToArray() -Root $Root -AllowNoParse:$AllowProjectionOnly -AllowUnchangedText:$AllowUnchangedText}catch{throw "Anchor outer render graph: $($_.Exception.Message)"}
 }
 function Read-Phase8NativeAnchorLayout {
  param([string]$Directory,$Metadata,[object[]]$Frames,[object[]]$Intervals)

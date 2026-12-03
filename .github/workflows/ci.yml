@@ -123,6 +123,8 @@ jobs:
           if ($selection.accepted_cohorts -ne 12 -or $edit.accepted_cohorts -ne 12 -or $selection.action -cne 'selection' -or $edit.action -cne 'edit') { throw 'Separate first-refresh experiments must stay complete and action-bound' }
           if (-not $selection.optimization_accepted -or -not $edit.optimization_accepted -or -not $edit.non_regression_passed -or -not $selection.paired_source_path_passed -or -not $edit.paired_source_path_passed) { throw 'Both original action gates and source paths must remain accepted' }
           if ((Get-FileHash ./docs/performance/2026-12-03-first-refresh-selection/environment.json).Hash -cne (Get-FileHash ./docs/performance/2026-12-03-first-refresh-edit/environment.json).Hash) { throw 'First-refresh experiments must use the same frozen producer' }
+          . ./scripts/phase8-native-first-refresh-evidence.ps1
+          Assert-Phase8FirstRefreshCombinedEvidence -SelectionDirectory ./docs/performance/2026-12-03-first-refresh-selection -EditDirectory ./docs/performance/2026-12-03-first-refresh-edit
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

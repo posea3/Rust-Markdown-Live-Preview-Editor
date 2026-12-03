@@ -58,6 +58,7 @@ function Get-Phase8FirstRefreshComparison {
   if(-not $groups.ContainsKey($left)-or -not $groups.ContainsKey($right)){continue}
   $a=$groups[$left];$b=$groups[$right]
   $matched=$true
+  foreach($stage in @('reservation_rebuild','reservation_reuse','composition_reuse','refresh_unchanged')){$matched=$matched-and $a[$stage]-eq $b[$stage]}
   foreach($g in @($a,$b)){
    $matched=$matched-and $g.reservation_rebuild-eq 0-and $g.composition_reuse-eq 0-and $g.source_prepare-eq $g.refresh_build-and $g.source_snapshot-eq $g.source_prepare-and $g.source_reuse-eq $g.refresh_projection-and $g.source_check-eq ($g.refresh_build+$g.refresh_projection)
   }
@@ -77,4 +78,43 @@ function Get-Phase8FirstRefreshComparison {
  $time|Add-Member -NotePropertyName paired_source_path_passed -NotePropertyValue $matched
  $time|Add-Member -NotePropertyName source_pairs -NotePropertyValue $pairs.ToArray()
  $time
+}
+function Assert-Phase8FirstRefreshCombinedRuns {
+ param([object[]]$Runs,[string]$SelectionEnvironmentHash,[string]$EditEnvironmentHash)
+ function CombinedNumber($value){$n=0L;if([string]$value-cnotmatch '^[0-9]+$'-or -not [long]::TryParse([string]$value,[ref]$n)-or $n-le 0){throw 'First-refresh combined integer differs'};return $n}
+ if($SelectionEnvironmentHash-cnotmatch '^[A-F0-9]{64}$'-or $EditEnvironmentHash-cne $SelectionEnvironmentHash){throw 'First-refresh combined frozen producer differs'}
+ $expected=@(foreach($actionName in @('selection','edit')){Get-Phase8FirstRefreshSchedule -Action $actionName})
+ if($Runs.Count-ne 24){throw 'First-refresh combined run membership differs'}
+ $ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ $lifetimes=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ $previous=0L
+ for($i=0;$i-lt $Runs.Count;$i++){
+  $r=$Runs[$i];$s=$expected[$i]
+  if($r.action-cne $s.action-or $r.cohort-cne $s.cohort-or $r.run_id-cnotmatch '^[a-f0-9]{32}$'-or -not $ids.Add($r.run_id)){throw 'First-refresh combined action/cohort/run identity differs'}
+  $pidValue=CombinedNumber $r.pid;$created=CombinedNumber $r.creation_100ns;$exited=CombinedNumber $r.exit_100ns;$started=CombinedNumber $r.capture_started_100ns
+  if(-not $lifetimes.Add(([string]$pidValue+'|'+$created))-or $started-gt $created-or $exited-le $created-or $started-lt $previous-or $created-lt $previous){throw 'First-refresh combined process/capture overlap or lifetime differs'}
+  $previous=$exited
+ }
+ [pscustomobject]@{runs=$Runs.Count;non_overlapping=$true;environment_sha256=$SelectionEnvironmentHash}
+}
+# Adds joint conditions after both archives have independently passed their
+# canonical audits; it writes no certificate and never invalidates either root.
+function Assert-Phase8FirstRefreshCombinedEvidence {
+ param([string]$SelectionDirectory,[string]$EditDirectory)
+ $runs=[Collections.Generic.List[object]]::new();$hashes=@{}
+ foreach($actionName in @('selection','edit')){
+  $directory=if($actionName-ceq 'selection'){$SelectionDirectory}else{$EditDirectory}
+  $v=Get-Content (Join-Path $directory verification.json) -Raw|ConvertFrom-Json
+  if($v.protocol-ne 6-or $v.action-cne $actionName-or $v.accepted_cohorts-ne 12){throw 'First-refresh combined independent certification differs'}
+  $hashes[$actionName]=(Get-FileHash (Join-Path $directory environment.json)).Hash
+  $cohorts=@(Import-Csv (Join-Path $directory cohorts.csv))
+  foreach($s in $cohorts){
+   $dir=Join-Path $directory $s.cohort;$m=Get-Content (Join-Path $dir metadata.json) -Raw|ConvertFrom-Json;$p=Get-Content (Join-Path $dir process.json) -Raw|ConvertFrom-Json
+   $json=[Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText((Join-Path $dir capture.json)))
+   try{$started=[DateTimeOffset]::Parse($json.RootElement.GetProperty('started_utc').GetString(),[Globalization.CultureInfo]::InvariantCulture).ToFileTime()}finally{$json.Dispose()}
+   if($s.run_id-cne $m.run_id-or $p.run_id-cne $m.run_id-or $p.pid-ne $m.pid-or $m.action-cne $actionName){throw 'First-refresh combined raw process binding differs'}
+   $runs.Add([pscustomobject]@{action=$m.action;cohort=$s.cohort;run_id=$m.run_id;pid=$m.pid;capture_started_100ns=[string]$started;creation_100ns=$m.process_creation_100ns;exit_100ns=$p.process_exit_100ns})
+  }
+ }
+ Assert-Phase8FirstRefreshCombinedRuns -Runs $runs.ToArray() -SelectionEnvironmentHash $hashes.selection -EditEnvironmentHash $hashes.edit
 }

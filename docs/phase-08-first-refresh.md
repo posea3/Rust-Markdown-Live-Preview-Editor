@@ -119,7 +119,7 @@ After root-end acknowledgement, a known-source full reference remains alive thro
 
 selection pins 344 producer sources, 47 current tools and 132 raw files; 12/12 processes, 60 proofs, 84 contexts, 452 intervals and 16 live-refresh rows; edit pins 344 producer sources, 47 current tools and 132 raw files; 12/12 processes, 60 proofs, 84 contexts, 536 intervals and 20 live-refresh rows. The root untracked Cargo.lock and all 1324 earlier raw pins remain unchanged. A required legacy regression exposed a 4 s synthetic process incorrectly used for a 5 s shutdown deadline; its test now models 6 s, without changing the guard or earlier raw/source/environment pins. Only current validation-tool hashes were updated.
 
-Validation covers default 352/all-feature 385/native 119 Rust tests (2/2/1 ignored), fmt/default+all-feature Clippy, vendor scalar 63/SIMD 72/allocation 1 and examples/docs; 34 CI-derived legacy PowerShell checks; 48 portable protocol/source/graph/timer cases; 62 action/schedule/time/source-path models; 8 actual 10 KB policy/action/role smokes with 56 proofs; and 51 adversarial integrity cases against each actual archive. No production preparation-failure hook was added: real registry/projection/reservation/composition faults exercise the common error boundary, with partial preparation cleanup covered by ownership/RAII and review. Final exact-head push+PR Windows/macOS/Ubuntu CI is recorded in the PR.
+Validation covers default 352/all-feature 385/native 119 Rust tests (2/2/1 ignored), fmt/default+all-feature Clippy, vendor scalar 63/SIMD 72/allocation 1 and examples/docs; 34 CI-derived legacy PowerShell checks; 51 portable protocol/source/graph/timer/ownership cases; 82 action/schedule/time/source-path/combined-lifetime models; 8 actual 10 KB policy/action/role smokes with 56 proofs; and 55 selection / 56 edit adversarial integrity cases against the actual archives. No production preparation-failure hook was added: real registry/projection/reservation/composition faults exercise the common error boundary, with partial preparation cleanup covered by ownership/RAII and review. Final exact-head push+PR Windows/macOS/Ubuntu CI is recorded in the PR.
 
 Reanalysis requires PowerShell 7.3/.NET 7+, full Git history and the pinned dependency lock:
 
@@ -130,6 +130,18 @@ pwsh -NoProfile -File docs/performance/2026-12-03-first-refresh-selection/audit-
 
 For a fresh capture, build committed clean tooling with `scripts/build-phase8-native.ps1`, iterate `Get-Phase8FirstRefreshSchedule -Action selection|edit`, and invoke `scripts/profile-phase8-native.ps1` with its explicit role/policy/action/sample/warmup settings and the one frozen manifest. Preserve every outcome and analyze each complete schedule separately. No executable or bit-identical rebuild claim is published.
 
+## Final independent review
+
+One fresh read-only whole-branch review found no runtime correctness defect. Its one Critical and five Important findings were addressed in one test-first fix pass:
+
+- Direct extraction establishes run-directory/marker/capture ownership and checks every output is a regular, unlinked file before deleting any previous certification. An unrelated-results sentinel regression first reproduced file deletion.
+- Archive action ownership is checked before invalidating any aggregate or per-run result. Selecting the other action now preserves all 56 successful output files.
+- Projection-only eligibility and unchanged-text eligibility are independent. Startup and source-changing edit roots require their first text-preparation group; the observed unchanged-selection path remains valid. Regressions remove actual CSV stages and renumber scopes consistently.
+- Matched pairs compare reservation-overlay/composition/unchanged branch counts as well as projection/source work. Unequal unaffected frame work cannot pass.
+- Protocol 6 direct extraction requires the same 5 s shutdown grace as the archive auditor, including rejection of a missing field.
+- Combined delivery verifies all 24 fresh run IDs, owned process lifetimes and capture starts across the action boundary, plus one identical frozen environment. Per-action sequential schedules alone are insufficient.
+
+These are diagnostic/validation/CI fixes. The runtime and fresh reference did not change, so the original two complete experiments remain the evidence; current tool pins were updated separately from immutable raw/source/environment pins. The sole deferred Minor is that first-refresh-breakdown.csv rows omit explicit action and first_refresh columns; directory/cohort identity remains available, while standalone exports need that context. Physical native acceptance and separate allocation/teardown attribution remain outside these captures.
 ## Remaining work
 
 Source-changing edits still require a fresh semantic preparation. Selection-only work still builds projection/caret stops and may copy/prepare text and geometry. Separate root scheduling/IPC/surface-wait variability before making wall-latency claims. Next isolate the remaining CPU/allocation costs, including individual source flattening, before revision-safe block/projection, incremental or background reuse. Viewport/layout caching, giant-line shaping, larger/different native workloads, physical Korean IME/accessibility acceptance on Windows/macOS and PR-stack integration remain. Phase 9 library/API hardening is a separate [roadmap gate](roadmap.md#phase-9---library-hardening--10-gate).

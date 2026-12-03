@@ -102,7 +102,11 @@ $textStages=@('table_specs','table_buffers','card_specs','card_buffers','text_ar
 $unchangedText=@($graphNodes|Where-Object {$_.row.stage-cnotin $textStages})
 $failure=$null;try{Assert-Phase8NativeAnchorLayoutGraph -Children $unchangedText -Root 1}catch{$failure=$_.Exception.Message}
 if(-not $failure){throw 'Historical graph accepted unchanged first text preparation'};$cases++
-Assert-Phase8NativeAnchorLayoutGraph -Children $unchangedText -Root 1 -AllowProjectionOnly
+foreach($kind in @('startup','edit')){
+ $failure=$null;try{Assert-Phase8NativeAnchorLayoutGraph -Children $unchangedText -Root 1 -AllowProjectionOnly}catch{$failure=$_.Exception.Message}
+ if(-not $failure){throw "Protocol6 $kind graph accepted omitted first text preparation"};$cases++
+}
+Assert-Phase8NativeAnchorLayoutGraph -Children $unchangedText -Root 1 -AllowProjectionOnly -AllowUnchangedText
 $cases++
 $partialText=@($graphNodes|Where-Object {$_.row.stage-cne 'text_prepare'})
 $failure=$null;try{Assert-Phase8NativeAnchorLayoutGraph -Children $partialText -Root 1 -AllowProjectionOnly}catch{$failure=$_.Exception.Message}
@@ -149,6 +153,12 @@ foreach($fault in @('full-prepare','full-release','projection-reuse','nested-che
  if(-not $failure){throw "First-refresh mixed source accepted impossible $fault timing"};$cases++
 }
 
+$unowned=Join-Path $root unrelated-results;New-Item -ItemType Directory $unowned|Out-Null
+foreach($name in @('summary.csv','verification.json','intervals.csv','preparation-summary.csv')){[IO.File]::WriteAllText((Join-Path $unowned $name),'original user result')}
+$failure=$null;try{& (Join-Path $repo scripts/extract-phase8-native.ps1) -Directory $unowned|Out-Null}catch{$failure=$_.Exception.Message}
+if(-not $failure){throw 'Direct extraction accepted unrelated directory'}
+foreach($name in @('summary.csv','verification.json','intervals.csv','preparation-summary.csv')){if(-not(Test-Path (Join-Path $unowned $name))-or [IO.File]::ReadAllText((Join-Path $unowned $name))-cne 'original user result'){throw 'Direct extraction deleted unrelated user result'}}
+$cases++
 if($SmokeDirectory){
  $dir=Join-Path $root native6;Copy-Item -LiteralPath $SmokeDirectory -Destination $dir -Recurse -Force
  & (Join-Path $repo scripts/extract-phase8-native.ps1) -Directory $dir|Out-Null

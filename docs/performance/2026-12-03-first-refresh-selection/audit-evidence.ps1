@@ -7,6 +7,10 @@ function Require($condition,$message){if(-not $condition){throw "First-refresh a
 Require ((Test-Path -LiteralPath $Directory -PathType Container)-and -not ((Get-Item -LiteralPath $Directory).Attributes-band [IO.FileAttributes]::ReparsePoint)) 'archive ownership directory differs'
 $marker=Join-Path $Directory '.native-first-refresh-archive'
 Require ((Test-Path -LiteralPath $marker -PathType Leaf)-and [IO.File]::ReadAllText($marker)-ceq 'mdedit-native-first-refresh-v1') 'archive ownership marker missing'
+$identityPath=Join-Path $Directory validation.json
+Require ((Test-Path -LiteralPath $identityPath -PathType Leaf)-and -not ((Get-Item -LiteralPath $identityPath).Attributes-band [IO.FileAttributes]::ReparsePoint)) 'archive action ownership file missing or linked'
+$identity=Get-Content -LiteralPath $identityPath -Raw|ConvertFrom-Json -AsHashtable
+Require ($Action-cin @('selection','edit')-and $identity.protocol-eq 6-and $identity.action-ceq $Action) 'archive action ownership differs'
 . (Join-Path $Repository 'scripts/phase8-native-first-refresh-evidence.ps1')
 $owned=[Collections.Generic.List[string]]::new()
 foreach($file in $outputs){$owned.Add((Join-Path $Directory $file))}

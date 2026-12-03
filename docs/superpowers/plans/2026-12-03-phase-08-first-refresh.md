@@ -63,7 +63,7 @@
 
 ## Task4 — final review and delivery
 
-- [ ] One fresh read-only whole-branch reviewer against4e6ec82 with spec/plan, five Review Focus lines and all ledger rulings. Sort all findings/declined judgments before edits.
-- [ ] One Important/Critical pass with each RED→GREEN/full suite; defer minors/no re-review. Runtime/reference changes preserve complete old outcomes and repeat affected complete schedules.
+- [x] One fresh read-only whole-branch reviewer against4e6ec82 with spec/plan, five Review Focus lines and all ledger rulings. Sort all findings/declined judgments before edits.
+- [x] One Important/Critical pass with each RED→GREEN/full suite; defer minors/no re-review. Runtime/reference changes preserve complete old outcomes and repeat affected complete schedules.
 - [ ] Prepare final validated branch/reports/four CI steps. Commit/push/Draft above35 and verify exact final-head push+PR3OS6jobs/24newsteps; record external proof in PR body without altering tested head.
 - [ ] Collect every ruling/minor before deleting only this plan's scratch after absolute ownership/no-link checks; preserve root lock and legacy target siblings. External completion is recorded without another source commit.
