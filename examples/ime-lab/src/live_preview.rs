@@ -1,4 +1,5 @@
 use crate::anchor_layout::Policy;
+use crate::refresh_reuse::Policy as RefreshPolicy;
 use std::{ops::Range, sync::Arc};
 
 use mdedit_core::{Affinity, Anchor, Revision, SelectionSet, TextRange};
@@ -34,6 +35,7 @@ pub struct LivePreviewState {
     reservations: Vec<WidgetBlockReservation>,
     reservation_key: Arc<()>,
     policy: Policy,
+    refresh_policy: RefreshPolicy,
 }
 
 /// One post-timing known-source frame. Its baseline overlay remains alive for
@@ -118,12 +120,16 @@ impl LivePreviewState {
         Self::with_policy(Policy::current())
     }
     pub(crate) fn with_policy(policy: Policy) -> Self {
+        Self::with_policies(policy, RefreshPolicy::current())
+    }
+    pub(crate) fn with_policies(policy: Policy, refresh_policy: RefreshPolicy) -> Self {
         Self {
             block_cache: BlockCache::new(),
             frame: None,
             reservations: Vec::new(),
             reservation_key: Arc::new(()),
             policy,
+            refresh_policy,
         }
     }
     pub(crate) fn policy(&self) -> Policy {
@@ -182,12 +188,29 @@ impl LivePreviewState {
             });
         }
 
-        let _reservation_only = self.frame.as_ref().is_some_and(|frame| {
+        let reservation_only = self.frame.as_ref().is_some_and(|frame| {
             frame.reservation_only(session, &self.reservations, &self.reservation_key)
         });
+        if reservation_only && !self.refresh_policy.is_baseline() {
+            return host_work!(ReservationReuse, 0, {
+                // Taking ownership keeps any partially reconstructed display
+                // inaccessible if rebuilding the overlay returns an error.
+                let previous = self.frame.take().expect("eligible reservation frame");
+                let (next, reflow) = previous.with_reservations(
+                    session,
+                    self.reservations.clone(),
+                    self.reservation_key.clone(),
+                )?;
+                self.frame = Some(next);
+                Ok(LivePreviewRefresh {
+                    changed: true,
+                    reflow,
+                })
+            });
+        }
         #[cfg(feature = "native-host-profiling")]
         let _refresh_work = crate::native_profile::WorkScope::new(
-            if _reservation_only {
+            if reservation_only {
                 crate::native_profile::WorkKind::ReservationRebuild
             } else {
                 crate::native_profile::WorkKind::RefreshBuild
@@ -358,6 +381,43 @@ struct LivePreviewFrame {
 }
 
 impl LivePreviewFrame {
+    fn with_reservations(
+        mut self,
+        session: &EditorSession,
+        reservations: Vec<WidgetBlockReservation>,
+        reservation_key: Arc<()>,
+    ) -> Result<(Self, Option<LivePreviewReflow>), String> {
+        let source = session.selections().primary().head;
+        let before = if self.overlay.is_none() {
+            ReflowAnchor::same_source(
+                &self.projection,
+                &self.stops,
+                &self.projection,
+                &self.stops,
+                source,
+            )
+            .zip(self.source_anchor_to_display(source))
+        } else {
+            None
+        };
+        self.reservations = reservations;
+        self.reservation_key = reservation_key;
+        self.update_composition_overlay(session)?;
+        let reflow = if self.overlay.is_none() {
+            before.and_then(|(anchor, before_display_offset)| {
+                self.source_anchor_to_display(source)
+                    .map(|after_display_offset| LivePreviewReflow {
+                        anchor,
+                        before_display_offset,
+                        after_display_offset,
+                    })
+            })
+        } else {
+            None
+        };
+        Ok((self, reflow))
+    }
+
     fn build(
         session: &EditorSession,
         block_cache: &mut BlockCache,
@@ -1158,6 +1218,283 @@ mod tests {
             reservation_specs_indexed("0123456789", candidates, &reservations).unwrap(),
             vec![(2, 2), (8, 1)]
         );
+    }
+
+    #[test]
+    fn reservation_refresh_keeps_projection_storage_and_literal_reflow() {
+        let source = "한🙂\r\n\r\n![a](x)\r\n\r\nz";
+        let mut session = EditorSession::new(source).unwrap();
+        session.set_caret(anchor(
+            u32::try_from(source.len()).unwrap(),
+            Affinity::After,
+        ));
+        let mut state = LivePreviewState::new();
+        state.refresh(&session).unwrap();
+        let projection_storage = state.frame().unwrap().projection().text().as_ptr();
+        let caret_storage = state.frame().unwrap().stops.stops().as_ptr();
+        let before = state.display_caret_offset(&session).unwrap();
+        let range = state
+            .widgets(&session)
+            .iter()
+            .find(|w| w.kind() == WidgetKind::Image)
+            .unwrap()
+            .source_range();
+        state.set_widget_reservations(vec![WidgetBlockReservation::new(range, 3)]);
+        let refresh = state.refresh(&session).unwrap();
+        let reflow = refresh.reflow().unwrap();
+        assert_eq!(reflow.before_display_offset(), before);
+        assert_eq!(reflow.after_display_offset(), before + 3);
+        // The image marker is concealed; its two original CRLFs remain after
+        // the three synthetic LF reservation rows.
+        assert_eq!(state.display_text(), Some("한🙂\r\n\r\n\n\n\n\r\n\r\nz"));
+        assert_eq!(
+            state.frame().unwrap().projection().text().as_ptr(),
+            projection_storage,
+            "reservation-only refresh must retain its owned projection instead of parsing/projecting again"
+        );
+        assert_eq!(
+            state.frame().unwrap().stops.stops().as_ptr(),
+            caret_storage,
+            "reservation-only refresh must retain its existing grapheme caret stops"
+        );
+    }
+
+    #[test]
+    fn reservation_refresh_matches_full_rebuild_through_reservations_and_session_changes() {
+        use crate::refresh_reuse::Policy as RefreshPolicy;
+        fn agree(
+            session: &EditorSession,
+            baseline: &mut LivePreviewState,
+            reused: &mut LivePreviewState,
+        ) {
+            let expected = baseline.refresh(session).unwrap();
+            let actual = reused.refresh(session).unwrap();
+            assert_eq!(expected.changed(), actual.changed());
+            let reflow = |refresh: LivePreviewRefresh| {
+                refresh.reflow().map(|r| {
+                    (
+                        r.anchor(),
+                        r.before_display_offset(),
+                        r.after_display_offset(),
+                    )
+                })
+            };
+            assert_eq!(reflow(expected), reflow(actual));
+            assert_eq!(baseline.display_text(), reused.display_text());
+            assert_eq!(baseline.preedit_range(), reused.preedit_range());
+            assert_eq!(
+                baseline.display_caret_offset(session),
+                reused.display_caret_offset(session)
+            );
+            let widgets = |state: &LivePreviewState| {
+                state
+                    .widgets(session)
+                    .iter()
+                    .map(|w| (w.kind(), w.source_range(), w.projected_range()))
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(widgets(baseline), widgets(reused));
+            let source = session.document().text();
+            for offset in 0..=source.len() + 1 {
+                if offset <= source.len() && !source.is_char_boundary(offset) {
+                    continue;
+                }
+                for affinity in [Affinity::Before, Affinity::After] {
+                    let anchor = anchor(u32::try_from(offset).unwrap(), affinity);
+                    assert_eq!(
+                        baseline.source_anchor_to_display(session, anchor),
+                        reused.source_anchor_to_display(session, anchor)
+                    );
+                    for direction in [CaretDirection::Backward, CaretDirection::Forward] {
+                        assert_eq!(
+                            baseline.move_source_caret(session, anchor, direction),
+                            reused.move_source_caret(session, anchor, direction)
+                        );
+                    }
+                }
+            }
+            for offset in 0..=baseline.display_text().unwrap().len() + 1 {
+                for affinity in [Affinity::Before, Affinity::After] {
+                    assert_eq!(
+                        baseline.display_to_source_anchor(session, offset, affinity),
+                        reused.display_to_source_anchor(session, offset, affinity)
+                    );
+                }
+            }
+        }
+        fn reservations(
+            session: &EditorSession,
+            baseline: &LivePreviewState,
+            lines: u16,
+        ) -> Vec<WidgetBlockReservation> {
+            baseline
+                .widgets(session)
+                .iter()
+                .filter(|w| {
+                    matches!(
+                        w.kind(),
+                        WidgetKind::Image
+                            | WidgetKind::Table
+                            | WidgetKind::Callout
+                            | WidgetKind::DisplayMath
+                    )
+                })
+                .map(|w| WidgetBlockReservation::new(w.source_range(), lines))
+                .collect()
+        }
+        let source = "🙂 **한글**\r\n\r\n![a](x)\r\n\r\n|a|b|\n|-|-|\n|1|2|\n\n> [!note] 메모\n> 본문\n\n$$x$$\n";
+        let mut session = EditorSession::new(source).unwrap();
+        session.set_caret(anchor(
+            u32::try_from(source.len()).unwrap(),
+            Affinity::After,
+        ));
+        let mut baseline =
+            LivePreviewState::with_policies(Policy::optimized(), RefreshPolicy::baseline());
+        let mut reused =
+            LivePreviewState::with_policies(Policy::optimized(), RefreshPolicy::optimized());
+        agree(&session, &mut baseline, &mut reused);
+        for lines in [2, 5, 0, 3, 3, 2] {
+            let values = reservations(&session, &baseline, lines);
+            baseline.set_widget_reservations(values.clone());
+            reused.set_widget_reservations(values);
+            agree(&session, &mut baseline, &mut reused);
+        }
+        // Return to the current values before refresh: both retain unchanged state.
+        for lines in [7, 2] {
+            let values = reservations(&session, &baseline, lines);
+            baseline.set_widget_reservations(values.clone());
+            reused.set_widget_reservations(values);
+        }
+        agree(&session, &mut baseline, &mut reused);
+        let old_basis = reused.frame().unwrap().projection().text().as_ptr();
+        session.set_selection(
+            SelectionSet::new(
+                vec![
+                    mdedit_core::SelectionRange {
+                        anchor: anchor(7, Affinity::Before),
+                        head: anchor(10, Affinity::After),
+                    },
+                    mdedit_core::SelectionRange::caret(anchor(
+                        u32::try_from(source.len()).unwrap(),
+                        Affinity::After,
+                    )),
+                ],
+                1,
+            )
+            .unwrap(),
+        );
+        agree(&session, &mut baseline, &mut reused);
+        assert_ne!(
+            reused.frame().unwrap().projection().text().as_ptr(),
+            old_basis,
+            "changed reveal selections require a new projection"
+        );
+        session.set_caret(anchor(0, Affinity::Before));
+        agree(&session, &mut baseline, &mut reused);
+        session.handle(EditorInput::ImeEnabled).unwrap();
+        session
+            .handle(EditorInput::ImePreedit {
+                text: "가🙂".into(),
+                selection: Some(7..7),
+            })
+            .unwrap();
+        agree(&session, &mut baseline, &mut reused);
+        let values = reservations(&session, &baseline, 6);
+        baseline.set_widget_reservations(values.clone());
+        reused.set_widget_reservations(values);
+        agree(&session, &mut baseline, &mut reused);
+        let old_basis = reused.frame().unwrap().projection().text().as_ptr();
+        session
+            .handle(EditorInput::ImePreedit {
+                text: "나다".into(),
+                selection: Some(6..6),
+            })
+            .unwrap();
+        let values = reservations(&session, &baseline, 4);
+        baseline.set_widget_reservations(values.clone());
+        reused.set_widget_reservations(values);
+        agree(&session, &mut baseline, &mut reused);
+        assert_ne!(
+            reused.frame().unwrap().projection().text().as_ptr(),
+            old_basis,
+            "simultaneous preedit and reservation changes cannot reuse the old basis"
+        );
+        session
+            .handle(EditorInput::ImeCommit("나다".into()))
+            .unwrap();
+        agree(&session, &mut baseline, &mut reused);
+        session.handle(EditorInput::Undo).unwrap();
+        agree(&session, &mut baseline, &mut reused);
+        session.handle(EditorInput::Redo).unwrap();
+        agree(&session, &mut baseline, &mut reused);
+        session
+            .handle(EditorInput::ImePreedit {
+                text: "취소".into(),
+                selection: None,
+            })
+            .unwrap();
+        agree(&session, &mut baseline, &mut reused);
+        session.handle(EditorInput::ImeDisabled).unwrap();
+        agree(&session, &mut baseline, &mut reused);
+    }
+
+    #[test]
+    fn reservation_overlay_error_invalidates_owned_frame_and_fresh_retry_recovers() {
+        let source = "before\n\n![a](x)\n\nafter";
+        let mut session = EditorSession::new(source).unwrap();
+        session.set_caret(anchor(
+            u32::try_from(source.len()).unwrap(),
+            Affinity::After,
+        ));
+        session.handle(EditorInput::ImeEnabled).unwrap();
+        session
+            .handle(EditorInput::ImePreedit {
+                text: "가".into(),
+                selection: None,
+            })
+            .unwrap();
+        let mut state = LivePreviewState::new();
+        state.refresh(&session).unwrap();
+        let range = state
+            .widgets(&session)
+            .iter()
+            .find(|w| w.kind() == WidgetKind::Image)
+            .unwrap()
+            .source_range();
+        // Fault injection with a real shorter projection makes the otherwise
+        // valid composition range unrepresentable. No error-only production API.
+        let short = EditorSession::new("a").unwrap();
+        let shorter = LivePreviewFrame::build(
+            &short,
+            &mut BlockCache::new(),
+            &[],
+            Arc::new(()),
+            Policy::optimized(),
+        )
+        .unwrap();
+        let current = state.frame.as_mut().unwrap();
+        current.projection = shorter.projection;
+        current.stops = shorter.stops;
+        state.set_widget_reservations(vec![WidgetBlockReservation::new(range, 3)]);
+        assert!(state.refresh(&session).is_err());
+        assert!(state.frame().is_none());
+        assert!(state.display_text().is_none());
+        assert!(
+            state
+                .source_anchor_to_display(&session, anchor(0, Affinity::Before))
+                .is_none()
+        );
+        assert!(state.refresh(&session).unwrap().changed());
+        let expected = LivePreviewFrame::build(
+            &session,
+            &mut BlockCache::new(),
+            &state.reservations,
+            state.reservation_key.clone(),
+            Policy::optimized(),
+        )
+        .unwrap();
+        assert_eq!(state.display_text(), Some(expected.display_text()));
+        assert_eq!(state.preedit_range(), expected.preedit_range());
     }
 
     #[test]

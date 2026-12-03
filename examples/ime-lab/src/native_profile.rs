@@ -32,6 +32,7 @@ struct Config {
 fn parse_refresh_reuse(value: &str) -> Result<&'static str, String> {
     match value {
         "baseline" => Ok("baseline"),
+        "optimized" => Ok("optimized"),
         _ => Err("unsupported native refresh-reuse policy".into()),
     }
 }
@@ -238,6 +239,7 @@ struct Trace {
     map_work_active: bool,
     live_work_active: bool,
     anchor_layout: &'static str,
+    refresh_reuse: &'static str,
 }
 #[derive(Clone, Copy)]
 pub(crate) struct WidgetMappingSample {
@@ -477,6 +479,13 @@ pub(crate) fn baseline_anchor_layout() -> bool {
             .is_some_and(|trace| trace.anchor_layout == "baseline")
     })
 }
+pub(crate) fn baseline_refresh_reuse() -> bool {
+    TRACE.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|trace| trace.refresh_reuse == "baseline")
+    })
+}
 
 pub(crate) struct Scope(Option<(Tick, bool)>);
 impl Scope {
@@ -587,6 +596,7 @@ impl Driver {
                 map_work_active: false,
                 live_work_active: false,
                 anchor_layout: config.anchor_layout,
+                refresh_reuse: config.refresh_reuse,
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -841,7 +851,8 @@ mod tests {
     #[test]
     fn refresh_work_requires_its_live_parent_and_preserves_branch_identity() {
         assert_eq!(parse_refresh_reuse("baseline"), Ok("baseline"));
-        for invalid in ["optimized", "Baseline", "", "unknown"] {
+        assert_eq!(parse_refresh_reuse("optimized"), Ok("optimized"));
+        for invalid in ["Baseline", "Optimized", "", "unknown"] {
             assert!(parse_refresh_reuse(invalid).is_err());
         }
         assert_eq!(

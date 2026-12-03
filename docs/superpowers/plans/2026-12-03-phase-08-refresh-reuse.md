@@ -35,9 +35,9 @@
 
 **Interfaces:** Consumes existing protocol4 scope/mapping/reference contract. Produces Config.refresh_reuse, WorkKind five branch names, live-refresh parent eligibility, strict protocol5 Read-Phase8NativeRefreshReuse and shared Read-Phase8NativeAnchorLayoutRows. Initially policy baseline only. Full-build behavior unchanged.
 
-- [ ] RED: unknown policy5/work/reader APIs, literal14-row order and missing/duplicate/zero/overflow/parent/downgrade/count/wall negatives; preserve genuine1/2/3/4 positives.
-- [ ] Add exact reservation-only eligibility classification and branch timers around existing behavior. Extend hello/observer/capture/source-protocol binding to5, with fixed indexed/optimized anchors. Keep strict4 file wrapper and reuse its row checks for nine anchor groups.
-- [ ] GREEN: baseline/default/native tests and static checks; portable new protocol models and old archives. Commit probes; build clean baseline producer and capture one development-only10KB smoke plus1MBstage diagnostic. Report first/second refresh scopes and build counts from actual observations; no before/after speedup claim yet.
+- [x] RED: unknown policy5/work/reader APIs, literal14-row order and missing/duplicate/zero/overflow/parent/downgrade/count/wall negatives; preserve genuine1/2/3/4 positives.
+- [x] Add exact reservation-only eligibility classification and branch timers around existing behavior. Extend hello/observer/capture/source-protocol binding to5, with fixed indexed/optimized anchors. Keep strict4 file wrapper and reuse its row checks for nine anchor groups.
+- [x] GREEN: baseline/default/native tests and static checks; portable new protocol models and old archives. Commit probes; build clean baseline producer and capture one development-only10KB smoke plus1MBstage diagnostic. Report first/second refresh scopes and build counts from actual observations; no before/after speedup claim yet.
 
 ## Task2 — owned-frame reservation refresh reuse
 
