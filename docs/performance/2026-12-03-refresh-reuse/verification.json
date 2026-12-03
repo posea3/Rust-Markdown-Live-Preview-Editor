@@ -1,0 +1,33 @@
+{
+  "preparation": "indexed",
+  "refresh_reuse_policies": [
+    "baseline",
+    "optimized"
+  ],
+  "protocol": 5,
+  "viewport": "960|680|4607182418800017408",
+  "ui_cpu_reduction_percent": 48.333333333333333333333333333,
+  "censored_cohorts": 0,
+  "reuse_stage_pairs": 2,
+  "cohorts": 12,
+  "required_ui_reduction_percent": 10,
+  "counter_margin_ms": 31.25,
+  "fixture_identity_groups": 30,
+  "mapping_identity_groups": 21,
+  "paired_counter_margin_passed": true,
+  "median_optimized_ui_cpu_ms": 242.1875,
+  "accepted_cohorts": 12,
+  "refresh_breakdown_rows": 20,
+  "accepted_intervals": 560,
+  "anchor_layout": "optimized",
+  "accepted_warmups": 4,
+  "source_pins": 338,
+  "optimization_accepted": true,
+  "accepted_samples": 20,
+  "paired_reuse_path_passed": true,
+  "median_baseline_ui_cpu_ms": 468.75,
+  "contexts": 84,
+  "raw_pins": 132,
+  "mapping_proofs": 60,
+  "tool_pins": 40
+}

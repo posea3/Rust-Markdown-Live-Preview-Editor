@@ -58,8 +58,8 @@
 **Interfaces:** Consumes committed5producer, strict14row reader and fixed policies. Produces Get-Phase8RefreshReuseSchedule, Get-Phase8RefreshReuseComparison, safe self-contained archive audit, all raw outcomes and regenerated per-run/aggregate CPU/work/first-second observations.
 
 - [x] RED→GREEN: exact12schedule and10%/31.25ms gate models; complete synthetic archive plus missing/reordered/source/tool/policy/protocol/peer/lifetime/omitted-build/guard/replay/rollback/ownership/sibling negatives. Actual positive is verbatim, never repinned by test copying.
-- [ ] Run whole default/all/native/static/vendor/public/docs/old/new PS suites. Freeze committed clean producer and one binary, then capture all12sequentially without concurrent work. Preserve every outcome and reanalyze the whole archive; test actual archive integrity.
-- [ ] Retain optimized normal policy only after gate passes; otherwise revert the default change and publish failure. Report paired total CPU, separate stage/helper wall, first/second counts/costs, controls, memory and remaining work. Commit evidence/docs/CI.
+- [x] Run whole default/all/native/static/vendor/public/docs/old/new PS suites. Freeze committed clean producer and one binary, then capture all12sequentially without concurrent work. Preserve every outcome and reanalyze the whole archive; test actual archive integrity.
+- [x] Retain optimized normal policy only after gate passes; otherwise revert the default change and publish failure. Report paired total CPU, separate stage/helper wall, first/second counts/costs, controls, memory and remaining work. Commit evidence/docs/CI.
 
 ## Task4 — one fresh review and delivery
 
