@@ -71,6 +71,17 @@ function Read-Phase8NativeFirstRefresh {
    $sourceWall=$entries.source_check.ns+$entries.source_prepare.ns
    if($Metadata.first_refresh-ceq 'baseline'){$sourceWall+=$entries.source_release.ns;if($project-ne 0){throw 'First-refresh baseline reused source'}}elseif($entries.source_release.ns-gt $entries.source_check.ns+1000){throw 'First-refresh invalidation release lies outside check'}
    if($sourceWall-gt $classes.full.ns+$classes.projection.ns+1000){throw 'First-refresh source work exceeds frame constructors'}
+   # Preparation and release belong to full constructors; reuse belongs to
+   # projection-only constructors. A long constructor in the other class must
+   # never hide an impossible helper duration. Parser children are already
+   # inside preparation; projection/stops/overlay children are disjoint.
+   $fullOther=$classes.full.children-$prepareChildren
+   $fullSource=$entries.source_prepare.ns+$entries.source_release.ns+$fullOther
+   if($Metadata.first_refresh-ceq 'baseline'){$fullSource+=$entries.source_check.ns}
+   if($fullSource-gt $classes.full.ns+1000){throw 'First-refresh full source constructor bound differs'}
+   if($entries.source_reuse.ns+$classes.projection.children-gt $classes.projection.ns+1000){throw 'First-refresh projection source constructor bound differs'}
+   if($Metadata.first_refresh-ceq 'optimized'-and $entries.source_release.ns+$entries.source_reuse.ns-gt $entries.source_check.ns+1000){throw 'First-refresh disjoint release/reuse exceeds source check'}
+   if($sourceWall+$fullOther+$classes.projection.children-gt $classes.full.ns+$classes.projection.ns+1000){throw 'First-refresh disjoint source/constructor children exceed parents'}
    if($Metadata.role-ceq 'stages'){
     $expectedFirst=if($Metadata.first_refresh-ceq 'optimized'-and $Metadata.action-ceq 'selection'-and $frame.kind-cne 'startup'){'projection'}else{'full'}
     if($firstClass-cne $expectedFirst-or ($Metadata.first_refresh-ceq 'optimized'-and ($full-ne [int]($expectedFirst-ceq 'full')))){throw 'First-refresh action invalidation/first preparation differs'}

@@ -38,7 +38,7 @@ function Good($name,$policy='baseline',$action='edit',$role='stages'){
      {$_-cin @('source_prepare','source_reuse','source_snapshot','source_check')}{[long]$frame.source_bytes}
      default{0}
     }
-    $ns=switch($stage){refresh_build{10000} refresh_projection{10000} reservation_reuse{4000} composition_reuse{4000} refresh_unchanged{1000} source_prepare{6000} source_reuse{100} source_release{500} source_snapshot{100} source_check{500} {$_-like 'map_*'}{100} default{1000}}
+    $ns=switch($stage){refresh_build{14000} refresh_projection{10000} reservation_reuse{4000} composition_reuse{4000} refresh_unchanged{1000} source_prepare{6000} source_reuse{100} source_release{500} source_snapshot{100} source_check{500} {$_-like 'map_*'}{100} default{1000}}
     if($role-ceq 'total'){$calls=0};if($calls-eq 0){$units=0;$ns=0}
     $rows.Add([pscustomobject]@{record='work';run_id=$meta.run_id;kind=$frame.kind;sample=$frame.sample;point='frame';stage=$stage;calls=$calls;units=$units;wall_ns=$ns;digest=0;reference_digest=0})
    }
@@ -107,6 +107,48 @@ $cases++
 $partialText=@($graphNodes|Where-Object {$_.row.stage-cne 'text_prepare'})
 $failure=$null;try{Assert-Phase8NativeAnchorLayoutGraph -Children $partialText -Root 1 -AllowProjectionOnly}catch{$failure=$_.Exception.Message}
 if(-not $failure){throw 'Protocol6 graph accepted partial text preparation'};$cases++
+function MixedSourceRequest {
+ $request=Good ('mixed-'+[guid]::NewGuid().ToString('N')) optimized edit
+ $path=Join-Path $request.Directory preparation.csv;$rows=@(Import-Csv $path)
+ foreach($r in $rows){if($r.stage-ceq 'refresh_build'){$r.wall_ns='14000'}}
+ $frame=@($request.Frames|Where-Object kind -CEQ sample|Where-Object record -CEQ frame)[0]
+ $rootId=@($request.Intervals|Where-Object {$_.kind-ceq 'sample'-and $_.parent-eq 0})[0].seq
+ $seq=[long]($request.Intervals.seq|Measure-Object -Maximum).Maximum
+ $seq++;$live=$seq
+ $request.Intervals+=,[pscustomobject]@{seq=$seq;parent=$rootId;root=$rootId;kind='sample';sample='0';stage='live_refresh';wall_ns=30000}
+ foreach($stage in @('projection','caret_stops','overlay_build')){
+  $seq++;$overlay=$seq
+  $request.Intervals+=,[pscustomobject]@{seq=$seq;parent=$live;root=$rootId;kind='sample';sample='0';stage=$stage;wall_ns=$(if($stage-ceq 'overlay_build'){2000}else{1000})}
+  if($stage-ceq 'overlay_build'){foreach($child in @('overlay_match','overlay_splice')){$seq++;$request.Intervals+=,[pscustomobject]@{seq=$seq;parent=$overlay;root=$rootId;kind='sample';sample='0';stage=$child;wall_ns=1000}}}
+ }
+ foreach($r in $rows|Where-Object kind -CEQ sample){
+  switch($r.stage){
+   refresh_projection{$r.calls='1';$r.units='0';$r.wall_ns='20000'}
+   source_reuse{$r.calls='1';$r.units=[string]$frame.source_bytes;$r.wall_ns='100'}
+   source_check{$r.calls='2';$r.units=[string](2*[long]$frame.source_bytes);$r.wall_ns='1000'}
+   overlay_lookup{$r.calls='4'}
+  }
+ }
+ $rows|Export-Csv $path -NoTypeInformation
+ return $request
+}
+$request=MixedSourceRequest
+Read-Phase8NativeFirstRefresh @request|Out-Null;$cases++
+foreach($fault in @('full-prepare','full-release','projection-reuse','nested-check')){
+ $request=MixedSourceRequest;$path=Join-Path $request.Directory preparation.csv;$rows=@(Import-Csv $path)
+ foreach($r in $rows|Where-Object kind -CEQ sample){
+  switch($fault){
+   full-prepare{if($r.stage-ceq 'source_prepare'){$r.wall_ns='20000'}}
+   full-release{if($r.stage-ceq 'source_release'){$r.wall_ns='20000'}elseif($r.stage-ceq 'source_check'){$r.wall_ns='20100'}}
+   projection-reuse{if($r.stage-ceq 'source_reuse'){$r.wall_ns='27000'}elseif($r.stage-ceq 'source_check'){$r.wall_ns='27600'}}
+   nested-check{if($r.stage-cin @('source_reuse','source_release','source_check')){$r.wall_ns='3000'}}
+  }
+ }
+ $rows|Export-Csv $path -NoTypeInformation
+ $failure=$null;try{Read-Phase8NativeFirstRefresh @request|Out-Null}catch{$failure=$_.Exception.Message}
+ if(-not $failure){throw "First-refresh mixed source accepted impossible $fault timing"};$cases++
+}
+
 if($SmokeDirectory){
  $dir=Join-Path $root native6;Copy-Item -LiteralPath $SmokeDirectory -Destination $dir -Recurse -Force
  & (Join-Path $repo scripts/extract-phase8-native.ps1) -Directory $dir|Out-Null

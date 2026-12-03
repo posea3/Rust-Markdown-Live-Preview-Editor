@@ -104,6 +104,24 @@ jobs:
           ./docs/performance/2026-12-03-refresh-reuse/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-refresh-reuse-corrected
           if ((Get-Content ./docs/performance/2026-12-03-refresh-reuse-corrected/verification.json -Raw | ConvertFrom-Json).optimization_accepted -ne $true) { throw 'Corrected refresh experiment must pass the matched gate' }
           ./docs/performance/2026-12-03-anchor-layout/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-anchor-layout-corrected
+      - name: Native first refresh protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-first-refresh.ps1
+      - name: Native first refresh acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-first-refresh-evidence.ps1
+      - name: Native first refresh archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-native-first-refresh-audit.ps1 -Evidence ./docs/performance/2026-12-03-first-refresh-selection -Action selection
+          ./scripts/tests/phase8-native-first-refresh-audit.ps1 -Evidence ./docs/performance/2026-12-03-first-refresh-edit -Action edit
+      - name: Native first refresh canonical evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-03-first-refresh-selection/audit-evidence.ps1
+          ./docs/performance/2026-12-03-first-refresh-selection/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-first-refresh-edit -Action edit
+          $selection = Get-Content ./docs/performance/2026-12-03-first-refresh-selection/verification.json -Raw | ConvertFrom-Json
+          $edit = Get-Content ./docs/performance/2026-12-03-first-refresh-edit/verification.json -Raw | ConvertFrom-Json
+          if ($selection.accepted_cohorts -ne 12 -or $edit.accepted_cohorts -ne 12 -or $selection.action -cne 'selection' -or $edit.action -cne 'edit') { throw 'Separate first-refresh experiments must stay complete and action-bound' }
+          if ((Get-FileHash ./docs/performance/2026-12-03-first-refresh-selection/environment.json).Hash -cne (Get-FileHash ./docs/performance/2026-12-03-first-refresh-edit/environment.json).Hash) { throw 'First-refresh experiments must use the same frozen producer' }
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

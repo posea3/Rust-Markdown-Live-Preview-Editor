@@ -101,6 +101,9 @@ Check-Review downgrade {
 foreach($outcome in @('memory','shutdown','bad-memory','bad-shutdown')){Check-Review $outcome {
  $dir=Copy-Evidence $outcome;$path=Join-Path $dir 'native-1-total-legacy/process.json';$p=Get-Content $path -Raw|ConvertFrom-Json;$p.exit_code=1
  if($outcome-like '*memory'){$p.status='memory';$p.error='Native working-set guard';$p.done=$false;$p.observed_peak_working_set_bytes=if($outcome-ceq 'memory'){1500000001}else{1500000000}}else{$p.status='timeout';$p.error='Native shutdown deadline (5 seconds)';$p.done=$outcome-ceq 'shutdown'}
+ # The base synthetic process lasts4s; a5s shutdown deadline needs a longer
+ # modeled lifetime. Keep bad-shutdown's missing done flag as its own failure.
+ if($outcome-like '*shutdown'-and [double]$p.elapsed_ms-lt 6000){$p.elapsed_ms=6000}
  $p|ConvertTo-Json|Set-Content $path;$path=Join-Path $dir cohorts.csv;$r=@(Import-Csv $path);$r[-1].status=$p.status;$r[-1].accepted='False';$r[-1].reason=$p.error;$r|Export-Csv $path -NoTypeInformation;Repin $dir
  if($outcome-like 'bad-*'){Expect-Rejection $dir '*guard*outcome*'}else{Audit $dir;$v=Get-Content (Join-Path $dir verification.json) -Raw|ConvertFrom-Json;if($v.optimization_accepted-or $v.censored_cohorts-ne 1-or (Test-Path (Join-Path $dir 'native-1-total-legacy/verification.json'))){throw 'Guard outcome promoted'}}
 }}

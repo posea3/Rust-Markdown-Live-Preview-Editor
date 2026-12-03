@@ -46,10 +46,10 @@
 
 **Interfaces:** first_refresh::Policy current/baseline/optimized, zero-sized normal policy; LivePreviewState optional PreparedSource and source policy. Consumes Task1 full/projection-only builders and work contract; outputs same-revision source reuse plus atomic invalidation.
 
-- [ ] RED: same-revision selection/reveal keeps nonempty syntax storage and skips semantic source preparation while display/widgets/both affinities/caret/reflow equal literal and fresh-reference expectations. Revision/edit/Undo/Redo prepares afresh.
-- [ ] RED: unchanged frame/reservations/composition paths stay separate; preedit/commit/cancel, invalid configuration/fallback and injected preparation/projection/overlay failure expose no partial state; old-key return and recovery build correctly. Keep at most one source bundle and drop old revision before replacement.
-- [ ] Implement take/check/reuse or prepare, rebuild projection/stops/overlays, restore valid bundle only on success; central error invalidation. Keep baseline and fresh-reference builds full. Enable candidate policy provisionally.
-- [ ] GREEN whole default/all/native/static/vendor/examples/docs and semantic checks. Commit candidate, freeze binary and run both-policy/both-action/both-role10KB3sample smokes before complete experiments.
+- [x] RED: same-revision selection/reveal keeps nonempty syntax storage and skips semantic source preparation while display/widgets/both affinities/caret/reflow equal literal and fresh-reference expectations. Revision/edit/Undo/Redo prepares afresh.
+- [x] RED: unchanged frame/reservations/composition paths stay separate; preedit/commit/cancel, invalid configuration/fallback and injected preparation/projection/overlay failure expose no partial state; old-key return and recovery build correctly. Keep at most one source bundle and drop old revision before replacement.
+- [x] Implement take/check/reuse or prepare, rebuild projection/stops/overlays, restore valid bundle only on success; central error invalidation. Keep baseline and fresh-reference builds full. Enable candidate policy provisionally.
+- [x] GREEN whole default/all/native/static/vendor/examples/docs and semantic checks. Commit candidate, freeze binary and run both-policy/both-action/both-role10KB3sample smokes before complete experiments.
 
 ## Task3 — action-bound acceptance, archives and full measurements
 
@@ -57,7 +57,7 @@
 
 **Interfaces:** Get-Phase8FirstRefreshSchedule, Get-Phase8FirstRefreshComparison and source breakdown; safe archive auditor parameterized by action and bound to its metadata. Selection uses original10%/31.25ms gate plus cache-path work; edit separate strict non-regression gate/fresh-first work.
 
-- [ ] RED→GREEN fixed schedule/gates/counter/first-refresh work models and complete synthetic/archive negatives: action/source/caret/reset/policy/protocol/source/tool/lifetime/omission/guard/replay/rollback/ownership/sibling safety. Positive copies remain verbatim.
+- [x] RED→GREEN fixed schedule/gates/counter/first-refresh work models and complete synthetic/archive negatives: action/source/caret/reset/policy/protocol/source/tool/lifetime/omission/guard/replay/rollback/ownership/sibling safety. Positive copies remain verbatim.
 - [ ] Complete required whole Rust/old+new PS suites, commit tooling, clean frozen oneproducer/binary, then capture all12selection and all12edit sequentially with all outcomes retained. Reanalyze and run both actual archive integrity suites.
 - [ ] Retain normal cache only if both gates pass; otherwise revert normal default and publish failures. Report source preparation/check/release, first-refresh parse/projection/caret, controls, separate edit/selection results, retained-memory/teardown costs and remaining work; update README/roadmap and commit evidence.
 
