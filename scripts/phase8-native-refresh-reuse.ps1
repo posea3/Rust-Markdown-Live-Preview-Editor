@@ -37,6 +37,24 @@ function Read-Phase8NativeRefreshReuse {
    $calls=[decimal]0;$wall=[decimal]0;foreach($b in $branches){$calls+=$b.calls;$wall+=$b.ns}
    $lives=if($counts.ContainsKey('live_refresh')){$counts.live_refresh}else{0}
    if($calls-ne $lives-or $wall-gt $liveWall+1000-or $wall+1000-lt $childWall){throw 'Refresh branch membership/live-parent/child wall differs'}
+   # Distinct live shapes identify the eligible parents of these deferred
+   # helpers. A sum across all shapes lets a too-short build cancel an
+   # impossible reuse/unchanged duration in another parent.
+   $classes=@{
+    build=@{calls=$branches[0].calls+$branches[1].calls;ns=$branches[0].ns+$branches[1].ns;count=0;wall=[decimal]0;children=[decimal]0}
+    reuse=@{calls=$branches[2].calls+$branches[3].calls;ns=$branches[2].ns+$branches[3].ns;count=0;wall=[decimal]0;children=[decimal]0}
+    unchanged=@{calls=$branches[4].calls;ns=$branches[4].ns;count=0;wall=[decimal]0;children=[decimal]0}
+   }
+   foreach($live in $regions|Where-Object {$_.stage-ceq 'live_refresh'}){
+    $direct=@($regions|Where-Object {[string]$_.parent-ceq [string]$live.seq})
+    $class=if(@($direct|Where-Object {$_.stage-ceq 'parse'}).Count){'build'}elseif(@($direct|Where-Object {$_.stage-ceq 'overlay_build'}).Count){'reuse'}else{'unchanged'}
+    $group=$classes[$class];$group.count++;$group.wall+=N $live.wall_ns
+    foreach($child in $direct){$group.children+=N $child.wall_ns}
+   }
+   foreach($class in @('build','reuse','unchanged')){
+    $group=$classes[$class]
+    if($group.calls-ne $group.count-or $group.ns-gt $group.wall+1000-or $group.ns+1000-lt $group.children){throw "Refresh $class class parent/child wall or calls differ"}
+   }
    $builds=$branches[0].calls+$branches[1].calls
    foreach($stage in @('parse','scan','blocks','delimiters','projection','caret_stops')){$actual=if($counts.ContainsKey($stage)){$counts[$stage]}else{0};if($actual-ne $builds){throw 'Refresh parser/build call membership differs'}}
    $overlays=if($counts.ContainsKey('overlay_build')){$counts.overlay_build}else{0}

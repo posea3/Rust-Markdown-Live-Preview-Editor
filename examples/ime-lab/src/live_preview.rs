@@ -180,7 +180,13 @@ impl LivePreviewState {
             )
         {
             return host_work!(CompositionReuse, 0, {
-                frame.update_composition_overlay(session)?;
+                if let Err(error) = frame.update_composition_overlay(session) {
+                    // Reconstruction can replace the display before failing.
+                    // Its previous composition key must not certify that partial
+                    // display as current if the user returns to the old preedit.
+                    self.frame = None;
+                    return Err(error);
+                }
                 Ok(LivePreviewRefresh {
                     changed: true,
                     reflow: None,
@@ -1495,6 +1501,74 @@ mod tests {
         .unwrap();
         assert_eq!(state.display_text(), Some(expected.display_text()));
         assert_eq!(state.preedit_range(), expected.preedit_range());
+    }
+
+    #[test]
+    fn composition_overlay_error_invalidates_frame_before_old_key_retry() {
+        for refresh_policy in [RefreshPolicy::baseline(), RefreshPolicy::optimized()] {
+            let mut session = EditorSession::new("abc").unwrap();
+            session.set_caret(anchor(3, Affinity::After));
+            session.handle(EditorInput::ImeEnabled).unwrap();
+            session
+                .handle(EditorInput::ImePreedit {
+                    text: "가".into(),
+                    selection: None,
+                })
+                .unwrap();
+            let mut state = LivePreviewState::with_policies(Policy::optimized(), refresh_policy);
+            state.refresh(&session).unwrap();
+            assert_eq!(state.display_text(), Some("abc가"));
+
+            // Use a real shorter basis to make the valid preedit unrepresentable.
+            let short = EditorSession::new("a").unwrap();
+            let shorter = LivePreviewFrame::build(
+                &short,
+                &mut BlockCache::new(),
+                &[],
+                Arc::new(()),
+                Policy::optimized(),
+            )
+            .unwrap();
+            let current = state.frame.as_mut().unwrap();
+            current.projection = shorter.projection;
+            current.stops = shorter.stops;
+            session
+                .handle(EditorInput::ImePreedit {
+                    text: "나".into(),
+                    selection: None,
+                })
+                .unwrap();
+            assert!(state.refresh(&session).is_err());
+            assert!(state.frame().is_none());
+            assert!(state.display_text().is_none());
+            assert!(
+                state
+                    .source_anchor_to_display(&session, anchor(0, Affinity::Before))
+                    .is_none()
+            );
+
+            // Returning to the old key must build anew rather than accept the
+            // old key on a partially reconstructed display.
+            session
+                .handle(EditorInput::ImePreedit {
+                    text: "가".into(),
+                    selection: None,
+                })
+                .unwrap();
+            assert!(state.refresh(&session).unwrap().changed());
+            let expected = LivePreviewFrame::build(
+                &session,
+                &mut BlockCache::new(),
+                &state.reservations,
+                state.reservation_key.clone(),
+                Policy::optimized(),
+            )
+            .unwrap();
+            assert_eq!(state.display_text(), Some("abc가"));
+            assert_eq!(state.display_text(), Some(expected.display_text()));
+            assert_eq!(state.preedit_range(), expected.preedit_range());
+            assert!(!state.refresh(&session).unwrap().changed());
+        }
     }
 
     #[test]

@@ -63,7 +63,7 @@
 
 ## Task4 — one fresh review and delivery
 
-- [ ] Dispatch one fresh read-only whole-branch reviewer against e383864 with spec/plan, five Review Focus lines and all ledger rulings. Sort Critical/Important/Minor/declined before edits.
+- [x] Dispatch one fresh read-only whole-branch reviewer against e383864 with spec/plan, five Review Focus lines and all ledger rulings. Sort Critical/Important/Minor/declined before edits.
 - [ ] One Important/Critical fix pass: each reproducer RED→GREEN then whole suite; defer new minors and make explicit rulings for any declined judgments. No re-review. If runtime/reference changes require new evidence, retain prior complete outcomes and repeat the entire schedule under a new producer.
 - [ ] Commit/push and Draft above34. Confirm final exact head's push+PR Windows/macOS/Ubuntu all6jobs and new steps. Record SHA/run/job evidence in PR body without changing tested head; preserve34unmerged.
 - [ ] Collect every Ruling/minor with costs for final reporting, then delete only the plan-owned scratch after checking absolute boundaries/ledger ownership/no links. Preserve root lock, tracked work and other plans' target siblings.

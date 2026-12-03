@@ -47,8 +47,31 @@ foreach($policy in @('baseline','optimized')){foreach($role in @('stages','total
  if($result.mapping_proofs-ne 3-or $result.summary.Count-ne 28){throw 'Refresh positive membership differs'}
  $script:cases++
 }}
-foreach($case in @('schema','policy','anchors','preparation','missing-work','order','duplicate','missing-reset','mapping','tail','total-work','branch-count','parser-count','overlay-count','baseline-reuse','optimized-rebuild','unit','zero-time','wall','no-live-parent','omitted-builds','overflow','negative','old-map-child','branch-child-wall')){
- $request=Good $case;$path=Join-Path $request.Directory preparation.csv;$rows=@(Import-Csv $path)
+$request=Good 'positive-extra-unchanged-retry' 'optimized'
+$sampleRoot=@($request.Intervals|Where-Object {$_.parent-eq 0-and $_.kind-ceq 'sample'})[0]
+$nextSeq=1+($request.Intervals|Measure-Object seq -Maximum).Maximum
+$request.Intervals+=,[pscustomobject]@{seq=$nextSeq;parent=$sampleRoot.seq;root=$sampleRoot.seq;kind='sample';sample='0';stage='live_refresh';wall_ns=10000}
+$path=Join-Path $request.Directory preparation.csv;$rows=@(Import-Csv $path)
+foreach($r in $rows){if($r.kind-ceq 'sample'-and $r.stage-ceq 'refresh_unchanged'){$r.calls='2';$r.wall_ns='2000'}}
+$rows|Export-Csv $path -NoTypeInformation
+Read-Phase8NativeRefreshReuse @request|Out-Null;$cases++
+
+# Replay the real optimized sample: the old sum-only bound accepted a 539ms
+# reuse helper inside a 42ms refresh after these two durations were swapped.
+$canonical=Join-Path $repo 'docs/performance/2026-12-03-refresh-reuse/native-0-stages-optimized'
+$dir=Join-Path $root actual-swapped-timers;New-Item -ItemType Directory $dir|Out-Null
+$rows=@(Import-Csv (Join-Path $canonical preparation.csv))
+$fresh=@($rows|Where-Object {$_.kind-ceq 'sample'-and $_.stage-ceq 'refresh_build'})[0]
+$reuse=@($rows|Where-Object {$_.kind-ceq 'sample'-and $_.stage-ceq 'reservation_reuse'})[0]
+$swap=$fresh.wall_ns;$fresh.wall_ns=$reuse.wall_ns;$reuse.wall_ns=$swap
+$rows|Export-Csv (Join-Path $dir preparation.csv) -NoTypeInformation
+$request=@{Directory=$dir;Metadata=(Get-Content (Join-Path $canonical metadata.json) -Raw|ConvertFrom-Json);Frames=@(Import-Csv (Join-Path $canonical frames.csv));Intervals=@(Import-Csv (Join-Path $canonical intervals.csv))}
+$failure=$null;try{Read-Phase8NativeRefreshReuse @request|Out-Null}catch{$failure=$_.Exception.Message}
+if(-not $failure-or $failure-notlike '*Refresh*'){throw "Refresh swapped actual timers accepted/wrong failure: $failure"};$cases++
+
+foreach($case in @('schema','policy','anchors','preparation','missing-work','order','duplicate','missing-reset','mapping','tail','total-work','branch-count','parser-count','overlay-count','baseline-reuse','optimized-rebuild','unit','zero-time','wall','no-live-parent','omitted-builds','overflow','negative','old-map-child','branch-child-wall','branch-swap','build-class-wall','reuse-class-wall','unchanged-class-wall','reuse-class-child')){
+ $policy=if($case-cin @('branch-swap','build-class-wall','reuse-class-wall','unchanged-class-wall','reuse-class-child')){'optimized'}else{'baseline'}
+ $request=Good $case $policy;$path=Join-Path $request.Directory preparation.csv;$rows=@(Import-Csv $path)
  switch($case){
   schema{$request.Metadata.schema=4}
   policy{$request.Metadata.refresh_reuse='unknown'}
@@ -74,6 +97,11 @@ foreach($case in @('schema','policy','anchors','preparation','missing-work','ord
   negative{$rows[9].wall_ns='-1'}
   old-map-child{$rows[6].calls='0';$rows[6].wall_ns='0'}
   branch-child-wall{foreach($i in @(9,10,12,13)){$rows[$i].wall_ns='1'}}
+  branch-swap{$swap=$rows[9].wall_ns;$rows[9].wall_ns=$rows[11].wall_ns;$rows[11].wall_ns=$swap}
+  build-class-wall{$rows[9].wall_ns='50000'}
+  reuse-class-wall{$rows[11].wall_ns='50000'}
+  unchanged-class-wall{$rows[13].wall_ns='50000'}
+  reuse-class-child{$rows[9].wall_ns='18000';$rows[11].wall_ns='1';$rows[12].wall_ns='1'}
  }
  $rows|Export-Csv $path -NoTypeInformation
  if($case-ceq 'tail'){[IO.File]::WriteAllText($path,([IO.File]::ReadAllText($path)).TrimEnd("`r","`n"))}
@@ -93,4 +121,33 @@ if($SmokeDirectory){
   if(-not $failure-or $failure-notlike '*protocol*'-or (Test-Path (Join-Path $dir verification.json))){throw "Refresh downgrade certified: $version/$failure"};$cases++
  }
 }
-Write-Output "PASS: $cases refresh reuse graph/detail cases ($root)"
+# Check the actual evidence bytes under both Git text-conversion modes. This
+# catches a valid local archive that cannot survive check-in or Windows checkout.
+$checkoutPaths=[Collections.Generic.List[string]]::new()
+foreach($archive in @('2026-12-03-refresh-reuse','2026-12-03-refresh-reuse-corrected')){
+ $relative='docs/performance/'+$archive
+ $manifest=Join-Path $repo ($relative+'/raw-captures.csv')
+ if(-not (Test-Path -LiteralPath $manifest)){if($archive-ceq '2026-12-03-refresh-reuse'){throw 'Refresh original archive missing'};continue}
+ $validation=Get-Content (Join-Path $repo ($relative+'/validation.json')) -Raw|ConvertFrom-Json
+ $environment=Get-Content (Join-Path $repo ($relative+'/environment.json')) -Raw|ConvertFrom-Json
+ $pins=@(Import-Csv -LiteralPath $manifest|ForEach-Object {[pscustomobject]@{path=$relative+'/'+$_.cohort+'/'+$_.file;sha256=$_.sha256}})
+ $pins+=@([pscustomobject]@{path=$relative+'/environment.json';sha256=$validation.environment_sha256},[pscustomobject]@{path=$relative+'/raw-captures.csv';sha256=$validation.raw_manifest_sha256},[pscustomobject]@{path=$relative+'/Cargo.lock.snapshot';sha256=$environment.lock_sha256})
+ foreach($pin in $pins){
+  if($pin.path-cnotmatch '^docs/performance/[A-Za-z0-9./_-]+$'-or $pin.path.Contains('..')-or (Get-FileHash -LiteralPath (Join-Path $repo $pin.path)).Hash-cne $pin.sha256){throw "Refresh checkout raw/root pin differs: $($pin.path)"}
+  $checkoutPaths.Add($pin.path)
+ }
+}
+Push-Location -LiteralPath $repo
+try{
+ $unfiltered=@($checkoutPaths|git hash-object --no-filters --stdin-paths)
+ if($LASTEXITCODE-ne 0-or $unfiltered.Count-ne $checkoutPaths.Count){throw 'Refresh unfiltered Git byte check failed'}
+ foreach($mode in @('false','true')){
+  $filtered=@($checkoutPaths|git -c "core.autocrlf=$mode" hash-object --stdin-paths)
+  if($LASTEXITCODE-ne 0-or $filtered.Count-ne $checkoutPaths.Count){throw 'Refresh filtered Git byte check failed'}
+  for($i=0;$i-lt $checkoutPaths.Count;$i++){if($filtered[$i]-cne $unfiltered[$i]){throw "Refresh archive bytes change with core.autocrlf=${mode}: $($checkoutPaths[$i])"}}
+ }
+ $attributes=@($checkoutPaths|git check-attr --stdin text)
+ if($LASTEXITCODE-ne 0-or $attributes.Count-ne $checkoutPaths.Count-or @($attributes|Where-Object {-not $_.EndsWith(': text: unset',[StringComparison]::Ordinal)}).Count){throw 'Refresh archive checkout text conversion is not disabled'}
+}finally{Pop-Location}
+$cases++
+Write-Output "PASS: $cases refresh reuse graph/detail/checkout cases ($root)"

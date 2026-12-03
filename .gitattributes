@@ -13,3 +13,5 @@ docs/performance/2026-12-02-render-preparation/** -text whitespace=cr-at-eol
 docs/performance/2026-12-02-render-preparation-initial/** -text whitespace=cr-at-eol
 docs/performance/2026-12-03-anchor-layout/** -text whitespace=cr-at-eol
 docs/performance/2026-12-03-anchor-layout-corrected/** -text whitespace=cr-at-eol
+docs/performance/2026-12-03-refresh-reuse/** -text whitespace=cr-at-eol
+docs/performance/2026-12-03-refresh-reuse-corrected/** -text whitespace=cr-at-eol
