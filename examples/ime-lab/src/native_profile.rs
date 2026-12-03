@@ -28,6 +28,45 @@ struct Config {
     preparation: &'static str,
     anchor_layout: &'static str,
     refresh_reuse: &'static str,
+    first_refresh: &'static str,
+    action: Action,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Action {
+    Edit,
+    Selection,
+}
+impl Action {
+    fn parse(value: &str) -> Result<Self, String> {
+        match value {
+            "edit" => Ok(Self::Edit),
+            "selection" => Ok(Self::Selection),
+            _ => Err("unsupported native action".into()),
+        }
+    }
+    fn name(self) -> &'static str {
+        match self {
+            Self::Edit => "edit",
+            Self::Selection => "selection",
+        }
+    }
+    fn expected_source(self, original: &str, changed: bool) -> String {
+        if self == Self::Edit && changed {
+            format!("x{original}")
+        } else {
+            original.to_owned()
+        }
+    }
+    fn restores_with_undo(self) -> bool {
+        self == Self::Edit
+    }
+}
+fn parse_first_refresh(value: &str) -> Result<&'static str, String> {
+    match value {
+        "baseline" => Ok("baseline"),
+        "optimized" => Ok("optimized"),
+        _ => Err("unsupported native first-refresh policy".into()),
+    }
 }
 fn parse_refresh_reuse(value: &str) -> Result<&'static str, String> {
     match value {
@@ -85,6 +124,8 @@ impl Config {
             preparation: "indexed",
             anchor_layout: "optimized",
             refresh_reuse: "baseline",
+            first_refresh: "baseline",
+            action: Action::Edit,
         })
     }
     fn from_env() -> Result<Option<Self>, String> {
@@ -102,13 +143,18 @@ impl Config {
         )?;
         config.preparation = parse_preparation(&get("MDEDIT_NATIVE_PREPARATION")?)?;
         if config.preparation != "indexed" {
-            return Err("protocol5 requires indexed display cursors".into());
+            return Err("protocol6 requires indexed display cursors".into());
         }
         config.anchor_layout = parse_anchor_layout(&get("MDEDIT_NATIVE_ANCHOR_LAYOUT")?)?;
         if config.anchor_layout != "optimized" {
-            return Err("protocol5 requires optimized anchor layout".into());
+            return Err("protocol6 requires optimized anchor layout".into());
         }
         config.refresh_reuse = parse_refresh_reuse(&get("MDEDIT_NATIVE_REFRESH_REUSE")?)?;
+        if config.refresh_reuse != "optimized" {
+            return Err("protocol6 requires optimized reservation refresh".into());
+        }
+        config.first_refresh = parse_first_refresh(&get("MDEDIT_NATIVE_FIRST_REFRESH")?)?;
+        config.action = Action::parse(&get("MDEDIT_NATIVE_ACTION")?)?;
         Ok(Some(config))
     }
 }
@@ -240,6 +286,7 @@ struct Trace {
     live_work_active: bool,
     anchor_layout: &'static str,
     refresh_reuse: &'static str,
+    action: Action,
 }
 #[derive(Clone, Copy)]
 pub(crate) struct WidgetMappingSample {
@@ -305,9 +352,15 @@ pub(crate) enum WorkKind {
     ReservationReuse,
     CompositionReuse,
     RefreshUnchanged,
+    SourcePrepare,
+    SourceReuse,
+    SourceRelease,
+    SourceSnapshot,
+    SourceCheck,
+    RefreshProjection,
 }
 impl WorkKind {
-    const ALL: [Self; 14] = [
+    const ALL: [Self; 20] = [
         Self::Map,
         Self::Cursor,
         Self::Runs,
@@ -322,6 +375,12 @@ impl WorkKind {
         Self::ReservationReuse,
         Self::CompositionReuse,
         Self::RefreshUnchanged,
+        Self::SourcePrepare,
+        Self::SourceReuse,
+        Self::SourceRelease,
+        Self::SourceSnapshot,
+        Self::SourceCheck,
+        Self::RefreshProjection,
     ];
     fn is_map_child(self) -> bool {
         matches!(
@@ -337,10 +396,24 @@ impl WorkKind {
                 | Self::ReservationReuse
                 | Self::CompositionReuse
                 | Self::RefreshUnchanged
+                | Self::RefreshProjection
+        )
+    }
+    fn is_source(self) -> bool {
+        matches!(
+            self,
+            Self::SourcePrepare
+                | Self::SourceReuse
+                | Self::SourceRelease
+                | Self::SourceSnapshot
+                | Self::SourceCheck
         )
     }
     fn enabled_under(self, stages: bool, root: bool, map: bool, live: bool) -> bool {
-        stages && root && (!self.is_map_child() || map) && (!self.is_refresh() || live)
+        stages
+            && root
+            && (!self.is_map_child() || map)
+            && (!(self.is_refresh() || self.is_source()) || live)
     }
     fn name(self) -> &'static str {
         match self {
@@ -358,6 +431,12 @@ impl WorkKind {
             Self::ReservationReuse => "reservation_reuse",
             Self::CompositionReuse => "composition_reuse",
             Self::RefreshUnchanged => "refresh_unchanged",
+            Self::SourcePrepare => "source_prepare",
+            Self::SourceReuse => "source_reuse",
+            Self::SourceRelease => "source_release",
+            Self::SourceSnapshot => "source_snapshot",
+            Self::SourceCheck => "source_check",
+            Self::RefreshProjection => "refresh_projection",
         }
     }
 }
@@ -368,7 +447,7 @@ struct WorkSummary {
     ns: u64,
 }
 #[derive(Default)]
-struct WorkStats([WorkSummary; 14]);
+struct WorkStats([WorkSummary; 20]);
 impl WorkStats {
     fn record(&mut self, kind: WorkKind, units: u64, ns: u64) {
         let row = &mut self.0[kind as usize];
@@ -376,7 +455,7 @@ impl WorkStats {
         row.units = row.units.checked_add(units).expect("native work units");
         row.ns = row.ns.checked_add(ns).expect("native work duration");
     }
-    fn take(&mut self) -> [WorkSummary; 14] {
+    fn take(&mut self) -> [WorkSummary; 20] {
         std::mem::take(&mut self.0)
     }
 }
@@ -423,7 +502,7 @@ impl Drop for WorkScope {
                     "native work crossed root"
                 );
                 trace.work.record(kind, units, ns);
-                if kind.is_refresh() {
+                if kind.is_refresh() || kind.is_source() {
                     assert!(trace.live_work_active, "refresh work crossed live parent");
                 }
                 if matches!(kind, WorkKind::Map) {
@@ -532,6 +611,7 @@ pub(crate) struct Driver {
     due: Instant,
     initialized: bool,
     editing: bool,
+    action: Action,
 }
 impl Driver {
     pub(crate) fn source(&self) -> &str {
@@ -565,7 +645,7 @@ impl Driver {
             };
             client.request(
                 &format!(
-                    "hello,5,{},{},{},{},{},{},{},{},{},{},{},{}",
+                    "hello,6,{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
                     config.run_id,
                     std::process::id(),
                     handle.hwnd.get(),
@@ -577,7 +657,9 @@ impl Driver {
                     digest(&source),
                     config.preparation,
                     config.anchor_layout,
-                    config.refresh_reuse
+                    config.refresh_reuse,
+                    config.first_refresh,
+                    config.action.name(),
                 ),
                 "ok,hello",
             );
@@ -597,6 +679,7 @@ impl Driver {
                 live_work_active: false,
                 anchor_layout: config.anchor_layout,
                 refresh_reuse: config.refresh_reuse,
+                action: config.action,
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -606,6 +689,7 @@ impl Driver {
                 due: Instant::now(),
                 initialized: false,
                 editing: false,
+                action: config.action,
             }))
         }
     }
@@ -629,9 +713,11 @@ impl Driver {
             } else {
                 assert!(self.editing);
                 self.schedule.presented().expect("native scenario present");
-                state
-                    .apply_input(EditorInput::Undo)
-                    .expect("native scenario undo");
+                if self.action.restores_with_undo() {
+                    state
+                        .apply_input(EditorInput::Undo)
+                        .expect("native scenario undo");
+                }
                 state
                     .session
                     .set_caret(Anchor::new(TextSize::ZERO, Affinity::After));
@@ -713,7 +799,15 @@ impl Driver {
                 .begin_root(kind, sample, "edit_total")
         });
         self.editing = true;
-        state.insert_text("x");
+        match self.action {
+            Action::Edit => state.insert_text("x"),
+            Action::Selection => {
+                state
+                    .session
+                    .set_caret(Anchor::new(TextSize::new(1), Affinity::After));
+                state.after_caret_action();
+            }
+        }
         event_loop.set_control_flow(ControlFlow::Wait);
     }
 }
@@ -770,7 +864,7 @@ pub(crate) fn presented(state: &crate::WindowState) {
                             "reset",
                             kind,
                             sample,
-                            [WorkSummary::default(); 14],
+                            [WorkSummary::default(); 20],
                             trace.mapping.take(),
                         )
                     })
@@ -786,12 +880,8 @@ pub(crate) fn presented(state: &crate::WindowState) {
             let edited = record == "frame" && kind != "startup";
             let expected = TRACE.with(|slot| {
                 let slot = slot.borrow();
-                let original = &slot.as_ref().expect("native trace").source;
-                if edited {
-                    format!("x{original}")
-                } else {
-                    original.clone()
-                }
+                let trace = slot.as_ref().expect("native trace");
+                trace.action.expected_source(&trace.source, edited)
             });
             let mut reference_session =
                 EditorSession::new(&expected).expect("native reference source");
@@ -849,6 +939,50 @@ mod tests {
     use super::*;
 
     #[test]
+    fn first_refresh_source_work_and_actions_keep_their_identity() {
+        assert_eq!(parse_first_refresh("baseline"), Ok("baseline"));
+        assert_eq!(parse_first_refresh("optimized"), Ok("optimized"));
+        assert_eq!(Action::parse("edit"), Ok(Action::Edit));
+        assert_eq!(Action::parse("selection"), Ok(Action::Selection));
+        for invalid in ["", "Edit", "Selection", "unknown"] {
+            assert!(Action::parse(invalid).is_err());
+            assert!(parse_first_refresh(invalid).is_err());
+        }
+        assert_eq!(Action::Edit.expected_source("한\r\nx", true), "x한\r\nx");
+        assert_eq!(Action::Edit.expected_source("한\r\nx", false), "한\r\nx");
+        assert_eq!(
+            Action::Selection.expected_source("한\r\nx", true),
+            "한\r\nx"
+        );
+        assert!(Action::Edit.restores_with_undo());
+        assert!(!Action::Selection.restores_with_undo());
+        assert_eq!(
+            &WorkKind::ALL.map(WorkKind::name)[14..],
+            [
+                "source_prepare",
+                "source_reuse",
+                "source_release",
+                "source_snapshot",
+                "source_check",
+                "refresh_projection",
+            ]
+        );
+        for kind in [
+            WorkKind::SourcePrepare,
+            WorkKind::SourceReuse,
+            WorkKind::SourceRelease,
+            WorkKind::SourceSnapshot,
+            WorkKind::SourceCheck,
+            WorkKind::RefreshProjection,
+        ] {
+            assert!(!kind.enabled_under(false, true, false, true));
+            assert!(!kind.enabled_under(true, false, false, true));
+            assert!(!kind.enabled_under(true, true, false, false));
+            assert!(kind.enabled_under(true, true, false, true));
+        }
+    }
+
+    #[test]
     fn refresh_work_requires_its_live_parent_and_preserves_branch_identity() {
         assert_eq!(parse_refresh_reuse("baseline"), Ok("baseline"));
         assert_eq!(parse_refresh_reuse("optimized"), Ok("optimized"));
@@ -856,7 +990,7 @@ mod tests {
             assert!(parse_refresh_reuse(invalid).is_err());
         }
         assert_eq!(
-            WorkKind::ALL.map(WorkKind::name),
+            &WorkKind::ALL.map(WorkKind::name)[..14],
             [
                 "anchor_map",
                 "anchor_cursor",
@@ -916,7 +1050,7 @@ mod tests {
         assert_eq!(parse_anchor_layout("optimized"), Ok("optimized"));
         assert!(parse_anchor_layout("unknown").is_err());
         assert_eq!(
-            WorkKind::ALL.map(WorkKind::name),
+            &WorkKind::ALL.map(WorkKind::name)[..14],
             [
                 "anchor_map",
                 "anchor_cursor",
@@ -950,7 +1084,7 @@ mod tests {
         stats.record(WorkKind::MapEndpoint, 0, 21);
         stats.record(WorkKind::ReservationSource, 1_000_001, 34);
         let work = stats.take();
-        assert_eq!(work.len(), 14);
+        assert_eq!(work.len(), 20);
         assert_eq!(
             work[4],
             WorkSummary {
@@ -1025,7 +1159,7 @@ mod tests {
             }
         );
         assert_eq!(first[2], WorkSummary::default());
-        assert_eq!(work.take(), [WorkSummary::default(); 14]);
+        assert_eq!(work.take(), [WorkSummary::default(); 20]);
     }
 
     #[test]

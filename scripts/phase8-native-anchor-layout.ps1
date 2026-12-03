@@ -24,7 +24,7 @@ function Assert-Phase8NativeAnchorObserverSpan {
  if($span-gt $ElapsedMs+[decimal]'31.25'-or $span-gt $Lifetime.lifetime_ms+[decimal]'31.25'-or $span-gt $Lifetime.thread_lifetime_ms+[decimal]'31.25'){throw 'Anchor observer span exceeds owned lifetime/elapsed bounds'}
 }
 function Assert-Phase8NativeAnchorLayoutGraph {
- param([object[]]$Children,[long]$Root)
+ param([object[]]$Children,[long]$Root,[switch]$AllowProjectionOnly)
  $direct=@($Children|Where-Object {$_.row.parent-ceq [string]$Root}|Sort-Object id)
  $projected=[Collections.Generic.List[object]]::new();foreach($n in $direct){$projected.Add($n)}
  $nodes=@{};foreach($n in $Children){$nodes[[string]$n.id]=$n}
@@ -34,8 +34,9 @@ function Assert-Phase8NativeAnchorLayoutGraph {
   if($n.row.stage-ceq 'layout_refresh'){
    if($names-cnotmatch '\Alive_refresh,(?:reflow_before,)?display_copy,(?:buffer_update,)?(?:reflow_after,)?caret_map,(?:layout_shape,)?(?:viewport_restore,)?(?:caret_visibility,)?caret_geometry_refresh,ime_area\z'){throw 'Anchor layout child graph differs'}
    $live=$chain[0];$inner=@($Children|Where-Object {$_.row.parent-ceq [string]$live.id}|Sort-Object id);$innerNames=($inner|ForEach-Object {$_.row.stage})-join ','
-   if($innerNames-cnotmatch '\A(?:(?:parse,scan,blocks,delimiters,projection,caret_stops,)?overlay_build)?\z'){throw 'Anchor live refresh graph differs'}
-   foreach($parse in $inner|Where-Object {$_.row.stage-cne 'overlay_build'}){$projected.Add([pscustomobject]@{id=$parse.id;depth=2;row=[pscustomobject]@{parent=[string]$n.id;stage=$parse.row.stage}})}
+   $livePattern=if($AllowProjectionOnly){'\A(?:(?:(?:parse,scan,blocks,delimiters,)?projection,caret_stops,)?overlay_build)?\z'}else{'\A(?:(?:parse,scan,blocks,delimiters,projection,caret_stops,)?overlay_build)?\z'}
+   if($innerNames-cnotmatch $livePattern){throw 'Anchor live refresh graph differs'}
+   if($innerNames.StartsWith('parse,',[StringComparison]::Ordinal)){foreach($parse in $inner|Where-Object {$_.row.stage-cne 'overlay_build'}){$projected.Add([pscustomobject]@{id=$parse.id;depth=2;row=[pscustomobject]@{parent=[string]$n.id;stage=$parse.row.stage}})}}
    foreach($overlay in $inner|Where-Object {$_.row.stage-ceq 'overlay_build'}){
     $steps=@($Children|Where-Object {$_.row.parent-ceq [string]$overlay.id}|Sort-Object id)
     if(($steps|ForEach-Object {$_.row.stage})-join ','-cne 'overlay_match,overlay_splice'){throw 'Anchor overlay child graph differs'}
@@ -53,7 +54,7 @@ function Assert-Phase8NativeAnchorLayoutGraph {
    ($n.depth-eq 4-and $parent.depth-eq 3-and $parent.row.stage-ceq 'overlay_build'))
   if(-not $valid){throw 'Anchor scope parent/depth differs'}
  }
- try{Assert-Phase8NativePreparationGraph -Children $projected.ToArray() -Root $Root}catch{throw "Anchor outer render graph: $($_.Exception.Message)"}
+ try{Assert-Phase8NativePreparationGraph -Children $projected.ToArray() -Root $Root -AllowNoParse:$AllowProjectionOnly}catch{throw "Anchor outer render graph: $($_.Exception.Message)"}
 }
 function Read-Phase8NativeAnchorLayout {
  param([string]$Directory,$Metadata,[object[]]$Frames,[object[]]$Intervals)

@@ -2,15 +2,16 @@ use crate::anchor_layout::Policy;
 use crate::refresh_reuse::Policy as RefreshPolicy;
 use std::{ops::Range, sync::Arc};
 
-use mdedit_core::{Affinity, Anchor, Revision, SelectionSet, TextRange};
+use mdedit_core::{Affinity, Anchor, DocumentSnapshot, Revision, SelectionSet, TextRange};
 use mdedit_input::EditorSession;
 use mdedit_live::{
     CaretDirection, HitBias, ProjectedCaretStops, ProjectedSelectionEndpoint, ProjectedSize,
     ProjectedWidget, Projection, ReflowAnchor, RevealContext, RevealPolicy, WidgetKind,
 };
 use mdedit_markdown::{
-    BlockCache, DelimiterResolver, MarkdownDialect, MarkdownParser, PulldownCmarkParser,
-    obsidian_extension_set,
+    BlockCache, BlockSnapshot, DelimiterResolver, DelimiterSnapshot, ExtensionSet,
+    ExtensionSnapshot, MarkdownDialect, MarkdownParser, ParseStatus, PulldownCmarkParser,
+    SyntaxSnapshot, obsidian_extension_set,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -386,6 +387,83 @@ struct LivePreviewFrame {
     composition_cursor: Option<usize>,
 }
 
+struct SourceArtifacts {
+    document: DocumentSnapshot,
+    syntax: SyntaxSnapshot,
+    scanners: ExtensionSet,
+    extensions: ExtensionSnapshot,
+    blocks: BlockSnapshot,
+    delimiters: DelimiterSnapshot,
+}
+
+/// One immutable preparation, owned by the existing editor-session host.
+/// The Option permits measuring destruction without cloning any artifacts.
+struct PreparedSource {
+    artifacts: Option<SourceArtifacts>,
+}
+
+impl PreparedSource {
+    fn build(session: &EditorSession, block_cache: &mut BlockCache) -> Result<Self, String> {
+        let _bytes = u64::from(
+            session
+                .document()
+                .len()
+                .map_err(|error| format!("source length failed: {error}"))?
+                .get(),
+        );
+        host_work!(SourcePrepare, _bytes, {
+            let document = host_work!(SourceSnapshot, _bytes, session.document().snapshot());
+            let syntax = host_phase!(
+                "parse",
+                PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian())
+            );
+            let scanners = obsidian_extension_set();
+            let extensions = host_phase!("scan", scanners.scan(&document, &syntax))
+                .map_err(|error| format!("extension scan failed: {error}"))?;
+            let blocks = host_phase!("blocks", block_cache.reconcile(&document, &syntax))
+                .map_err(|error| format!("block reconciliation failed: {error}"))?;
+            let delimiters =
+                host_phase!("delimiters", DelimiterResolver.resolve(&document, &syntax))
+                    .map_err(|error| format!("delimiter resolution failed: {error}"))?;
+            Ok(Self {
+                artifacts: Some(SourceArtifacts {
+                    document,
+                    syntax,
+                    scanners,
+                    extensions,
+                    blocks,
+                    delimiters,
+                }),
+            })
+        })
+    }
+
+    fn data(&self) -> &SourceArtifacts {
+        self.artifacts.as_ref().expect("active prepared source")
+    }
+
+    fn matches(&self, session: &EditorSession) -> bool {
+        let data = self.data();
+        data.document.revision() == session.document().revision()
+            && data
+                .document
+                .len()
+                .ok()
+                .zip(session.document().len().ok())
+                .is_some_and(|(cached, current)| cached == current)
+            && data.syntax.status() == ParseStatus::Parsed
+    }
+}
+
+impl Drop for PreparedSource {
+    fn drop(&mut self) {
+        if let Some(data) = self.artifacts.take() {
+            let _bytes = u64::from(data.document.len().expect("prepared source length").get());
+            host_work!(SourceRelease, _bytes, drop(data));
+        }
+    }
+}
+
 impl LivePreviewFrame {
     fn with_reservations(
         mut self,
@@ -431,17 +509,29 @@ impl LivePreviewFrame {
         reservation_key: Arc<()>,
         policy: Policy,
     ) -> Result<Self, String> {
-        let document = session.document().snapshot();
-        let syntax = host_phase!(
-            "parse",
-            PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian())
+        let _bytes = u64::from(
+            session
+                .document()
+                .len()
+                .map_err(|error| error.to_string())?
+                .get(),
         );
-        let extensions = host_phase!("scan", obsidian_extension_set().scan(&document, &syntax))
-            .map_err(|error| format!("extension scan failed: {error}"))?;
-        let blocks = host_phase!("blocks", block_cache.reconcile(&document, &syntax))
-            .map_err(|error| format!("block reconciliation failed: {error}"))?;
-        let delimiters = host_phase!("delimiters", DelimiterResolver.resolve(&document, &syntax))
-            .map_err(|error| format!("delimiter resolution failed: {error}"))?;
+        let _ = host_work!(SourceCheck, _bytes, session.document().revision());
+        let source = PreparedSource::build(session, block_cache)?;
+        Self::from_source(session, &source, reservations, reservation_key, policy)
+    }
+
+    fn from_source(
+        session: &EditorSession,
+        source: &PreparedSource,
+        reservations: &[WidgetBlockReservation],
+        reservation_key: Arc<()>,
+        policy: Policy,
+    ) -> Result<Self, String> {
+        if !source.matches(session) {
+            return Err("prepared source is stale or unavailable".into());
+        }
+        let data = source.data();
 
         let mut context = RevealContext::new();
         for selection in session.selections().ranges() {
@@ -459,12 +549,13 @@ impl LivePreviewFrame {
         // preedit update can remap the caret and reflow the viewport on Windows.
         let projection = host_phase!(
             "projection",
-            Projection::build_with_extensions(
-                &document,
-                &syntax,
-                &blocks,
-                &delimiters,
-                &extensions,
+            Projection::build_with_current_extensions(
+                &data.document,
+                &data.syntax,
+                &data.blocks,
+                &data.delimiters,
+                &data.extensions,
+                &data.scanners,
                 RevealPolicy::ConcealInactive,
                 &context,
             )
@@ -1501,6 +1592,68 @@ mod tests {
         .unwrap();
         assert_eq!(state.display_text(), Some(expected.display_text()));
         assert_eq!(state.preedit_range(), expected.preedit_range());
+    }
+
+    #[test]
+    fn prepared_source_is_independent_of_selection_and_rejects_stale_revision() {
+        let mut session = EditorSession::new("**한**\r\nend").unwrap();
+        session.set_caret(anchor(12, Affinity::After));
+        let source = PreparedSource::build(&session, &mut BlockCache::new()).unwrap();
+        assert!(source.matches(&session));
+        let syntax = &source.data().syntax;
+        assert!(!syntax.root().children().is_empty());
+        let tree = syntax.root().children().as_ptr();
+        let frame = LivePreviewFrame::from_source(
+            &session,
+            &source,
+            &[],
+            Arc::new(()),
+            Policy::optimized(),
+        )
+        .unwrap();
+        assert_eq!(frame.display_text(), "한\r\nend");
+
+        session.set_caret(anchor(2, Affinity::After));
+        assert!(source.matches(&session));
+        let revealed = LivePreviewFrame::from_source(
+            &session,
+            &source,
+            &[],
+            Arc::new(()),
+            Policy::optimized(),
+        )
+        .unwrap();
+        assert_eq!(revealed.display_text(), "**한**\r\nend");
+        assert_eq!(source.data().syntax.root().children().as_ptr(), tree);
+        let fresh = LivePreviewFrame::build(
+            &session,
+            &mut BlockCache::new(),
+            &[],
+            Arc::new(()),
+            Policy::optimized(),
+        )
+        .unwrap();
+        assert_eq!(revealed.display_text(), fresh.display_text());
+        for offset in [0, 2, 5, 7, 9, 12] {
+            for affinity in [Affinity::Before, Affinity::After] {
+                assert_eq!(
+                    revealed.source_anchor_to_display(anchor(offset, affinity)),
+                    fresh.source_anchor_to_display(anchor(offset, affinity))
+                );
+            }
+        }
+        session.handle(EditorInput::InsertText("x".into())).unwrap();
+        assert!(!source.matches(&session));
+        assert!(
+            LivePreviewFrame::from_source(
+                &session,
+                &source,
+                &[],
+                Arc::new(()),
+                Policy::optimized(),
+            )
+            .is_err()
+        );
     }
 
     #[test]
