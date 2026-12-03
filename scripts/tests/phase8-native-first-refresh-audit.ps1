@@ -26,6 +26,15 @@ Audit $dir
 $v=Get-Content (Join-Path $dir 'verification.json') -Raw|ConvertFrom-Json
 if($v.cohorts-ne 12-or $v.accepted_cohorts-ne 12-or $v.accepted_samples-ne 20-or $v.accepted_warmups-ne 4-or $v.mapping_proofs-ne 60-or -not $v.optimization_accepted-or -not $v.paired_source_path_passed){throw 'First-refresh archive/gate membership differs'}
 if(-not $Evidence-and $v.ui_cpu_reduction_percent-ne 50){throw 'First-refresh synthetic literal gate differs'}
+$cohortIdentities=@{};foreach($cohort in (Import-Csv (Join-Path $dir cohorts.csv))){$cohortIdentities[$cohort.cohort]=$cohort}
+$breakdownRows=@(Import-Csv (Join-Path $dir first-refresh-breakdown.csv))
+if($breakdownRows.Count-eq 0){throw 'First-refresh breakdown identity rows missing'}
+foreach($row in $breakdownRows){
+ $identity=$cohortIdentities[$row.cohort]
+ if($null-eq $identity-or $row.action-cne $Action-or $row.action-cne $identity.action-or $row.first_refresh-cne $identity.first_refresh-or $row.first_refresh-cnotin @('baseline','optimized')){throw 'First-refresh breakdown action/first_refresh identity differs'}
+}
+if((@($breakdownRows.first_refresh|Sort-Object -Unique)-join ',')-cne 'baseline,optimized'){throw 'First-refresh breakdown policy membership differs'}
+Write-Output "PASS breakdown row identities ($Action; baseline/optimized)"
 $cases=1
 $caseFailures=0
 function Check-Case($name,$operation){try{& $operation;$script:cases++;Write-Output "PASS check-$name"}catch{$script:caseFailures++;Write-Output "FAIL check-${name}: $($_.Exception.Message)"}}
