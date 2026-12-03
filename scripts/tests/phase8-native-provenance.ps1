@@ -36,4 +36,12 @@ foreach($version in @(1,2,3,4)){
  $failure=$null;try{Assert-Phase8NativeProducerProtocol -Build $build -Protocol $version -Repository $repo}catch{$failure=$_.Exception.Message}
  if(-not $failure-or $failure-notlike '*protocol*'){throw "Native protocol5 producer mislabeled as $version"};$cases++
 }
+$producer='624c96781fc565e824662c481733ab48ad7ef553'
+$sourceBytes=Read-Phase8GitBytes $repo @('show',($producer+':'+$sourceFile)) 'Pinned protocol6 probe source unavailable'
+$build=[pscustomobject]@{source_commit=$producer;source_sha256=[pscustomobject]@{$sourceFile=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($sourceBytes))}}
+Assert-Phase8NativeProducerProtocol -Build $build -Protocol 6 -Repository $repo;$cases++
+foreach($version in @(1,2,3,4,5)){
+ $failure=$null;try{Assert-Phase8NativeProducerProtocol -Build $build -Protocol $version -Repository $repo}catch{$failure=$_.Exception.Message}
+ if(-not $failure-or $failure-notlike '*protocol*'){throw "Native protocol6 producer mislabeled as $version"};$cases++
+}
 Write-Output "PASS: $cases native artifact/provenance cases"

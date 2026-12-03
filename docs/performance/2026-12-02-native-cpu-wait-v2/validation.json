@@ -16,7 +16,7 @@
     "scripts/tests/phase8-native-audit.ps1": "E7BEC7468737F704CBC79E36744B912BB0AAE06CC71E628E3AF4FE6ED0614F6E",
     "scripts/phase8-evidence-identities.ps1": "2D33F1010B382F08C06612BE3519AFD2204B72D676F80294D529141E75E43EBD",
     "docs/performance/2026-12-02-native-cpu-wait/audit-evidence.ps1": "50B091CC6E64220CDD008E813833D284791EADAD0AD22E7574936AC16913A484",
-    "scripts/tests/phase8-native-provenance.ps1": "B0487C84FD5ED9A54A15BBD8785EF8B0755E411B28B8766FFEC5ADCC7C4BD155",
+    "scripts/tests/phase8-native-provenance.ps1": "66E57C0FD1D9DB6BA32E5856AF442A3C739E5ED426C2D22678F5D81FD0DB3361",
     "scripts/build-phase8-native.ps1": "CA6C39644DA3A356D721251D2519B19E805ADAE8EB9D9DF49AE63878F4D63D3C"
   },
   "measurement": "External CPU brackets include boundary overhead; residual lower bound is counter-relative, not exact wait attribution",
