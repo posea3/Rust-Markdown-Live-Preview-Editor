@@ -98,6 +98,15 @@ $failure=$null;try{Assert-Phase8NativeAnchorLayoutGraph -Children $graphNodes.To
 if(-not $failure){throw 'Historical graph accepted projection-only refresh'};$cases++
 Assert-Phase8NativeAnchorLayoutGraph -Children $graphNodes.ToArray() -Root 1 -AllowProjectionOnly
 $cases++
+$textStages=@('table_specs','table_buffers','card_specs','card_buffers','text_areas','text_prepare')
+$unchangedText=@($graphNodes|Where-Object {$_.row.stage-cnotin $textStages})
+$failure=$null;try{Assert-Phase8NativeAnchorLayoutGraph -Children $unchangedText -Root 1}catch{$failure=$_.Exception.Message}
+if(-not $failure){throw 'Historical graph accepted unchanged first text preparation'};$cases++
+Assert-Phase8NativeAnchorLayoutGraph -Children $unchangedText -Root 1 -AllowProjectionOnly
+$cases++
+$partialText=@($graphNodes|Where-Object {$_.row.stage-cne 'text_prepare'})
+$failure=$null;try{Assert-Phase8NativeAnchorLayoutGraph -Children $partialText -Root 1 -AllowProjectionOnly}catch{$failure=$_.Exception.Message}
+if(-not $failure){throw 'Protocol6 graph accepted partial text preparation'};$cases++
 if($SmokeDirectory){
  $dir=Join-Path $root native6;Copy-Item -LiteralPath $SmokeDirectory -Destination $dir -Recurse -Force
  & (Join-Path $repo scripts/extract-phase8-native.ps1) -Directory $dir|Out-Null

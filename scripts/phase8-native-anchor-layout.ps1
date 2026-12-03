@@ -54,7 +54,7 @@ function Assert-Phase8NativeAnchorLayoutGraph {
    ($n.depth-eq 4-and $parent.depth-eq 3-and $parent.row.stage-ceq 'overlay_build'))
   if(-not $valid){throw 'Anchor scope parent/depth differs'}
  }
- try{Assert-Phase8NativePreparationGraph -Children $projected.ToArray() -Root $Root -AllowNoParse:$AllowProjectionOnly}catch{throw "Anchor outer render graph: $($_.Exception.Message)"}
+ try{Assert-Phase8NativePreparationGraph -Children $projected.ToArray() -Root $Root -AllowNoParse:$AllowProjectionOnly -AllowUnchangedText:$AllowProjectionOnly}catch{throw "Anchor outer render graph: $($_.Exception.Message)"}
 }
 function Read-Phase8NativeAnchorLayout {
  param([string]$Directory,$Metadata,[object[]]$Frames,[object[]]$Intervals)
