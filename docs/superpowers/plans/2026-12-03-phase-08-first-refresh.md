@@ -58,8 +58,8 @@
 **Interfaces:** Get-Phase8FirstRefreshSchedule, Get-Phase8FirstRefreshComparison and source breakdown; safe archive auditor parameterized by action and bound to its metadata. Selection uses original10%/31.25ms gate plus cache-path work; edit separate strict non-regression gate/fresh-first work.
 
 - [x] RED→GREEN fixed schedule/gates/counter/first-refresh work models and complete synthetic/archive negatives: action/source/caret/reset/policy/protocol/source/tool/lifetime/omission/guard/replay/rollback/ownership/sibling safety. Positive copies remain verbatim.
-- [ ] Complete required whole Rust/old+new PS suites, commit tooling, clean frozen oneproducer/binary, then capture all12selection and all12edit sequentially with all outcomes retained. Reanalyze and run both actual archive integrity suites.
-- [ ] Retain normal cache only if both gates pass; otherwise revert normal default and publish failures. Report source preparation/check/release, first-refresh parse/projection/caret, controls, separate edit/selection results, retained-memory/teardown costs and remaining work; update README/roadmap and commit evidence.
+- [x] Complete required whole Rust/old+new PS suites, commit tooling, clean frozen oneproducer/binary, then capture all12selection and all12edit sequentially with all outcomes retained. Reanalyze and run both actual archive integrity suites.
+- [x] Retain normal cache only if both gates pass; otherwise revert normal default and publish failures. Report source preparation/check/release, first-refresh parse/projection/caret, controls, separate edit/selection results, retained-memory/teardown costs and remaining work; update README/roadmap and commit evidence.
 
 ## Task4 — final review and delivery
 
