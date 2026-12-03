@@ -1,4 +1,6 @@
-# Slice 16 reservation-only refresh reuse — protocol 5
+# First complete Slice 16 reservation-only refresh reuse — protocol 5
+
+This first experiment remains preserved under its original producer. The [corrected complete experiment](../2026-12-03-refresh-reuse-corrected/README.md) repeats all 12 processes after the final review's composition-error invalidation fix and supplies the final performance claim. Producers and roles are kept separate. Git attributes restore/preserve the original captured bytes; raw/source/environment pins remain unchanged, while current validators were strengthened.
 
 Owned process lifetimes span 2026-12-03 12:19:15–12:22:29 Asia/Seoul. [Report, measurements and limits](../../phase-08-refresh-reuse.md). Producer `1ce52ac5fb1e312416548fd6cb5981fe9ce8cf11` and one executable SHA256 `B8A99C2657C1219410F909FC140F7D86CEAAE1FD1E3F645F1DF35BF6E54E7F08` serve both refresh_reuse policies. Both retain preparation=indexed and anchor_layout=optimized. The frozen manifest binds 338 producer sources; validation separately binds 40 current tools and 132 raw files. No executable or bit-identical rebuild claim is published.
 

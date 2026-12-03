@@ -1,0 +1,22 @@
+{
+  "controls": 3,
+  "counter_margin_ns": 31250000,
+  "protocol": 5,
+  "startup": 1,
+  "fixture": "mixed-100kb",
+  "warmups": 1.0,
+  "resets": 4.0,
+  "intervals": 8,
+  "refresh_reuse": "baseline",
+  "preparation": "indexed",
+  "viewport": "960|680|4607182418800017408",
+  "contexts": 13,
+  "samples": 3.0,
+  "role": "total",
+  "anchor_layout": "optimized",
+  "display_context_digest": "13703759361502724238",
+  "mapping_proofs": 9,
+  "run_id": "b24cb2ab37bb4e13adacae66e9c1ca36",
+  "formal": true,
+  "display_digest": "4560920910548671796"
+}

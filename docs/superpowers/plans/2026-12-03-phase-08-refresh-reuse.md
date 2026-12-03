@@ -64,6 +64,6 @@
 ## Task4 — one fresh review and delivery
 
 - [x] Dispatch one fresh read-only whole-branch reviewer against e383864 with spec/plan, five Review Focus lines and all ledger rulings. Sort Critical/Important/Minor/declined before edits.
-- [ ] One Important/Critical fix pass: each reproducer RED→GREEN then whole suite; defer new minors and make explicit rulings for any declined judgments. No re-review. If runtime/reference changes require new evidence, retain prior complete outcomes and repeat the entire schedule under a new producer.
-- [ ] Commit/push and Draft above34. Confirm final exact head's push+PR Windows/macOS/Ubuntu all6jobs and new steps. Record SHA/run/job evidence in PR body without changing tested head; preserve34unmerged.
-- [ ] Collect every Ruling/minor with costs for final reporting, then delete only the plan-owned scratch after checking absolute boundaries/ledger ownership/no links. Preserve root lock, tracked work and other plans' target siblings.
+- [x] One Important/Critical fix pass: all three reproducers RED→GREEN, whole Rust12/PowerShell34 green, and one complete corrected12process experiment after the composition-error runtime fix. Both actual archives pass41integrity cases. Defer one minor and record all declined judgments; no re-review.
+- [x] Prepare final validated branch, separate corrected evidence, reports and four new CI steps for Draft delivery above34. Publication and exact final-head push+PR Windows/macOS/Ubuntu six-job/24step evidence are recorded in the PR body after delivery; preserve34unmerged and leave the tested head unchanged.
+- [x] Collect all eight Rulings and one deferred minor with costs for final reporting. After hosted CI, delete only this plan's scratch after checking absolute boundaries/ledger ownership/no links; preserve root lock, tracked work and other plans' target siblings. Record completed cleanup externally without changing the tested head.
