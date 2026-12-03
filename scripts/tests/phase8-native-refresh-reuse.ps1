@@ -19,15 +19,20 @@ function Good($name,$policy='baseline',$role='stages'){
    $seq++;$rootId=$seq
    $intervals.Add([pscustomobject]@{seq=$seq;parent=0;root=$seq;kind=$frame.kind;sample=$frame.sample;stage='edit_total';wall_ns=10000000})
    if($role-ceq 'stages'){
-    $stages=@('table_specs','card_specs','widget_geometry','image_draws','math_draws','reservation_collect')+@('overlay_match')*3+@('overlay_build')*3+@('live_refresh')*4
-    $parses=if($policy-ceq 'baseline'){2}else{1}
-    for($p=0;$p-lt $parses;$p++){$stages+=@('parse','scan','blocks','delimiters','projection','caret_stops')}
-    foreach($stage in $stages){$seq++;$intervals.Add([pscustomobject]@{seq=$seq;parent=$rootId;root=$rootId;kind=$frame.kind;sample=$frame.sample;stage=$stage;wall_ns=2000})}
+    foreach($stage in @('table_specs','card_specs','widget_geometry','image_draws','math_draws','reservation_collect')){$seq++;$intervals.Add([pscustomobject]@{seq=$seq;parent=$rootId;root=$rootId;kind=$frame.kind;sample=$frame.sample;stage=$stage;wall_ns=2000})}
+    for($refresh=0;$refresh-lt 4;$refresh++){
+     $seq++;$liveId=$seq;$intervals.Add([pscustomobject]@{seq=$seq;parent=$rootId;root=$rootId;kind=$frame.kind;sample=$frame.sample;stage='live_refresh';wall_ns=20000})
+     if($refresh-eq 0-or ($refresh-eq 1-and $policy-ceq 'baseline')){foreach($stage in @('parse','scan','blocks','delimiters','projection','caret_stops')){$seq++;$intervals.Add([pscustomobject]@{seq=$seq;parent=$liveId;root=$rootId;kind=$frame.kind;sample=$frame.sample;stage=$stage;wall_ns=1000})}}
+     if($refresh-lt 3){
+      $seq++;$overlayId=$seq;$intervals.Add([pscustomobject]@{seq=$seq;parent=$liveId;root=$rootId;kind=$frame.kind;sample=$frame.sample;stage='overlay_build';wall_ns=2000})
+      foreach($stage in @('overlay_match','overlay_splice')){$seq++;$intervals.Add([pscustomobject]@{seq=$seq;parent=$overlayId;root=$rootId;kind=$frame.kind;sample=$frame.sample;stage=$stage;wall_ns=1000})}
+     }
+    }
    }
    foreach($stage in $names){
     $calls=if($role-ceq 'total'){0}elseif($stage-ceq 'reservation_rebuild'){[int]($policy-ceq 'baseline')}elseif($stage-ceq 'reservation_reuse'){[int]($policy-ceq 'optimized')}elseif($stage-ceq 'overlay_lookup'){3}elseif($stage-cin @('reservation_source','refresh_build','composition_reuse','refresh_unchanged')){1}else{8}
     $units=if($role-ceq 'total'){0}elseif($stage-ceq 'anchor_cursor'){128}elseif($stage-cin @('map_check','map_reservation')){56}elseif($stage-ceq 'reservation_source'){[long]$frame.source_bytes}elseif($stage-ceq 'overlay_lookup'){49}else{0}
-    $ns=if($calls-eq 0){0}elseif($stage-like 'map_*'){100}else{1000}
+    $ns=if($calls-eq 0){0}elseif($stage-like 'map_*'){100}elseif($stage-cin @('refresh_build','reservation_rebuild')){10000}elseif($stage-cin @('reservation_reuse','composition_reuse')){4000}else{1000}
     $rows.Add([pscustomobject]@{record='work';run_id=$meta.run_id;kind=$frame.kind;sample=$frame.sample;point='frame';stage=$stage;calls=$calls;units=$units;wall_ns=$ns;digest=0;reference_digest=0})
    }
   }
@@ -42,7 +47,7 @@ foreach($policy in @('baseline','optimized')){foreach($role in @('stages','total
  if($result.mapping_proofs-ne 3-or $result.summary.Count-ne 28){throw 'Refresh positive membership differs'}
  $script:cases++
 }}
-foreach($case in @('schema','policy','anchors','preparation','missing-work','order','duplicate','missing-reset','mapping','tail','total-work','branch-count','parser-count','overlay-count','baseline-reuse','optimized-rebuild','unit','zero-time','wall','no-live-parent','omitted-builds','overflow','negative','old-map-child')){
+foreach($case in @('schema','policy','anchors','preparation','missing-work','order','duplicate','missing-reset','mapping','tail','total-work','branch-count','parser-count','overlay-count','baseline-reuse','optimized-rebuild','unit','zero-time','wall','no-live-parent','omitted-builds','overflow','negative','old-map-child','branch-child-wall')){
  $request=Good $case;$path=Join-Path $request.Directory preparation.csv;$rows=@(Import-Csv $path)
  switch($case){
   schema{$request.Metadata.schema=4}
@@ -68,6 +73,7 @@ foreach($case in @('schema','policy','anchors','preparation','missing-work','ord
   overflow{$rows[9].calls='18446744073709551616'}
   negative{$rows[9].wall_ns='-1'}
   old-map-child{$rows[6].calls='0';$rows[6].wall_ns='0'}
+  branch-child-wall{foreach($i in @(9,10,12,13)){$rows[$i].wall_ns='1'}}
  }
  $rows|Export-Csv $path -NoTypeInformation
  if($case-ceq 'tail'){[IO.File]::WriteAllText($path,([IO.File]::ReadAllText($path)).TrimEnd("`r","`n"))}

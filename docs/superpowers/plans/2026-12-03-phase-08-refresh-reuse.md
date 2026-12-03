@@ -18,6 +18,7 @@
 - preparation=indexed and anchor_layout=optimized in both new policies; protocol5 refresh_reuse=baseline|optimized.
 - Ordered14work rows: original nine then refresh_build,reservation_rebuild,reservation_reuse,composition_reuse,refresh_unchanged. Existing11-column preparation.csv shape and scope hierarchy stay fixed.
 - Same12-process counterbalanced schedule, guards90s/1.5GB/5s; all12complete, both total-pair savings>31.25ms and total UI median reduction>=10% to retain default.
+- Both stage pairs must show matching positive fresh builds and matching positive baseline reservation-rebuild versus candidate reservation-reuse calls, with no opposite branch/composition reuse; otherwise retain no default claim.
 - Fresh full-build reference after root end acknowledgement; no concurrent builds/tests during capture, selective replacement or producer/role pooling.
 - Raw/source/binary/lock/current-tool bindings remain distinct. Audit safe ownership before invalidation; verbatim positive copies; copy/direct-reanalysis barrier; preserve CI caller exit codes.
 
@@ -45,18 +46,18 @@
 
 **Interfaces:** Consumes Task1 guard/classification/work and reference APIs. Produces optimized policy and an owned-frame refresh_reservations operation with before/after reflow and atomic frame invalidation. Normal optimized path remains provisional until the native gate.
 
-- [ ] RED: reservation-only refresh keeps nonempty projection text storage/caret-stop basis while fresh reference display/widgets/source offsets/reflow remain identical. Add literal endpoint/reflow and differential add/change/remove/equal/A→B→A/Unicode/CRLF cases.
-- [ ] RED: changed revision/Undo/selection/reveal/preedit/commit/cancel falls back or follows the existing composition path; invalid overlay clears the frame and recovery succeeds. Test asset-like reservations and unchanged frame behavior.
-- [ ] Implement taking the eligible current frame, computing old reflow, replacing reservations/key and rebuilding overlays, then restoring on success. Add optimized native policy; normal policy is zero-sized. No cloned projection/tree or extra persistent source/geometry cache.
-- [ ] GREEN: whole default/native tests, fmt/check/Clippy, actual10KB3-edit/reset smokes in both roles/policies with independent proofs. Commit the candidate.
+- [x] RED: reservation-only refresh keeps nonempty projection text storage/caret-stop basis while fresh reference display/widgets/source offsets/reflow remain identical. Add literal endpoint/reflow and differential add/change/remove/equal/A→B→A/Unicode/CRLF cases.
+- [x] RED: changed revision/Undo/selection/reveal/preedit/commit/cancel falls back or follows the existing composition path; invalid overlay clears the frame and recovery succeeds. Test asset-like reservations and unchanged frame behavior.
+- [x] Implement taking the eligible current frame, computing old reflow, replacing reservations/key and rebuilding overlays, then restoring on success. Add optimized native policy; normal policy is zero-sized. No cloned projection/tree or extra persistent source/geometry cache.
+- [x] GREEN: whole default/native tests, fmt/check/Clippy, actual10KB3-edit/reset smokes in both roles/policies with independent proofs. Commit the candidate.
 
 ## Task3 — complete matched experiment and report
 
-**Files:** create scripts/phase8-native-refresh-reuse-evidence.ps1, scripts/tests/phase8-native-refresh-reuse-evidence.ps1, scripts/tests/phase8-native-refresh-reuse-audit.ps1, scripts/tests/support/native-refresh-reuse-fixture.ps1, docs/performance/<capture-date>-refresh-reuse/*, docs/phase-08-refresh-reuse.md; README,roadmap,CI and current tool pins.
+**Files:** create scripts/phase8-native-refresh-reuse-evidence.ps1, scripts/tests/phase8-native-refresh-reuse-evidence.ps1, scripts/tests/phase8-native-refresh-reuse-audit.ps1, scripts/tests/support/native-refresh-reuse-fixture.ps1, docs/performance/<capture-date>-refresh-reuse/*, docs/phase-08-refresh-reuse.md; modify scripts/phase8-native-anchor-layout-evidence.ps1 to share only the numeric comparator, plus README,roadmap,CI and current tool pins.
 
 **Interfaces:** Consumes committed5producer, strict14row reader and fixed policies. Produces Get-Phase8RefreshReuseSchedule, Get-Phase8RefreshReuseComparison, safe self-contained archive audit, all raw outcomes and regenerated per-run/aggregate CPU/work/first-second observations.
 
-- [ ] RED→GREEN: exact12schedule and10%/31.25ms gate models; complete synthetic archive plus missing/reordered/source/tool/policy/protocol/peer/lifetime/omitted-build/guard/replay/rollback/ownership/sibling negatives. Actual positive is verbatim, never repinned by test copying.
+- [x] RED→GREEN: exact12schedule and10%/31.25ms gate models; complete synthetic archive plus missing/reordered/source/tool/policy/protocol/peer/lifetime/omitted-build/guard/replay/rollback/ownership/sibling negatives. Actual positive is verbatim, never repinned by test copying.
 - [ ] Run whole default/all/native/static/vendor/public/docs/old/new PS suites. Freeze committed clean producer and one binary, then capture all12sequentially without concurrent work. Preserve every outcome and reanalyze the whole archive; test actual archive integrity.
 - [ ] Retain optimized normal policy only after gate passes; otherwise revert the default change and publish failure. Report paired total CPU, separate stage/helper wall, first/second counts/costs, controls, memory and remaining work. Commit evidence/docs/CI.
 

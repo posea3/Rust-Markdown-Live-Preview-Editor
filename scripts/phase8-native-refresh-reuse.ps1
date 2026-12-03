@@ -30,11 +30,13 @@ function Read-Phase8NativeRefreshReuse {
     $extra.Add([pscustomobject]@{fixture=$Metadata.fixture;preparation=$Metadata.preparation;anchor_layout=$Metadata.anchor_layout;refresh_reuse=$Metadata.refresh_reuse;role=$Metadata.role;kind=$frame.kind;sample=$frame.sample;stage=$r.stage;calls=$calls;units=$units;wall_ms=$ns/1000000;unit='none'})
    }
    $regions=@($Intervals|Where-Object {$_.kind-ceq $frame.kind-and [string]$_.sample-ceq [string]$frame.sample})
-   $counts=@{};$liveWall=[decimal]0
-   foreach($region in $regions){$stage=[string]$region.stage;if(-not $counts.ContainsKey($stage)){$counts[$stage]=0};$counts[$stage]++;if($stage-ceq 'live_refresh'){$liveWall+=N $region.wall_ns}}
+   $counts=@{};$liveWall=[decimal]0;$childWall=[decimal]0
+   $liveParents=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+   foreach($region in $regions){$stage=[string]$region.stage;if(-not $counts.ContainsKey($stage)){$counts[$stage]=0};$counts[$stage]++;if($stage-ceq 'live_refresh'){$liveWall+=N $region.wall_ns;$null=$liveParents.Add([string]$region.seq)}}
+   foreach($region in $regions){if($liveParents.Contains([string]$region.parent)){$childWall+=N $region.wall_ns}}
    $calls=[decimal]0;$wall=[decimal]0;foreach($b in $branches){$calls+=$b.calls;$wall+=$b.ns}
    $lives=if($counts.ContainsKey('live_refresh')){$counts.live_refresh}else{0}
-   if($calls-ne $lives-or $wall-gt $liveWall+1000){throw 'Refresh branch membership/live-parent wall differs'}
+   if($calls-ne $lives-or $wall-gt $liveWall+1000-or $wall+1000-lt $childWall){throw 'Refresh branch membership/live-parent/child wall differs'}
    $builds=$branches[0].calls+$branches[1].calls
    foreach($stage in @('parse','scan','blocks','delimiters','projection','caret_stops')){$actual=if($counts.ContainsKey($stage)){$counts[$stage]}else{0};if($actual-ne $builds){throw 'Refresh parser/build call membership differs'}}
    $overlays=if($counts.ContainsKey('overlay_build')){$counts.overlay_build}else{0}
