@@ -3,17 +3,17 @@ param([Parameter(Mandatory)][string]$Directory,[switch]$AllowDevelopment)
 $ErrorActionPreference='Stop'
 $outputs=@('verification.json','intervals.csv','summary.csv','preparation-summary.csv')
 $Directory=[IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Directory))
-if(-not(Test-Path -LiteralPath $Directory -PathType Container)-or ((Get-Item -LiteralPath $Directory).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native run ownership directory differs'}
+if(-not(Test-Path -LiteralPath $Directory -PathType Container)-or ((Get-Item -LiteralPath $Directory -Force).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native run ownership directory differs'}
 $marker=Join-Path $Directory '.native-profile-run';$ownerCapture=Join-Path $Directory capture.json
 foreach($path in @($marker,$ownerCapture)){
- if(-not(Test-Path -LiteralPath $path -PathType Leaf)-or ((Get-Item -LiteralPath $path).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native run ownership marker/capture missing or linked'}
+ if(-not(Test-Path -LiteralPath $path -PathType Leaf)-or ((Get-Item -LiteralPath $path -Force).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native run ownership marker/capture missing or linked'}
 }
 $ownerRun=[IO.File]::ReadAllText($marker).Trim()
 $owner=Get-Content -LiteralPath $ownerCapture -Raw|ConvertFrom-Json
 if($ownerRun-cnotmatch '^[a-f0-9]{32}$'-or $owner.run_id-cne $ownerRun-or $owner.features-cne 'native-host-profiling'-or $owner.schema-notin @(2,3,4,5,6)){throw 'Native run ownership binding differs'}
 foreach($file in $outputs){
  $path=Join-Path $Directory $file
- if(Test-Path -LiteralPath $path){if(-not(Test-Path -LiteralPath $path -PathType Leaf)-or ((Get-Item -LiteralPath $path).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native owned output is not a regular file'}}
+ if(Test-Path -LiteralPath $path){if(-not(Test-Path -LiteralPath $path -PathType Leaf)-or ((Get-Item -LiteralPath $path -Force).Attributes-band [IO.FileAttributes]::ReparsePoint)){throw 'Native owned output is not a regular file'}}
 }
 foreach($file in $outputs){$path=Join-Path $Directory $file;if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force}}
 . (Join-Path $PSScriptRoot 'phase8-native-models.ps1')
