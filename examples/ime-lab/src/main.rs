@@ -28,6 +28,7 @@ macro_rules! host_work {
 mod accessibility;
 mod anchor_layout;
 mod callout_embed_widget;
+mod first_refresh;
 mod geometry;
 mod image_widget;
 mod live_preview;

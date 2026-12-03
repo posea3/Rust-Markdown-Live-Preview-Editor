@@ -2,13 +2,14 @@ function Get-Phase8NativePreparationStages {
  @('display_index','table_specs','table_buffers','card_specs','card_buffers','text_areas','selection_geometry','widget_geometry','image_draws','math_draws','image_batches','caret_geometry','rect_batches')
 }
 function Assert-Phase8NativePreparationGraph {
- param([object[]]$Children,[long]$Root)
+ param([object[]]$Children,[long]$Root,[switch]$AllowNoParse,[switch]$AllowUnchangedText)
  $direct=@($Children|Where-Object {$_.row.parent-ceq [string]$Root}|Sort-Object id)
  $graph=($direct|ForEach-Object {$_.row.stage})-join ','
  $prefix='asset_ready,layout_refresh,widget_sync,widget_reservations,(?:layout_refresh,)?accessibility,display_index,'
  $text='table_specs,table_buffers,card_specs,card_buffers,text_areas,text_prepare,'
  $suffix='selection_geometry,widget_geometry,image_draws,math_draws,image_batches,caret_geometry,rect_batches,surface_acquire,'
- if($graph-cnotmatch ('\A(?:layout_refresh,)*'+$prefix+$text+$suffix+'(?:'+$prefix+'(?:'+$text+')?'+$suffix+')*queue_submit,present\z')){throw 'Preparation render stage graph differs'}
+ $firstText=if($AllowUnchangedText){'(?:'+$text+')?'}else{$text}
+ if($graph-cnotmatch ('\A(?:layout_refresh,)*'+$prefix+$firstText+$suffix+'(?:'+$prefix+'(?:'+$text+')?'+$suffix+')*queue_submit,present\z')){throw 'Preparation render stage graph differs'}
  $parsed=0
  foreach($layout in ($direct|Where-Object {$_.row.stage-ceq 'layout_refresh'})){
   $chain=@($Children|Where-Object {$_.row.parent-ceq [string]$layout.id}|Sort-Object id)
@@ -17,7 +18,7 @@ function Assert-Phase8NativePreparationGraph {
  foreach($node in $Children){
   if($node.depth-gt 2-or ($node.depth-eq 2-and @($direct|Where-Object {$_.id-eq $node.row.parent-and $_.row.stage-ceq 'layout_refresh'}).Count-ne 1)){throw 'Preparation scope parent/depth differs'}
  }
- if($parsed-eq 0){throw 'Preparation parser membership differs'}
+ if($parsed-eq 0-and -not $AllowNoParse){throw 'Preparation parser membership differs'}
 }
 function Read-Phase8NativePreparation {
  param([string]$Directory,$Metadata,[object[]]$Frames,[object[]]$Intervals)

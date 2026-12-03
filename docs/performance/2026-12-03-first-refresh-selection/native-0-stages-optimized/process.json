@@ -1,0 +1,16 @@
+{
+  "run_id": "84d23eca289b4e87b481a422442ddec4",
+  "pid": 12204,
+  "status": "completed",
+  "exit_code": 0,
+  "done": true,
+  "elapsed_ms": 9329.2751,
+  "process_exit_100ns": "134407811870222956",
+  "observed_peak_working_set_bytes": 319574016,
+  "timeout_seconds": 90,
+  "shutdown_grace_seconds": 5,
+  "max_working_set_bytes": 1500000000,
+  "ui_cpu_100ns": 53593750,
+  "process_cpu_100ns": 57187500,
+  "error": ""
+}
