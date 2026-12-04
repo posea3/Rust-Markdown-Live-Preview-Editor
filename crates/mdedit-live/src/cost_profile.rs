@@ -131,6 +131,12 @@ pub(crate) fn record_grouping(queries: usize, groups: usize, slots: usize) {
     WORK.set(s);
 }
 
+pub(crate) fn record_inline_groups(count: usize) {
+    let mut s = WORK.get();
+    add(&mut s.inline_groups, count, &mut s.overflowed);
+    WORK.set(s);
+}
+
 /// Diagnostic reference policy on this thread only. Normal builds have no
 /// policy lookup. Nested calls and unwinding restore their caller's policy.
 pub fn with_baseline<T>(baseline: bool, work: impl FnOnce() -> T) -> T {

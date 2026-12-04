@@ -21,13 +21,18 @@ function Get-Phase8EditCostComparison {
   if($s.Count-ne 1-or $r.measurement-cnotin @('cpu','allocation')-or $map.ContainsKey($key)){throw 'Edit-cost comparison identity/duplicate differs'}
   foreach($field in @('policy','fixture','role')){if($r.$field-cne $s[0].$field){throw 'Edit-cost comparison schedule differs'}}
   foreach($field in @('process_ns','wall_ns','requests','bytes_allocated','source_calls','source_input_bytes','source_chunks','projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$field)}
-  if($Protocol-ge 2){foreach($field in @('reveal_heap_bytes','owner_queries','reveal_groups')+$(if($Protocol-eq 3){@('extension_heap_bytes','parse_events','parse_nodes','scan_candidates','scan_accepted')}else{@()})){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$field)}}
+  if($Protocol-ge 2){foreach($field in @('reveal_heap_bytes','owner_queries','reveal_groups')+$(if($Protocol-eq 3){@('extension_heap_bytes','parse_events','parse_nodes','scan_candidates','scan_accepted','inline_groups','reveal_slots','scan_match_slots')}else{@()})){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$field)}}
   $bytes=if($s[0].fixture-ceq 'mixed-10kb'){10000}elseif($s[0].fixture-ceq 'mixed-100kb'){100000}else{1000000}
   if($r.source_calls-ne 5-or $r.source_input_bytes-ne 5*($bytes+1)-or $r.source_chunks-lt 5-or -not $r.semantics){throw 'Edit-cost comparison source work differs'}
+  if($Protocol-eq 3){
+   if($r.parse_events-le 0-or $r.parse_nodes-le 1-or $r.parse_nodes-gt [decimal]$r.parse_events+1-or $r.scan_accepted-le 0-or $r.scan_accepted-gt $r.scan_candidates-or $r.scan_match_slots-lt $r.scan_accepted){throw 'Edit-cost root parse/scan work bounds differ'}
+   if($r.inline_groups-gt $r.reveal_groups-or ($r.policy-ceq 'baseline'-and $r.inline_groups-ne 0)-or [decimal]$r.reveal_slots+$r.inline_groups-ne $r.owner_queries-or [decimal]$r.reveal_heap_bytes-ne [decimal]$r.reveal_groups*40+[decimal]$r.reveal_slots*12-or [decimal]$r.extension_heap_bytes-lt [decimal]$r.scan_match_slots*72){throw 'Edit-cost root retained proof disagrees with work/layout'}
+  }
   $map[$key]=$r
  }
  foreach($s in $schedule){
   $a=$map['cpu/'+$s.cohort];$b=$map['allocation/'+$s.cohort]
+  if($Protocol-eq 3){foreach($field in @('inline_groups','reveal_slots','scan_match_slots','reveal_heap_bytes','extension_heap_bytes')){if($a.$field-ne $b.$field){throw 'Edit-cost CPU/allocation retained work differs'}}}
   if($a.semantics-cne $b.semantics-or $a.source_chunks-ne $b.source_chunks){throw 'Edit-cost CPU/allocation semantic work differs'}
  }
  foreach($fixture in @('mixed-10kb','mixed-100kb','mixed-1mb')){
@@ -72,6 +77,6 @@ function Assert-Phase8EditCostProofAgreement {
 }
 
 function Assert-Phase8TraversalPublishedVerdict {
- param($Comparison)
- if($Comparison.complete-isnot [bool]-or -not $Comparison.complete-or $Comparison.cohorts-ne 24-or $Comparison.optimization_accepted-isnot [bool]-or -not $Comparison.optimization_accepted-or $Comparison.cpu_speedup_claim-isnot [bool]-or $Comparison.cpu_speedup_claim){throw 'Edit-cost published verdict differs from accepted=true/speedup=false/24cohorts'}
+ param($Comparison,[bool]$ExpectedSpeedup=$false)
+ if($Comparison.complete-isnot [bool]-or -not $Comparison.complete-or $Comparison.cohorts-ne 24-or $Comparison.optimization_accepted-isnot [bool]-or -not $Comparison.optimization_accepted-or $Comparison.cpu_speedup_claim-isnot [bool]-or $Comparison.cpu_speedup_claim-ne $ExpectedSpeedup){throw 'Edit-cost published verdict differs from accepted=true/speedup=false/24cohorts'}
 }

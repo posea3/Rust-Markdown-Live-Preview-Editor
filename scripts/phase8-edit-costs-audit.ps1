@@ -100,7 +100,7 @@ function Read-Phase8EditCostArchive {
   foreach($field in @('process_ns','wall_ns','bytes_allocated','source_calls','source_input_bytes','source_chunks')){$root[$field]=EditMedian @($samples|ForEach-Object {$_.$field})}
   $root.requests=EditMedian @($samples|ForEach-Object {[long]$_.allocations+[long]$_.reallocations})
   foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')+$(if($Protocol-ge 2){@('reveal_heap_bytes')+$(if($Protocol-eq 3){@('extension_heap_bytes')}else{@()})}else{@()})){$root[$field]=EditMedian @($edits|ForEach-Object {$_.$field})}
-  if($Protocol-ge 2){foreach($field in @('owner_queries','reveal_groups')+$(if($Protocol-eq 3){@('parse_events','parse_nodes','scan_candidates','scan_accepted')}else{@()})){$root[$field]=EditMedian @($samples|ForEach-Object {$_.$field})}}
+  if($Protocol-ge 2){foreach($field in @('owner_queries','reveal_groups')+$(if($Protocol-eq 3){@('parse_events','parse_nodes','scan_candidates','scan_accepted','inline_groups','reveal_slots','scan_match_slots')}else{@()})){$root[$field]=EditMedian @($samples|ForEach-Object {$_.$field})}}
   $roots.Add([pscustomobject]$root)
  }
  [pscustomobject]@{roots=$roots.ToArray();stages=$stages.ToArray();proofs=$proofs.ToArray();lifetimes=$lifetimes.ToArray();environment_sha256=(Get-FileHash (Join-Path $Directory environment.json)).Hash;builds=$builds;raw_files=$raw.Count;tools=$tools.Count}

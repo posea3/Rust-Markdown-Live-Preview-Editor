@@ -141,3 +141,45 @@ fn extension_heap_census_includes_unused_owned_capacity() {
     assert_eq!(cloned, scanned);
     assert!(cloned.profile_heap_capacity() < scanned.profile_heap_capacity());
 }
+
+#[test]
+fn scan_buffer_reuse_matches_heap_policy_for_dense_and_conflicting_input() {
+    use mdedit_markdown::{
+        ExtensionCandidate, ExtensionId, ExtensionScanContext, ExtensionSet, SyntaxExtension,
+    };
+    struct Scanner {
+        conflict: bool,
+    }
+    impl SyntaxExtension for Scanner {
+        fn id(&self) -> ExtensionId {
+            ExtensionId::new("reuse-test")
+        }
+        fn scan(&self, c: &ExtensionScanContext<'_>) -> Vec<ExtensionCandidate> {
+            (0..1000)
+                .map(|i| {
+                    let start = if self.conflict { 0 } else { i };
+                    ExtensionCandidate::new(
+                        ["a", "b", "c"][i % 3],
+                        c.source_range(start, start + 1).unwrap(),
+                    )
+                    .with_priority((i % 7) as u16)
+                    .with_attribute("ordinal", i.to_string())
+                })
+                .collect()
+        }
+    }
+    let doc = Document::new(&"a".repeat(1000)).unwrap().snapshot();
+    let syntax = PulldownCmarkParser.parse(&doc, &MarkdownDialect::obsidian());
+    for conflict in [false, true] {
+        let scanners = ExtensionSet::new().with_extension(Scanner { conflict });
+        let before = cost_profile::with_baseline(true, || scanners.scan(&doc, &syntax)).unwrap();
+        let old = cost_profile::snapshot();
+        let after = scanners.scan(&doc, &syntax).unwrap();
+        let work = cost_profile::snapshot().checked_delta_since(old).unwrap();
+        assert_eq!(before, after);
+        assert_eq!(work.scan_candidates, 1000);
+        assert_eq!(work.scan_accepted, if conflict { 1 } else { 1000 });
+        assert_eq!(work.scan_match_slots, work.scan_accepted);
+        assert!(after.profile_heap_capacity() < before.profile_heap_capacity());
+    }
+}

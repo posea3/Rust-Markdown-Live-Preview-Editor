@@ -1,6 +1,63 @@
 use super::*;
 
 #[test]
+fn single_delimiter_group_avoids_heap_without_changing_value_or_layout() {
+    use mdedit_core::Document;
+    use mdedit_markdown::{
+        BlockCache, DelimiterResolver, MarkdownDialect, MarkdownParser, PulldownCmarkParser,
+    };
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<RevealGroup>();
+    assert_eq!(size_of::<RevealGroup>(), 40);
+    assert_eq!(size_of::<DelimiterStorage>(), 24);
+    for source in ["# h\n", "> a\n> b\n> c\n", ""] {
+        let doc = Document::new(source).unwrap().snapshot();
+        let syntax = PulldownCmarkParser.parse(&doc, &MarkdownDialect::obsidian());
+        let blocks = BlockCache::new().reconcile(&doc, &syntax).unwrap();
+        let delimiters = DelimiterResolver.resolve(&doc, &syntax).unwrap();
+        let build = || {
+            Projection::build(
+                &doc,
+                &syntax,
+                &blocks,
+                &delimiters,
+                RevealPolicy::SourceVisible,
+                &RevealContext::new(),
+            )
+            .unwrap()
+        };
+        let before = crate::cost_profile::with_group_baseline(true, build);
+        let start = crate::cost_profile::work_snapshot();
+        let after = build();
+        let work = crate::cost_profile::work_snapshot()
+            .checked_delta_since(start)
+            .unwrap();
+        assert_eq!(format!("{before:#?}"), format!("{after:#?}"));
+        assert_eq!(before.reveal_groups(), after.reveal_groups());
+        assert_eq!(after.reveal_groups(), after.clone().reveal_groups());
+        assert!(after.profile_reveal_heap_capacity() <= before.profile_reveal_heap_capacity());
+        if source == "# h\n" {
+            let span = after.reveal_groups()[0].delimiters()[0];
+            assert_eq!(
+                format!("{:?}", DelimiterStorage::One(span)),
+                format!("{:?}", vec![span])
+            );
+            assert_eq!(
+                format!("{:#?}", DelimiterStorage::One(span)),
+                format!("{:#?}", vec![span])
+            );
+            assert_eq!(after.reveal_groups().len(), 1);
+            assert_eq!(after.profile_reveal_heap_capacity(), 40);
+            assert_eq!(work.inline_groups, 1);
+            assert_eq!(work.reveal_slots, 0);
+        }
+        if source.is_empty() {
+            assert_eq!(after.profile_reveal_heap_capacity(), 0);
+        }
+    }
+}
+
+#[test]
 #[cfg(target_pointer_width = "64")]
 fn protocol2_retained_capacity_layout_is_pinned() {
     assert_eq!(std::mem::size_of::<RevealGroup>(), 40);

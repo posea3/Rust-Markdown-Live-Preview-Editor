@@ -277,41 +277,82 @@ fn both_edit_policies_match_fresh_frames_through_unicode_undo_redo() {
     for source in cases {
         let mut semantics = None;
         for baseline in [true, false] {
-            mdedit_live::cost_profile::with_traversal_baseline(baseline, || {
-                let mut session = EditorSession::new(&source).unwrap();
-                let mut state = LivePreviewState::new();
-                state.refresh(&session).unwrap();
-                state.edit_cost_proof(&session, &source, 0).unwrap();
-                session.insert_text("x").unwrap();
-                state.refresh(&session).unwrap();
-                let edited = format!("x{source}");
-                let proof = state.edit_cost_proof(&session, &edited, 1).unwrap();
-                let actual = (
-                    proof.source_digest,
-                    proof.display_digest,
-                    proof.projection_digest,
-                    proof.caret_digest,
-                    proof.stops,
-                    proof.widgets,
-                );
-                if let Some(expected) = semantics {
-                    assert_eq!(actual, expected);
-                } else {
-                    semantics = Some(actual);
-                }
-                assert!(session.undo().unwrap());
-                session
-                    .handle(EditorInput::SetSelection(SelectionSet::caret(Anchor::new(
-                        TextSize::ZERO,
-                        Affinity::After,
-                    ))))
-                    .unwrap();
-                state.refresh(&session).unwrap();
-                state.edit_cost_proof(&session, &source, 0).unwrap();
-                assert!(session.redo().unwrap());
-                state.refresh(&session).unwrap();
-                state.edit_cost_proof(&session, &edited, 1).unwrap();
+            mdedit_live::cost_profile::with_group_baseline(baseline, || {
+                mdedit_markdown::cost_profile::with_baseline(baseline, || {
+                    let mut session = EditorSession::new(&source).unwrap();
+                    let mut state = LivePreviewState::new();
+                    state.refresh(&session).unwrap();
+                    state.edit_cost_proof(&session, &source, 0).unwrap();
+                    session.insert_text("x").unwrap();
+                    state.refresh(&session).unwrap();
+                    let edited = format!("x{source}");
+                    let proof = state.edit_cost_proof(&session, &edited, 1).unwrap();
+                    let actual = (
+                        proof.source_digest,
+                        proof.display_digest,
+                        proof.projection_digest,
+                        proof.caret_digest,
+                        proof.stops,
+                        proof.widgets,
+                    );
+                    if let Some(expected) = semantics {
+                        assert_eq!(actual, expected);
+                    } else {
+                        semantics = Some(actual);
+                    }
+                    assert!(session.undo().unwrap());
+                    session
+                        .handle(EditorInput::SetSelection(SelectionSet::caret(Anchor::new(
+                            TextSize::ZERO,
+                            Affinity::After,
+                        ))))
+                        .unwrap();
+                    state.refresh(&session).unwrap();
+                    state.edit_cost_proof(&session, &source, 0).unwrap();
+                    assert!(session.redo().unwrap());
+                    state.refresh(&session).unwrap();
+                    state.edit_cost_proof(&session, &edited, 1).unwrap();
+                })
             });
+        }
+    }
+}
+#[test]
+#[ignore = "manual logical fixture census, excluded from CPU/allocator verdicts"]
+fn group_storage_census() {
+    use mdedit_core::Document;
+    use mdedit_live::{Projection, RevealContext, RevealPolicy};
+    use mdedit_markdown::{
+        BlockCache, DelimiterResolver, MarkdownDialect, MarkdownParser, PulldownCmarkParser,
+    };
+    for fixture in ["mixed-10kb", "mixed-1mb"] {
+        let source = format!("x{}", crate::edit_costs::fixture_source(fixture).unwrap());
+        let document = Document::new(&source).unwrap().snapshot();
+        let syntax = PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian());
+        let blocks = BlockCache::new().reconcile(&document, &syntax).unwrap();
+        let delimiters = DelimiterResolver.resolve(&document, &syntax).unwrap();
+        let projection = mdedit_live::cost_profile::with_group_baseline(true, || {
+            Projection::build(
+                &document,
+                &syntax,
+                &blocks,
+                &delimiters,
+                RevealPolicy::ConcealInactive,
+                &RevealContext::new(),
+            )
+        })
+        .unwrap();
+        let groups = projection.reveal_groups();
+        let singles = groups.iter().filter(|g| g.delimiters().len() == 1).count();
+        let spans = groups.iter().map(|g| g.delimiters().len()).sum::<usize>();
+        println!(
+            "group-census,{fixture},{},{},{},{singles},{spans}",
+            crate::edit_costs::digest_bytes(source.as_bytes()),
+            source.len(),
+            groups.len()
+        );
+        if fixture == "mixed-1mb" {
+            assert_eq!((groups.len(), spans), (30169, 47409));
         }
     }
 }
