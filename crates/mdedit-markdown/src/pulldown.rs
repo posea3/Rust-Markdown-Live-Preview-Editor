@@ -133,8 +133,25 @@ impl MarkdownParser for PulldownCmarkParser {
             feature = "streaming-parse-profiling"
         )))]
         {
+            #[cfg(feature = "cost-profiling")]
+            let source = crate::cost_profile::measure("parse.source_text", || snapshot.text());
+            #[cfg(not(feature = "cost-profiling"))]
             let source = snapshot.text();
+            #[cfg(feature = "cost-profiling")]
+            let parser = crate::cost_profile::measure("parse.parser_init", || {
+                Parser::new_ext(&source, options_for(*dialect)).into_offset_iter()
+            });
+            #[cfg(not(feature = "cost-profiling"))]
             let parser = Parser::new_ext(&source, options_for(*dialect)).into_offset_iter();
+            #[cfg(feature = "cost-profiling")]
+            {
+                let result = crate::cost_profile::measure("parse.stream_build", || {
+                    build_snapshot(snapshot.revision(), &source, parser)
+                });
+                crate::cost_profile::measure("parse.source_drop", || drop(source));
+                result
+            }
+            #[cfg(not(feature = "cost-profiling"))]
             build_snapshot(snapshot.revision(), &source, parser)
         }
     }
@@ -169,6 +186,11 @@ fn build_snapshot_impl<'a>(
     #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
     #[cfg(feature = "parse-allocation-profiling")] builder_profile: Option<&builder::Counters>,
 ) -> SyntaxSnapshot {
+    #[cfg(feature = "cost-profiling")]
+    let mut work = crate::cost_profile::ParseWork {
+        events: 0,
+        nodes: 1,
+    };
     let Ok(source_len) = TextSize::try_from_usize(source.len()) else {
         unreachable!("DocumentSnapshot already enforces the mdedit source-size limit");
     };
@@ -184,6 +206,10 @@ fn build_snapshot_impl<'a>(
     );
 
     for (event, byte_range) in events {
+        #[cfg(feature = "cost-profiling")]
+        {
+            work.events += 1;
+        }
         let Some(range) = checked_range(source, byte_range) else {
             return SyntaxSnapshot::raw_fallback(
                 revision,
@@ -194,6 +220,10 @@ fn build_snapshot_impl<'a>(
 
         match event {
             Event::Start(tag) => {
+                #[cfg(feature = "cost-profiling")]
+                {
+                    work.nodes += 1;
+                }
                 let expected_end = tag.to_end();
                 let node = builder_work!(
                     builder_profile,
@@ -242,6 +272,10 @@ fn build_snapshot_impl<'a>(
                 );
             }
             leaf => {
+                #[cfg(feature = "cost-profiling")]
+                {
+                    work.nodes += 1;
+                }
                 let node = builder_work!(
                     builder_profile,
                     Payload,

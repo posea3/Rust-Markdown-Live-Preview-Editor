@@ -24,10 +24,35 @@ impl SyntaxExtension for ObsidianSyntaxExtension {
         let source = context.source();
         let mut matches = Vec::new();
 
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::measure("scan.comments", || {
+            scan_comments(context, source, &mut matches)
+        });
+        #[cfg(not(feature = "cost-profiling"))]
         scan_comments(context, source, &mut matches);
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::measure("scan.wikilinks", || {
+            scan_wikilinks(context, source, &mut matches)
+        });
+        #[cfg(not(feature = "cost-profiling"))]
         scan_wikilinks(context, source, &mut matches);
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::measure("scan.highlights", || {
+            scan_highlights(context, source, &mut matches)
+        });
+        #[cfg(not(feature = "cost-profiling"))]
         scan_highlights(context, source, &mut matches);
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::measure("scan.callouts", || {
+            scan_callouts(context, source, &mut matches)
+        });
+        #[cfg(not(feature = "cost-profiling"))]
         scan_callouts(context, source, &mut matches);
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::measure("scan.block_ids", || {
+            scan_block_ids(context, source, &mut matches)
+        });
+        #[cfg(not(feature = "cost-profiling"))]
         scan_block_ids(context, source, &mut matches);
 
         matches

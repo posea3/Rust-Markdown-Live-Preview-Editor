@@ -12,7 +12,7 @@ function Get-Phase8EditCostSchedule {
  }
 }
 function Get-Phase8EditCostComparison {
- param([object[]]$Roots,[ValidateSet(1,2)][int]$Protocol=1)
+ param([object[]]$Roots,[ValidateSet(1,2,3)][int]$Protocol=1)
  $schedule=@(Get-Phase8EditCostSchedule);$map=@{}
  if($Roots.Count-ne 24){throw 'Edit-cost complete CPU/allocation membership differs'}
  foreach($r in $Roots){
@@ -21,7 +21,7 @@ function Get-Phase8EditCostComparison {
   if($s.Count-ne 1-or $r.measurement-cnotin @('cpu','allocation')-or $map.ContainsKey($key)){throw 'Edit-cost comparison identity/duplicate differs'}
   foreach($field in @('policy','fixture','role')){if($r.$field-cne $s[0].$field){throw 'Edit-cost comparison schedule differs'}}
   foreach($field in @('process_ns','wall_ns','requests','bytes_allocated','source_calls','source_input_bytes','source_chunks','projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$field)}
-  if($Protocol-eq 2){foreach($field in @('reveal_heap_bytes','owner_queries','reveal_groups')){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$field)}}
+  if($Protocol-ge 2){foreach($field in @('reveal_heap_bytes','owner_queries','reveal_groups')+$(if($Protocol-eq 3){@('extension_heap_bytes','parse_events','parse_nodes','scan_candidates','scan_accepted')}else{@()})){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$field)}}
   $bytes=if($s[0].fixture-ceq 'mixed-10kb'){10000}elseif($s[0].fixture-ceq 'mixed-100kb'){100000}else{1000000}
   if($r.source_calls-ne 5-or $r.source_input_bytes-ne 5*($bytes+1)-or $r.source_chunks-lt 5-or -not $r.semantics){throw 'Edit-cost comparison source work differs'}
   $map[$key]=$r
@@ -33,7 +33,7 @@ function Get-Phase8EditCostComparison {
  foreach($fixture in @('mixed-10kb','mixed-100kb','mixed-1mb')){
   $group=@($Roots|Where-Object fixture -CEQ $fixture)
   foreach($field in @('semantics','source_calls','source_input_bytes','source_chunks')){if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost fixture semantic work differs across controls/roles/blocks'}}
-  if($Protocol-eq 2){foreach($field in @('owner_queries','reveal_groups')){if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost traversal work differs across policies/roles/kinds'}}}
+  if($Protocol-ge 2){foreach($field in @('owner_queries','reveal_groups')+$(if($Protocol-eq 3){@('parse_events','parse_nodes','scan_candidates','scan_accepted')}else{@()})){if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost traversal work differs across policies/roles/kinds'}}}
  }
  $pairs=[Collections.Generic.List[object]]::new()
  foreach($block in 0..1){foreach($role in @('total','stages')){
@@ -41,7 +41,7 @@ function Get-Phase8EditCostComparison {
   $aa=$map["allocation/edit-$block-$role-baseline"];$bb=$map["allocation/edit-$block-$role-optimized"]
   foreach($two in @(@($a,$b),@($aa,$bb))){if($two[0].semantics-cne $two[1].semantics-or $two[0].source_chunks-ne $two[1].source_chunks){throw 'Edit-cost paired semantics/work differ'}}
   $saved=([decimal]$a.process_ns-[decimal]$b.process_ns)/1000000
-  $capacity=$true;foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')+$(if($Protocol-eq 2){@('reveal_heap_bytes')}else{@()})){$capacity=$capacity-and [long]$bb.$field-le [long]$aa.$field}
+  $capacity=$true;foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')+$(if($Protocol-ge 2){@('reveal_heap_bytes')+$(if($Protocol-eq 3){@('extension_heap_bytes')}else{@()})}else{@()})){$capacity=$capacity-and [long]$bb.$field-le [long]$aa.$field}
   $pairs.Add([pscustomobject]@{block=$block;role=$role;baseline_cpu_ms=([decimal]$a.process_ns/1000000);optimized_cpu_ms=([decimal]$b.process_ns/1000000);cpu_saved_ms=$saved;cpu_non_regression=($saved-ge -31.25);baseline_requests=[long]$aa.requests;optimized_requests=[long]$bb.requests;baseline_bytes=[long]$aa.bytes_allocated;optimized_bytes=[long]$bb.bytes_allocated;allocation_reduction=([long]$bb.requests-lt [long]$aa.requests-and [long]$bb.bytes_allocated-lt [long]$aa.bytes_allocated);capacity_non_regression=$capacity;baseline_wall_ms=([decimal]$a.wall_ns/1000000);optimized_wall_ms=([decimal]$b.wall_ns/1000000)})
  }}
  $total=@($pairs|Where-Object role -CEQ total)
@@ -50,19 +50,19 @@ function Get-Phase8EditCostComparison {
  [pscustomobject]@{complete=$true;cohorts=24;optimization_accepted=$accepted;cpu_speedup_claim=($accepted-and $baseline-gt 0-and @($total|Where-Object cpu_saved_ms -LE 31.25).Count-eq 0-and ($baseline-$optimized)/$baseline-ge 0.1);median_baseline_cpu_ms=$baseline;median_optimized_cpu_ms=$optimized;total_pairs=$total;pairs=$pairs.ToArray();max_cpu_increase_ms=31.25;required_cpu_saving_ms_exclusive=31.25;required_cpu_reduction_percent=10}
 }
 function Assert-Phase8EditCostProofAgreement {
- param([object[]]$Proofs,[ValidateSet(1,2)][int]$Protocol=1)
+ param([object[]]$Proofs,[ValidateSet(1,2,3)][int]$Protocol=1)
  if(-not $Proofs.Count){throw 'Edit-cost proof states missing'}
  $states=@{};$retained=@{}
  foreach($proof in $Proofs){
   if($proof.fixture-cnotin @('mixed-10kb','mixed-100kb','mixed-1mb')-or $proof.point-cnotin @('before','edit','reset')){throw 'Edit-cost logical proof identity differs'}
   $state=if($proof.point-ceq 'edit'){'edited'}else{'original'}
   $key=$proof.fixture+'/'+$state
-  $semantic=@(foreach($field in @('source_bytes','source_digest','display_bytes','display_digest','projection_digest','caret_digest','stops','widgets')){[string]$proof.$field})-join '|'
+  $semantic=@(foreach($field in @('source_bytes','source_digest','display_bytes','display_digest','projection_digest','caret_digest','stops','widgets')+$(if($Protocol-eq 3){@('extension_digest')}else{@()})){[string]$proof.$field})-join '|'
   if($states.ContainsKey($key)-and $states[$key]-cne $semantic){throw 'Edit-cost logical proof state differs across all runs'}
   $states[$key]=$semantic
-  if($Protocol-eq 2){
+  if($Protocol-ge 2){
    if($proof.policy-cnotin @('baseline','optimized')){throw 'Edit-cost retained policy identity differs'}
-   $retention=@(foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity','reveal_heap_bytes')){[string]$proof.$field})-join '|'
+   $retention=@(foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity','reveal_heap_bytes')+$(if($Protocol-eq 3){@('extension_heap_bytes')}else{@()})){[string]$proof.$field})-join '|'
    $retentionKey=$key+'/'+$proof.policy
    if($retained.ContainsKey($retentionKey)-and $retained[$retentionKey]-cne $retention){throw 'Edit-cost equivalent retained proofs differ across roles/kinds'}
    $retained[$retentionKey]=$retention

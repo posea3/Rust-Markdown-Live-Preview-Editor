@@ -13,7 +13,7 @@ native-host-profiling = []
 allocation-profiling = ["dep:stats_alloc"]
 parse-allocation-profiling = ["allocation-profiling", "mdedit-markdown/parse-allocation-profiling"]
 # Actual host refresh diagnostics, with separate ordinary and request allocators.
-edit-cost-profiling = ["mdedit-core/source-text-profiling", "mdedit-live/cost-profiling"]
+edit-cost-profiling = ["mdedit-core/source-text-profiling", "mdedit-live/cost-profiling", "mdedit-markdown/cost-profiling"]
 edit-cost-allocation-profiling = ["edit-cost-profiling", "allocation-profiling"]
 
 [dependencies]

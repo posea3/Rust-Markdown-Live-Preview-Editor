@@ -23,6 +23,20 @@ impl ScanProfile {
         _scanner: Option<usize>,
         work: impl FnOnce() -> T,
     ) -> T {
+        #[cfg(feature = "cost-profiling")]
+        let _scope = crate::cost_profile::Scope::new(match (_stage, _scanner) {
+            ("validation", None) => "scan.validation",
+            ("source_text", None) => "scan.source_text",
+            ("protected_ranges", None) => "scan.protected_ranges",
+            ("scanner", Some(0)) => "scan.scanner.0",
+            ("candidate_filter", Some(0)) => "scan.candidate_filter.0",
+            ("pending_sort", None) => "scan.pending_sort",
+            ("conflict_merge", None) => "scan.conflict_merge",
+            ("final_sort", None) => "scan.final_sort",
+            ("scanner", Some(_)) => "scan.scanner.other",
+            ("candidate_filter", Some(_)) => "scan.candidate_filter.other",
+            _ => panic!("unknown scan cost stage"),
+        });
         #[cfg(feature = "extension-profiling")]
         let (label, start) = {
             let label =

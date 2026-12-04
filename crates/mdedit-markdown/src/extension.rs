@@ -508,7 +508,14 @@ impl ExtensionSet {
             let mode = extension.scan_mode();
 
             let candidates = profile
-                .measure("scanner", Some(scanner_index), || extension.scan(&context))
+                .measure("scanner", Some(scanner_index), || {
+                    let result = extension.scan(&context);
+                    #[cfg(feature = "cost-profiling")]
+                    if let Ok(candidates) = &result {
+                        crate::cost_profile::candidates(candidates.len());
+                    }
+                    result
+                })
                 .map_err(|error| ExtensionError::ScannerFailed {
                     extension: id,
                     error,
@@ -600,6 +607,8 @@ impl ExtensionSet {
                     accepted.push(candidate);
                 }
             }
+            #[cfg(feature = "cost-profiling")]
+            crate::cost_profile::accepted(accepted.len(), accepted.capacity());
             accepted
         });
 
@@ -684,6 +693,24 @@ pub struct ExtensionSnapshot {
 }
 
 impl ExtensionSnapshot {
+    /// Requested owned heap capacity, including unused attribute/string space.
+    #[cfg(feature = "cost-profiling")]
+    #[must_use]
+    pub fn profile_heap_capacity(&self) -> usize {
+        self.matches.capacity() * size_of::<ExtensionMatch>()
+            + self.issues.capacity() * size_of::<ExtensionIssue>()
+            + self
+                .matches
+                .iter()
+                .map(|m| {
+                    m.attributes.capacity() * size_of::<ExtensionAttribute>()
+                        + m.attributes
+                            .iter()
+                            .map(|a| a.value.capacity())
+                            .sum::<usize>()
+                })
+                .sum::<usize>()
+    }
     /// Configuration provenance captured when this snapshot was scanned.
     #[must_use]
     pub const fn configuration_id(&self) -> ExtensionConfigId {
