@@ -1,0 +1,4 @@
+"scope","fixture","kind","sample","phase","call","stage","complete","allocations","deallocations","reallocations","bytes_allocated","bytes_deallocated","bytes_reallocated"
+"parse","mixed-10mb","sample","0","load","1","source_text","False","3","2","14","16777312","96","16776192"
+"parse","mixed-10mb","sample","0","load","1","parser_init","False","43109","1","32","243500832","8","228145536"
+"parse","mixed-10mb","sample","0","load","1","decode_events","False","43106","0","10","7366099","0","6805504"

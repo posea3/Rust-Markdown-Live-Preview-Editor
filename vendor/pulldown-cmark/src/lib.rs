@@ -90,6 +90,11 @@ mod firstpass;
 mod linklabel;
 #[cfg(feature = "mdedit-profiling")]
 mod mdedit_profile;
+
+#[cfg(feature = "mdedit-allocation-profiling")]
+mod mdedit_allocations;
+#[cfg(feature = "mdedit-allocation-profiling")]
+pub use mdedit_allocations::InitAllocationProfile;
 mod parse;
 mod puncttable;
 mod scanners;

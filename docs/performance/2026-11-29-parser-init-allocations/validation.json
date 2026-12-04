@@ -1,0 +1,49 @@
+{
+  "source_before": "e514a9e0b749659cab397900615268d2eb0546bc",
+  "source_after": "30b28db3cd00baf316a745f96ab344575216d69d",
+  "workspace_default": {
+    "failed": 0,
+    "ignored": 1,
+    "passed": 325
+  },
+  "workspace_all_features": {
+    "failed": 0,
+    "ignored": 1,
+    "passed": 331
+  },
+  "vendor_scalar": 63,
+  "vendor_simd": 72,
+  "vendor_constructor_interval": 1,
+  "new_extractor_cases": 29,
+  "new_audit_cases": 8,
+  "old_allocation_cases": 34,
+  "old_audit_cases": 3,
+  "old_parser_cases": 22,
+  "generic_stage_cases": 21,
+  "legacy_stage_cases": 7,
+  "static_checks": "fmt root/vendor; all-target check; Clippy default/all-features -D warnings; rustdoc all-features -D warnings",
+  "examples": "three public consumers; allocator-only4tests; detailed4tests",
+  "mutations_killed": [
+    "old flatten source growth",
+    "source-length tree initial reserve",
+    "eager128link reserve"
+  ],
+  "frozen_binary_hashes_checked": 6,
+  "common_harness_fixture_runner_collector_lock_hashes_match": true,
+  "root_lock_sha256": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+  "tool_sha256": {
+    "scripts/tests/phase8-init-allocation-audit.ps1": "D53BDC9F33AA414321152B6A405601101735FCD887AB50DC0C9B2A596C4A1488",
+    "scripts/extract-phase8-init-allocations.ps1": "74AA0DE95B1DC318D2BAA195482B479ABF7E8D40CDB629DEC46D4D1AC7D03532",
+    "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+    "docs/performance/2026-11-29-parser-init-allocations/audit-evidence.ps1": "8596349CE16F2425B0F6AA306D70D9DB835D830491032C209121466EAF4FB1E4",
+    "scripts/tests/phase8-init-allocation-extraction.ps1": "DD85F1E57E4E40AE974290BB88FDECF391A81D3E2E1FA6D3D77C800455C9A6A6",
+    "scripts/phase8-evidence-identities.ps1": "2D33F1010B382F08C06612BE3519AFD2204B72D676F80294D529141E75E43EBD",
+    "scripts/tests/phase8-init-allocation-eol.ps1": "1B7B4B7AF0F57EE607936DB904F22C0CCF602C6CB7868E3A865E58FCEF33AEAD",
+    "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7"
+  },
+  "ci": "Final exact-head push and PR three-OS status is recorded in the PR; no CI performance threshold.",
+  "checkout_endings": [
+    "LF",
+    "CRLF"
+  ]
+}

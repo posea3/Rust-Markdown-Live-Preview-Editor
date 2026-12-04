@@ -55,6 +55,10 @@ pub(crate) struct Tree<T> {
     nodes: Vec<Node<T>>,
     spine: Vec<TreeIndex>, // indices of nodes on path to current node
     cur: Option<TreeIndex>,
+    #[cfg(feature = "mdedit-allocation-profiling")]
+    node_requests: stats_alloc::Stats,
+    #[cfg(feature = "mdedit-allocation-profiling")]
+    spine_requests: stats_alloc::Stats,
 }
 
 impl<T: Default> Tree<T> {
@@ -62,6 +66,8 @@ impl<T: Default> Tree<T> {
     // The alternative would be subtracting one from every TreeIndex
     // every time we convert it to usize to index our nodes.
     pub(crate) fn with_capacity(cap: usize) -> Tree<T> {
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
         let mut nodes = Vec::with_capacity(cap);
         nodes.push(Node {
             child: None,
@@ -72,6 +78,10 @@ impl<T: Default> Tree<T> {
             nodes,
             spine: Vec::new(),
             cur: None,
+            #[cfg(feature = "mdedit-allocation-profiling")]
+            node_requests: stats_alloc::INSTRUMENTED_SYSTEM.stats() - before,
+            #[cfg(feature = "mdedit-allocation-profiling")]
+            spine_requests: Default::default(),
         }
     }
 
@@ -97,11 +107,15 @@ impl<T: Default> Tree<T> {
     /// Create an isolated node.
     pub(crate) fn create_node(&mut self, item: T) -> TreeIndex {
         let this = self.nodes.len();
-        self.nodes.push(Node {
+        let node = Node {
             child: None,
             next: None,
             item,
-        });
+        };
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        crate::mdedit_allocations::push(&mut self.nodes, node, &mut self.node_requests);
+        #[cfg(not(feature = "mdedit-allocation-profiling"))]
+        self.nodes.push(node);
         TreeIndex::new(this)
     }
 
@@ -109,6 +123,9 @@ impl<T: Default> Tree<T> {
     /// The new focus index is returned.
     pub(crate) fn push(&mut self) -> TreeIndex {
         let cur_ix = self.cur.unwrap();
+        #[cfg(feature = "mdedit-allocation-profiling")]
+        crate::mdedit_allocations::push(&mut self.spine, cur_ix, &mut self.spine_requests);
+        #[cfg(not(feature = "mdedit-allocation-profiling"))]
         self.spine.push(cur_ix);
         self.cur = self[cur_ix].child;
         cur_ix
@@ -163,6 +180,19 @@ impl<T: Default> Tree<T> {
             Some(TreeIndex::new(1))
         };
         self.spine.clear();
+    }
+
+    #[cfg(feature = "mdedit-allocation-profiling")]
+    pub(crate) fn init_allocations(&self) -> crate::InitAllocationProfile {
+        crate::InitAllocationProfile {
+            tree_nodes: self.node_requests,
+            tree_spine: self.spine_requests,
+            node_bytes: std::mem::size_of::<Node<T>>(),
+            nodes: self.nodes.len(),
+            node_capacity: self.nodes.capacity(),
+            spine_capacity: self.spine.capacity(),
+            ..Default::default()
+        }
     }
 
     /// Walks the spine from a root node up to, but not including, the current node.

@@ -16,7 +16,7 @@ parser-internals-profiling = ["parse-profiling", "pulldown-cmark/mdedit-profilin
 # Optional x86 vector scans; dense mixed-input initialization can regress.
 parser-vector-scans = ["pulldown-cmark/simd"]
 # Streaming allocator attribution; the consumer installs the optional counter.
-parse-allocation-profiling = ["dep:stats_alloc"]
+parse-allocation-profiling = ["dep:stats_alloc", "pulldown-cmark/mdedit-allocation-profiling"]
 
 [dependencies]
 mdedit-core = { path = "../mdedit-core" }

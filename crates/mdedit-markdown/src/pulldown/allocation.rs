@@ -50,6 +50,7 @@ pub(super) fn parse(snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> S
     let before = INSTRUMENTED_SYSTEM.stats();
     let parser = Parser::new_ext(&source, options_for(*dialect));
     let parser_init = INSTRUMENTED_SYSTEM.stats() - before;
+    let init = parser.mdedit_init_allocations();
     let decoded = Cell::new(Stats::default());
     let before = INSTRUMENTED_SYSTEM.stats();
     let syntax = build_snapshot(
@@ -109,6 +110,36 @@ pub(super) fn parse(snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> S
         size_of::<SyntaxNode>(),
         size_of::<SyntaxMetadata>()
     );
+    for (stage, counts) in [
+        ("tree_nodes", init.tree_nodes),
+        ("tree_spine", init.tree_spine),
+        ("storage_vectors", init.storage_vectors),
+        ("other", init.other),
+        ("total", init.total),
+    ] {
+        eprintln!(
+            "init-metric,{call},{stage},{},{},{},{},{},{}",
+            counts.allocations,
+            counts.deallocations,
+            counts.reallocations,
+            counts.bytes_allocated,
+            counts.bytes_deallocated,
+            counts.bytes_reallocated
+        );
+    }
+    eprintln!(
+        "init-shape,{call},{},{},{},{},{},{},{},{},{}",
+        init.source_bytes,
+        init.node_bytes,
+        init.nodes,
+        init.node_capacity,
+        init.spine_capacity,
+        init.link_capacity,
+        init.cow_capacity,
+        init.alignment_capacity,
+        init.heading_capacity
+    );
+    eprintln!("init-end,{call},complete");
     eprintln!("alloc-end,{call},complete");
     syntax
 }

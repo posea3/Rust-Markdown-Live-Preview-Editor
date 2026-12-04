@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-29 Asia/Seoul",
+  "variants": {
+    "before": {
+      "source_commit": "e514a9e0b749659cab397900615268d2eb0546bc",
+      "source_sha256": {
+        "crates/mdedit-markdown/examples/support/phase8_fixture.rs": "29621F2ADA87A58B435116A3E01ED48BCF649D329317AB1F8C2892030285FDBC",
+        "vendor/pulldown-cmark/src/mdedit_allocations.rs": "0C95D627BFB2C6EE2DE7F9936C37177F8CFDAF3874F48B088D644A204EBDB75C",
+        "vendor/pulldown-cmark/src/parse.rs": "079001F105AD9FFD9A9D9E412CB2486BC0C06C11EF5FE0717A02E69BA6328E48",
+        "crates/mdedit-markdown/src/pulldown/allocation.rs": "A1DAE3CCF1EA476523E41ADAC5E99EEB3E9F1C2304FDEF25E24E28E180658D8D",
+        "vendor/pulldown-cmark/src/firstpass.rs": "520668D7DABA82C81396AE5BB7A6A0FFE86758AAB828610F18D480CF8A68EAF3",
+        "scripts/extract-phase8-init-allocations.ps1": "B7E712209E7383A9ED2CA3B576B464C21FA8D848C2E7E0150D2762E93F2A05AE",
+        "Cargo.lock": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+        "crates/mdedit-core/src/document.rs": "AB4E70C5495564A7E7AFD2D66AB3822BA814FFAD847DD3F8E6B62DDEEFE75736",
+        "examples/ime-lab/examples/phase8_profile.rs": "629CAA583BEE754FDBEAE8F76A6123EC88EB1D1AE8B518CB6C123F6F6E854CE7",
+        "scripts/profile-phase8.ps1": "CF59791B7723C80CE592F6F21FEB05CBC3481A9F0E535A256BA594DCA9384789",
+        "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+        "vendor/pulldown-cmark/src/tree.rs": "46C8430AD145D437E7F1651A0913A81C4FD4CA8F51B2D26A0DB75AF7046770A8",
+        "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7"
+      },
+      "binaries": {
+        "allocation": {
+          "binary": "allocation-before.exe",
+          "sha256": "8B7E736919F8D5E616D5848CDAC8D1FDED2FED7CE5CF023CE1D4E4046E2492EF",
+          "features": "allocation-profiling"
+        },
+        "normal": {
+          "binary": "normal-before.exe",
+          "sha256": "E80C793ABF1B08BEE10D64BCD93EBE9C2155A083471029F415FE7C207CD6C7AF",
+          "features": ""
+        },
+        "detail": {
+          "binary": "detail-before.exe",
+          "sha256": "1F5A5CDC824A68541B0EB7DCA6503E657C28F99AD8B4CDAD4FC293759F05A7E7",
+          "features": "parse-allocation-profiling"
+        }
+      }
+    },
+    "after": {
+      "source_commit": "30b28db3cd00baf316a745f96ab344575216d69d",
+      "binaries": {
+        "detail": {
+          "sha256": "FE554A0F4B35A3C3E6557E0645E2AB2C28DFBCE1FA36EF82BCC79D7E8B1B4323",
+          "binary": "detail-after.exe",
+          "features": "parse-allocation-profiling"
+        },
+        "normal": {
+          "sha256": "646FDBC314592DA43D0BA7EE66A413CD450C90E75088E6326F2B1E32B5A0F5B8",
+          "binary": "normal-after.exe",
+          "features": ""
+        },
+        "allocation": {
+          "sha256": "6A62A25CC86B838B299BCC6CB80824C3E66D18444FB5AD7608586FD03086D234",
+          "binary": "allocation-after.exe",
+          "features": "allocation-profiling"
+        }
+      },
+      "source_sha256": {
+        "examples/ime-lab/examples/phase8_profile.rs": "629CAA583BEE754FDBEAE8F76A6123EC88EB1D1AE8B518CB6C123F6F6E854CE7",
+        "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+        "vendor/pulldown-cmark/src/parse.rs": "9267CC9D8C09314F2A1F885E6E725F714767B3DA1D76B8F95995DED75DDB07DF",
+        "crates/mdedit-markdown/examples/support/phase8_fixture.rs": "29621F2ADA87A58B435116A3E01ED48BCF649D329317AB1F8C2892030285FDBC",
+        "crates/mdedit-core/src/document.rs": "105F92B484CEDCF86E1A5F3F14E1C79A7CD8D4B7035DD655F488092D9E95A621",
+        "Cargo.lock": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+        "scripts/extract-phase8-init-allocations.ps1": "B7E712209E7383A9ED2CA3B576B464C21FA8D848C2E7E0150D2762E93F2A05AE",
+        "scripts/profile-phase8.ps1": "CF59791B7723C80CE592F6F21FEB05CBC3481A9F0E535A256BA594DCA9384789",
+        "crates/mdedit-markdown/src/pulldown/allocation.rs": "A1DAE3CCF1EA476523E41ADAC5E99EEB3E9F1C2304FDEF25E24E28E180658D8D",
+        "vendor/pulldown-cmark/src/mdedit_allocations.rs": "0C95D627BFB2C6EE2DE7F9936C37177F8CFDAF3874F48B088D644A204EBDB75C",
+        "vendor/pulldown-cmark/src/tree.rs": "46C8430AD145D437E7F1651A0913A81C4FD4CA8F51B2D26A0DB75AF7046770A8",
+        "vendor/pulldown-cmark/src/firstpass.rs": "5F858917DC08B9F3A45014FAAF630DD08728D6A0B989AD46C232A1F89B75885F",
+        "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7"
+      }
+    }
+  },
+  "logical_processors": 4,
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)\nbinary: rustc\ncommit-hash: 1159e78c4747b02ef996e55082b704c09b970588\ncommit-date: 2025-09-14\nhost: x86_64-pc-windows-msvc\nrelease: 1.90.0\nLLVM version: 20.1.8",
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "cpu": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz"
+}
