@@ -3,12 +3,14 @@ param(
  [Parameter(Mandatory)][string]$Binary,[Parameter(Mandatory)][string]$Directory,[string]$BuildManifest,
  [ValidateSet('mixed-10kb','mixed-100kb','mixed-1mb')][string]$Fixture='mixed-1mb',
  [ValidateSet('total','stages')][string]$Role='total',[ValidateSet('legacy','indexed')][string]$Preparation='indexed',
- [ValidateSet('baseline','optimized')][string]$AnchorLayout='baseline',
+ [ValidateSet('baseline','optimized')][string]$AnchorLayout='optimized',
+ [ValidateSet('baseline','optimized')][string]$RefreshReuse='baseline',
  [ValidateRange(1,10)][int]$Samples=3,[ValidateRange(0,3)][int]$Warmups=1,[switch]$AllowDirty
 )
 $ErrorActionPreference='Stop'
 $Fixture=$Fixture.ToLowerInvariant();$Role=$Role.ToLowerInvariant();$Preparation=$Preparation.ToLowerInvariant()
-$AnchorLayout=$AnchorLayout.ToLowerInvariant();if($Preparation-cne 'indexed'){throw 'Native protocol4 requires indexed preparation'}
+$AnchorLayout=$AnchorLayout.ToLowerInvariant();$RefreshReuse=$RefreshReuse.ToLowerInvariant()
+if($Preparation-cne 'indexed'-or $AnchorLayout-cne 'optimized'){throw 'Native protocol5 requires indexed preparation and optimized anchors'}
 if(-not $IsWindows){throw 'Native CPU observer requires Windows'}
 $repo=Split-Path $PSScriptRoot -Parent;$binaryPath=(Resolve-Path -LiteralPath $Binary).ProviderPath
 $output=[IO.Path]::GetFullPath($Directory)
@@ -27,13 +29,13 @@ if(-not $AllowDirty){Copy-Item -LiteralPath $BuildManifest -Destination (Join-Pa
 $run=[guid]::NewGuid().ToString('N');$pipe='mdedit-native-'+$run
 $run|Set-Content -LiteralPath (Join-Path $output '.native-profile-run')
 if($null-eq ('Phase8NativeObserver'-as [type])){Add-Type -Path @((Join-Path $PSScriptRoot 'phase8-native-models.cs'),(Join-Path $PSScriptRoot 'phase8-native-observer.cs'))}
-@{schema=4;preparation=$Preparation;anchor_layout=$AnchorLayout;formal=(-not $AllowDirty);build_manifest_sha256=$manifestHash;run_id=$run;source_commit=$source;source_dirty=$dirty;binary_sha256=$binaryHash;fixture=$Fixture;role=$Role;samples=$Samples;warmups=$Warmups;features='native-host-profiling';started_utc=[DateTimeOffset]::UtcNow.ToString('o')}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output 'capture.json')
-$observer=[Phase8NativeObserver]::new($pipe,$output,$run,$Fixture,$Role,$Samples,$Warmups,$binaryHash,$source,$Preparation,$AnchorLayout)
+@{schema=5;preparation=$Preparation;anchor_layout=$AnchorLayout;refresh_reuse=$RefreshReuse;formal=(-not $AllowDirty);build_manifest_sha256=$manifestHash;run_id=$run;source_commit=$source;source_dirty=$dirty;binary_sha256=$binaryHash;fixture=$Fixture;role=$Role;samples=$Samples;warmups=$Warmups;features='native-host-profiling';started_utc=[DateTimeOffset]::UtcNow.ToString('o')}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output 'capture.json')
+$observer=[Phase8NativeObserver]::new($pipe,$output,$run,$Fixture,$Role,$Samples,$Warmups,$binaryHash,$source,$Preparation,$AnchorLayout,$RefreshReuse)
 $child=$null;$stdout=$null;$stderr=$null;$outTask=$null;$errTask=$null
 try{
  $info=[Diagnostics.ProcessStartInfo]::new($binaryPath);$info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.WorkingDirectory=$repo;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
  foreach($key in @($info.Environment.Keys)){if($key.StartsWith('MDEDIT_')){$null=$info.Environment.Remove($key)}}
- foreach($pair in @(@('PIPE',$pipe),@('RUN',$run),@('FIXTURE',$Fixture),@('ROLE',$Role),@('PREPARATION',$Preparation),@('ANCHOR_LAYOUT',$AnchorLayout),@('SAMPLES',[string]$Samples),@('WARMUPS',[string]$Warmups))){$info.Environment['MDEDIT_NATIVE_'+$pair[0]]=$pair[1]}
+ foreach($pair in @(@('PIPE',$pipe),@('RUN',$run),@('FIXTURE',$Fixture),@('ROLE',$Role),@('PREPARATION',$Preparation),@('ANCHOR_LAYOUT',$AnchorLayout),@('REFRESH_REUSE',$RefreshReuse),@('SAMPLES',[string]$Samples),@('WARMUPS',[string]$Warmups))){$info.Environment['MDEDIT_NATIVE_'+$pair[0]]=$pair[1]}
  $child=[Diagnostics.Process]::Start($info)
  $stdout=[IO.FileStream]::new((Join-Path $output 'stdout.log'),[IO.FileMode]::Create,[IO.FileAccess]::Write,[IO.FileShare]::Read,1,[IO.FileOptions]::WriteThrough);$stderr=[IO.FileStream]::new((Join-Path $output 'stderr.log'),[IO.FileMode]::Create,[IO.FileAccess]::Write,[IO.FileShare]::Read,1,[IO.FileOptions]::WriteThrough)
  $outTask=$child.StandardOutput.BaseStream.CopyToAsync($stdout);$errTask=$child.StandardError.BaseStream.CopyToAsync($stderr)

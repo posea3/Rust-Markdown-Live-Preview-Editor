@@ -34,6 +34,7 @@ mod live_preview;
 mod math_widget;
 #[cfg(feature = "native-host-profiling")]
 mod native_profile;
+mod refresh_reuse;
 
 mod display_lines;
 

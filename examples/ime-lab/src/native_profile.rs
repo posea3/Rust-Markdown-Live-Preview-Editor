@@ -27,6 +27,14 @@ struct Config {
     warmups: u32,
     preparation: &'static str,
     anchor_layout: &'static str,
+    refresh_reuse: &'static str,
+}
+fn parse_refresh_reuse(value: &str) -> Result<&'static str, String> {
+    match value {
+        "baseline" => Ok("baseline"),
+        "optimized" => Ok("optimized"),
+        _ => Err("unsupported native refresh-reuse policy".into()),
+    }
 }
 fn parse_anchor_layout(value: &str) -> Result<&'static str, String> {
     match value {
@@ -75,7 +83,8 @@ impl Config {
             samples,
             warmups,
             preparation: "indexed",
-            anchor_layout: "baseline",
+            anchor_layout: "optimized",
+            refresh_reuse: "baseline",
         })
     }
     fn from_env() -> Result<Option<Self>, String> {
@@ -93,9 +102,13 @@ impl Config {
         )?;
         config.preparation = parse_preparation(&get("MDEDIT_NATIVE_PREPARATION")?)?;
         if config.preparation != "indexed" {
-            return Err("protocol4 requires indexed display cursors".into());
+            return Err("protocol5 requires indexed display cursors".into());
         }
         config.anchor_layout = parse_anchor_layout(&get("MDEDIT_NATIVE_ANCHOR_LAYOUT")?)?;
+        if config.anchor_layout != "optimized" {
+            return Err("protocol5 requires optimized anchor layout".into());
+        }
+        config.refresh_reuse = parse_refresh_reuse(&get("MDEDIT_NATIVE_REFRESH_REUSE")?)?;
         Ok(Some(config))
     }
 }
@@ -224,7 +237,9 @@ struct Trace {
     preparation: &'static str,
     mapping: Option<Vec<WidgetMappingSample>>,
     map_work_active: bool,
+    live_work_active: bool,
     anchor_layout: &'static str,
+    refresh_reuse: &'static str,
 }
 #[derive(Clone, Copy)]
 pub(crate) struct WidgetMappingSample {
@@ -285,9 +300,14 @@ pub(crate) enum WorkKind {
     MapComposition,
     ReservationSource,
     OverlayLookup,
+    RefreshBuild,
+    ReservationRebuild,
+    ReservationReuse,
+    CompositionReuse,
+    RefreshUnchanged,
 }
 impl WorkKind {
-    const ALL: [Self; 9] = [
+    const ALL: [Self; 14] = [
         Self::Map,
         Self::Cursor,
         Self::Runs,
@@ -297,6 +317,11 @@ impl WorkKind {
         Self::MapComposition,
         Self::ReservationSource,
         Self::OverlayLookup,
+        Self::RefreshBuild,
+        Self::ReservationRebuild,
+        Self::ReservationReuse,
+        Self::CompositionReuse,
+        Self::RefreshUnchanged,
     ];
     fn is_map_child(self) -> bool {
         matches!(
@@ -304,8 +329,18 @@ impl WorkKind {
             Self::MapCheck | Self::MapEndpoint | Self::MapReservation | Self::MapComposition
         )
     }
-    fn enabled_under(self, stages: bool, root: bool, map: bool) -> bool {
-        stages && root && (!self.is_map_child() || map)
+    fn is_refresh(self) -> bool {
+        matches!(
+            self,
+            Self::RefreshBuild
+                | Self::ReservationRebuild
+                | Self::ReservationReuse
+                | Self::CompositionReuse
+                | Self::RefreshUnchanged
+        )
+    }
+    fn enabled_under(self, stages: bool, root: bool, map: bool, live: bool) -> bool {
+        stages && root && (!self.is_map_child() || map) && (!self.is_refresh() || live)
     }
     fn name(self) -> &'static str {
         match self {
@@ -318,6 +353,11 @@ impl WorkKind {
             Self::MapComposition => "map_composition",
             Self::ReservationSource => "reservation_source",
             Self::OverlayLookup => "overlay_lookup",
+            Self::RefreshBuild => "refresh_build",
+            Self::ReservationRebuild => "reservation_rebuild",
+            Self::ReservationReuse => "reservation_reuse",
+            Self::CompositionReuse => "composition_reuse",
+            Self::RefreshUnchanged => "refresh_unchanged",
         }
     }
 }
@@ -328,7 +368,7 @@ struct WorkSummary {
     ns: u64,
 }
 #[derive(Default)]
-struct WorkStats([WorkSummary; 9]);
+struct WorkStats([WorkSummary; 14]);
 impl WorkStats {
     fn record(&mut self, kind: WorkKind, units: u64, ns: u64) {
         let row = &mut self.0[kind as usize];
@@ -336,7 +376,7 @@ impl WorkStats {
         row.units = row.units.checked_add(units).expect("native work units");
         row.ns = row.ns.checked_add(ns).expect("native work duration");
     }
-    fn take(&mut self) -> [WorkSummary; 9] {
+    fn take(&mut self) -> [WorkSummary; 14] {
         std::mem::take(&mut self.0)
     }
 }
@@ -354,7 +394,12 @@ impl WorkScope {
         Self(TRACE.with(|slot| {
             let mut slot = slot.borrow_mut();
             let trace = slot.as_mut()?;
-            if !kind.enabled_under(trace.stages, trace.root.is_some(), trace.map_work_active) {
+            if !kind.enabled_under(
+                trace.stages,
+                trace.root.is_some(),
+                trace.map_work_active,
+                trace.live_work_active,
+            ) {
                 return None;
             }
             if matches!(kind, WorkKind::Map) {
@@ -378,6 +423,9 @@ impl Drop for WorkScope {
                     "native work crossed root"
                 );
                 trace.work.record(kind, units, ns);
+                if kind.is_refresh() {
+                    assert!(trace.live_work_active, "refresh work crossed live parent");
+                }
                 if matches!(kind, WorkKind::Map) {
                     assert!(trace.map_work_active, "missing native anchor map parent");
                     trace.map_work_active = false;
@@ -409,6 +457,7 @@ impl Trace {
     fn begin_root(&mut self, kind: &'static str, sample: u32, stage: &str) {
         assert!(self.root.is_none() && self.stack.0.is_empty());
         assert!(!self.map_work_active, "native helper crossed root");
+        assert!(!self.live_work_active, "native live refresh crossed root");
         self.work.take();
         self.mapping = None;
         let tick = self.begin(stage, kind, sample);
@@ -430,8 +479,15 @@ pub(crate) fn baseline_anchor_layout() -> bool {
             .is_some_and(|trace| trace.anchor_layout == "baseline")
     })
 }
+pub(crate) fn baseline_refresh_reuse() -> bool {
+    TRACE.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|trace| trace.refresh_reuse == "baseline")
+    })
+}
 
-pub(crate) struct Scope(Option<Tick>);
+pub(crate) struct Scope(Option<(Tick, bool)>);
 impl Scope {
     pub(crate) fn new(stage: &str) -> Self {
         Self(TRACE.with(|slot| {
@@ -442,14 +498,27 @@ impl Scope {
             }
             let root = trace.root.as_ref()?;
             let (kind, sample) = (root.kind, root.sample);
-            Some(trace.begin(stage, kind, sample))
+            let live = stage == "live_refresh";
+            if live {
+                assert!(!trace.live_work_active, "nested native live refresh");
+                trace.live_work_active = true;
+            }
+            Some((trace.begin(stage, kind, sample), live))
         }))
     }
 }
 impl Drop for Scope {
     fn drop(&mut self) {
-        if let Some(tick) = self.0.take() {
-            TRACE.with(|slot| slot.borrow_mut().as_mut().expect("native trace").end(tick));
+        if let Some((tick, live)) = self.0.take() {
+            TRACE.with(|slot| {
+                let mut slot = slot.borrow_mut();
+                let trace = slot.as_mut().expect("native trace");
+                if live {
+                    assert!(trace.live_work_active, "missing native live refresh parent");
+                    trace.live_work_active = false;
+                }
+                trace.end(tick);
+            });
         }
     }
 }
@@ -496,7 +565,7 @@ impl Driver {
             };
             client.request(
                 &format!(
-                    "hello,4,{},{},{},{},{},{},{},{},{},{},{}",
+                    "hello,5,{},{},{},{},{},{},{},{},{},{},{},{}",
                     config.run_id,
                     std::process::id(),
                     handle.hwnd.get(),
@@ -507,7 +576,8 @@ impl Driver {
                     source.len(),
                     digest(&source),
                     config.preparation,
-                    config.anchor_layout
+                    config.anchor_layout,
+                    config.refresh_reuse
                 ),
                 "ok,hello",
             );
@@ -524,7 +594,9 @@ impl Driver {
                 preparation: config.preparation,
                 mapping: None,
                 map_work_active: false,
+                live_work_active: false,
                 anchor_layout: config.anchor_layout,
+                refresh_reuse: config.refresh_reuse,
             };
             trace.begin_root("startup", 0, "startup");
             TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
@@ -698,7 +770,7 @@ pub(crate) fn presented(state: &crate::WindowState) {
                             "reset",
                             kind,
                             sample,
-                            [WorkSummary::default(); 9],
+                            [WorkSummary::default(); 14],
                             trace.mapping.take(),
                         )
                     })
@@ -777,6 +849,68 @@ mod tests {
     use super::*;
 
     #[test]
+    fn refresh_work_requires_its_live_parent_and_preserves_branch_identity() {
+        assert_eq!(parse_refresh_reuse("baseline"), Ok("baseline"));
+        assert_eq!(parse_refresh_reuse("optimized"), Ok("optimized"));
+        for invalid in ["Baseline", "Optimized", "", "unknown"] {
+            assert!(parse_refresh_reuse(invalid).is_err());
+        }
+        assert_eq!(
+            WorkKind::ALL.map(WorkKind::name),
+            [
+                "anchor_map",
+                "anchor_cursor",
+                "anchor_runs",
+                "map_check",
+                "map_endpoint",
+                "map_reservation",
+                "map_composition",
+                "reservation_source",
+                "overlay_lookup",
+                "refresh_build",
+                "reservation_rebuild",
+                "reservation_reuse",
+                "composition_reuse",
+                "refresh_unchanged"
+            ]
+        );
+        for kind in [
+            WorkKind::RefreshBuild,
+            WorkKind::ReservationRebuild,
+            WorkKind::ReservationReuse,
+            WorkKind::CompositionReuse,
+            WorkKind::RefreshUnchanged,
+        ] {
+            assert!(kind.enabled_under(true, true, false, true));
+            assert!(!kind.enabled_under(true, true, false, false));
+            assert!(!kind.enabled_under(true, false, false, true));
+            assert!(!kind.enabled_under(false, true, false, true));
+        }
+        let mut stats = WorkStats::default();
+        stats.record(WorkKind::RefreshBuild, 0, 11);
+        stats.record(WorkKind::ReservationRebuild, 0, 17);
+        let rows = stats.take();
+        assert_eq!(
+            rows[9],
+            WorkSummary {
+                calls: 1,
+                units: 0,
+                ns: 11
+            }
+        );
+        assert_eq!(
+            rows[10],
+            WorkSummary {
+                calls: 1,
+                units: 0,
+                ns: 17
+            }
+        );
+        assert_eq!(rows[11], WorkSummary::default());
+        assert!(stats.take().iter().all(|r| *r == WorkSummary::default()));
+    }
+
+    #[test]
     fn anchor_layout_protocol_work_order_and_root_parent_eligibility() {
         assert_eq!(parse_anchor_layout("baseline"), Ok("baseline"));
         assert_eq!(parse_anchor_layout("optimized"), Ok("optimized"));
@@ -793,6 +927,11 @@ mod tests {
                 "map_composition",
                 "reservation_source",
                 "overlay_lookup",
+                "refresh_build",
+                "reservation_rebuild",
+                "reservation_reuse",
+                "composition_reuse",
+                "refresh_unchanged",
             ]
         );
         for kind in [
@@ -801,17 +940,17 @@ mod tests {
             WorkKind::MapReservation,
             WorkKind::MapComposition,
         ] {
-            assert!(kind.enabled_under(true, true, true));
-            assert!(!kind.enabled_under(true, true, false));
-            assert!(!kind.enabled_under(false, true, true));
-            assert!(!kind.enabled_under(true, false, true));
+            assert!(kind.enabled_under(true, true, true, false));
+            assert!(!kind.enabled_under(true, true, false, false));
+            assert!(!kind.enabled_under(false, true, true, false));
+            assert!(!kind.enabled_under(true, false, true, false));
         }
-        assert!(WorkKind::ReservationSource.enabled_under(true, true, false));
+        assert!(WorkKind::ReservationSource.enabled_under(true, true, false, false));
         let mut stats = WorkStats::default();
         stats.record(WorkKind::MapEndpoint, 0, 21);
         stats.record(WorkKind::ReservationSource, 1_000_001, 34);
         let work = stats.take();
-        assert_eq!(work.len(), 9);
+        assert_eq!(work.len(), 14);
         assert_eq!(
             work[4],
             WorkSummary {
@@ -886,7 +1025,7 @@ mod tests {
             }
         );
         assert_eq!(first[2], WorkSummary::default());
-        assert_eq!(work.take(), [WorkSummary::default(); 9]);
+        assert_eq!(work.take(), [WorkSummary::default(); 14]);
     }
 
     #[test]

@@ -15,14 +15,18 @@ function Get-Phase8AnchorLayoutToolFiles {
 }
 function Get-Phase8AnchorLayoutComparison {
  param([object[]]$Roots,[string[]]$Incomplete=@())
+ Get-Phase8NativeMatchedTimeComparison -Roots $Roots -Incomplete $Incomplete -Schedule @(Get-Phase8AnchorLayoutSchedule) -IdentityFields @('fixture','role','preparation','anchor_layout','block','position')
+}
+function Get-Phase8NativeMatchedTimeComparison {
+ param([object[]]$Roots,[string[]]$Incomplete,[object[]]$Schedule,[string[]]$IdentityFields)
  function Number($value){$n=[decimal]0;if([string]$value-cnotmatch '^[0-9]+(?:\.[0-9]+)?$'-or -not [decimal]::TryParse([string]$value,[Globalization.NumberStyles]::Number,[Globalization.CultureInfo]::InvariantCulture,[ref]$n)){throw 'Anchor gate numeric observation differs'};return $n}
  function Median($values){$s=@($values|Sort-Object);if(-not $s.Count){return [decimal]0};$mid=[int][Math]::Floor($s.Count/2);if($s.Count%2){return [decimal]$s[$mid]};return ([decimal]$s[$mid-1]+[decimal]$s[$mid])/2}
- $schedule=@(Get-Phase8AnchorLayoutSchedule);$expected=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal);foreach($s in $schedule){$expected[$s.cohort]=$s}
+ $expected=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal);foreach($s in $Schedule){$expected[$s.cohort]=$s}
  $missing=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);foreach($name in $Incomplete){if(-not $expected.ContainsKey($name)-or -not $missing.Add($name)){throw 'Anchor incomplete membership differs'}}
  $observed=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
  foreach($r in $Roots){
   if(-not $expected.ContainsKey($r.cohort)-or $observed.ContainsKey($r.cohort)-or $missing.Contains($r.cohort)){throw 'Anchor root membership differs'}
-  $s=$expected[$r.cohort];foreach($field in @('fixture','role','preparation','anchor_layout','block','position')){if([string]$r.$field-cne [string]$s.$field){throw 'Anchor schedule/policy differs'}}
+  $s=$expected[$r.cohort];foreach($field in $IdentityFields){if([string]$r.$field-cne [string]$s.$field){throw 'Anchor schedule/policy differs'}}
   $wall=Number $r.wall_ms;$cpu=Number $r.ui_cpu_ms;if($wall-le 0){throw 'Anchor gate wall must be positive'};$observed[$r.cohort]=[pscustomobject]@{wall=$wall;cpu=$cpu}
  }
  if($observed.Count+$missing.Count-ne $schedule.Count){throw 'Anchor undeclared missing roots'}

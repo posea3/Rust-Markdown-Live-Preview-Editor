@@ -26,4 +26,14 @@ foreach($case in @('wrong-protocol','wrong-source-pin')){
  $failure=$null;try{Assert-Phase8NativeProducerProtocol -Build $build -Protocol $version -Repository $repo}catch{$failure=$_.Exception.Message}
  if(-not $failure-or $failure-notlike '*protocol*'){throw "Native producer protocol false acceptance: $case/$failure"};$cases++
 }
+$producer='0fc425de855e73ed8b532ad4361377ea6d485b3e'
+$sourceFile='examples/ime-lab/src/native_profile.rs'
+. (Join-Path $repo 'scripts/phase8-evidence-identities.ps1')
+$sourceBytes=Read-Phase8GitBytes $repo @('show',($producer+':'+$sourceFile)) 'Pinned protocol5 probe source unavailable'
+$build=[pscustomobject]@{source_commit=$producer;source_sha256=[pscustomobject]@{$sourceFile=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($sourceBytes))}}
+Assert-Phase8NativeProducerProtocol -Build $build -Protocol 5 -Repository $repo;$cases++
+foreach($version in @(1,2,3,4)){
+ $failure=$null;try{Assert-Phase8NativeProducerProtocol -Build $build -Protocol $version -Repository $repo}catch{$failure=$_.Exception.Message}
+ if(-not $failure-or $failure-notlike '*protocol*'){throw "Native protocol5 producer mislabeled as $version"};$cases++
+}
 Write-Output "PASS: $cases native artifact/provenance cases"

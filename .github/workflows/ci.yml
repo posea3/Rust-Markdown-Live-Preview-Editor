@@ -89,6 +89,21 @@ jobs:
           ./docs/performance/2026-12-03-anchor-layout/audit-evidence.ps1
           if ((Get-Content ./docs/performance/2026-12-03-anchor-layout/verification.json -Raw | ConvertFrom-Json).accepted_cohorts -ne 12) { throw 'First full experiment membership must remain intact' }
           ./docs/performance/2026-12-02-render-preparation/audit-evidence.ps1
+      - name: Native refresh reuse protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-refresh-reuse.ps1
+      - name: Native refresh reuse acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-refresh-reuse-evidence.ps1
+      - name: Native refresh reuse archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-native-refresh-reuse-audit.ps1 -Evidence ./docs/performance/2026-12-03-refresh-reuse-corrected
+      - name: Native refresh reuse canonical evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-03-refresh-reuse/audit-evidence.ps1
+          if ((Get-Content ./docs/performance/2026-12-03-refresh-reuse/verification.json -Raw | ConvertFrom-Json).accepted_cohorts -ne 12) { throw 'First refresh experiment membership must remain intact' }
+          ./docs/performance/2026-12-03-refresh-reuse/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-refresh-reuse-corrected
+          if ((Get-Content ./docs/performance/2026-12-03-refresh-reuse-corrected/verification.json -Raw | ConvertFrom-Json).optimization_accepted -ne $true) { throw 'Corrected refresh experiment must pass the matched gate' }
+          ./docs/performance/2026-12-03-anchor-layout/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-anchor-layout-corrected
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals
