@@ -22,12 +22,25 @@ mod storage_tests;
 #[cfg(test)]
 mod vendor_tests;
 
-#[cfg(feature = "parse-profiling")]
+#[cfg(all(
+    feature = "parse-profiling",
+    not(feature = "parse-allocation-profiling")
+))]
 mod profile;
+
+#[cfg(feature = "parse-allocation-profiling")]
+mod allocation;
 
 impl MarkdownParser for PulldownCmarkParser {
     fn parse(&self, snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> SyntaxSnapshot {
-        #[cfg(feature = "parse-profiling")]
+        #[cfg(feature = "parse-allocation-profiling")]
+        {
+            allocation::parse(snapshot, dialect)
+        }
+        #[cfg(all(
+            feature = "parse-profiling",
+            not(feature = "parse-allocation-profiling")
+        ))]
         {
             let profile = profile::ParseProfile::new();
             let source = profile.measure("source_text", || snapshot.text());
@@ -44,7 +57,7 @@ impl MarkdownParser for PulldownCmarkParser {
             profile.stats(&syntax, count);
             syntax
         }
-        #[cfg(not(feature = "parse-profiling"))]
+        #[cfg(not(any(feature = "parse-profiling", feature = "parse-allocation-profiling")))]
         {
             let source = snapshot.text();
             let parser = Parser::new_ext(&source, options_for(*dialect)).into_offset_iter();

@@ -1,0 +1,44 @@
+{
+  "default_workspace": {
+    "passed": 324,
+    "failed": 0,
+    "ignored": 1
+  },
+  "all_feature_workspace": {
+    "passed": 328,
+    "failed": 0,
+    "ignored": 1
+  },
+  "vendor_scalar": 63,
+  "vendor_simd": 72,
+  "new_extraction_cases": 34,
+  "parser_extraction_cases": 22,
+  "generic_extraction_cases": 21,
+  "legacy_extraction_cases": 7,
+  "audit_negative_cases": [
+    "omitted cohort rejected",
+    "recorded guard changed to89 rejected",
+    "extra sample with self-consistent summary rejected"
+  ],
+  "assertions_reject_mutations": [
+    "storage revert: retained request budget",
+    "metadata loss: owned clone",
+    "debug representation leaks Option storage"
+  ],
+  "checks": [
+    "root/vendor fmt",
+    "all-target check",
+    "default/all-feature Clippy -D warnings",
+    "all-feature rustdoc -D warnings",
+    "outer/detail example tests",
+    "three public examples"
+  ],
+  "runtime_source": "0bbe19d5adc59b418639578af0b4d46ced74ece0",
+  "review": {
+    "head": "7aa2a155d14c01db7d9385332f037577370303da",
+    "critical": 0,
+    "runtime_unchanged": true,
+    "important": 4,
+    "new_minor_deferred": 1
+  }
+}

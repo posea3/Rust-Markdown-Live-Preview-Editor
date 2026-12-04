@@ -1,4 +1,5 @@
 use mdedit_core::{Revision, TextRange, TextSize};
+use std::fmt;
 
 use crate::SyntaxMetadata;
 
@@ -55,11 +56,11 @@ pub enum SyntaxKind {
     TaskListMarker { checked: bool },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct SyntaxNode {
     kind: SyntaxKind,
     range: TextRange,
-    metadata: SyntaxMetadata,
+    metadata: Option<Box<SyntaxMetadata>>,
     children: Vec<SyntaxNode>,
 }
 
@@ -69,7 +70,7 @@ impl SyntaxNode {
         Self {
             kind,
             range,
-            metadata: SyntaxMetadata::None,
+            metadata: None,
             children: Vec::new(),
         }
     }
@@ -86,7 +87,10 @@ impl SyntaxNode {
 
     #[must_use]
     pub const fn metadata(&self) -> &SyntaxMetadata {
-        &self.metadata
+        match &self.metadata {
+            Some(metadata) => metadata,
+            None => &SyntaxMetadata::None,
+        }
     }
 
     #[must_use]
@@ -94,13 +98,26 @@ impl SyntaxNode {
         &self.children
     }
 
-    #[cfg(feature = "parse-profiling")]
+    #[cfg(any(feature = "parse-profiling", feature = "parse-allocation-profiling"))]
     pub(crate) fn child_capacity(&self) -> usize {
         self.children.capacity()
     }
 
+    #[cfg(feature = "parse-allocation-profiling")]
+    pub(crate) const fn metadata_heap_bytes(&self) -> usize {
+        if self.metadata.is_some() {
+            size_of::<SyntaxMetadata>()
+        } else {
+            0
+        }
+    }
+
     pub(crate) fn with_metadata(mut self, metadata: SyntaxMetadata) -> Self {
-        self.metadata = metadata;
+        self.metadata = if matches!(metadata, SyntaxMetadata::None) {
+            None
+        } else {
+            Some(Box::new(metadata))
+        };
         self
     }
 
@@ -129,6 +146,18 @@ impl SyntaxNode {
             self.children.reserve_exact(first_capacity);
         }
         self.children.push(child);
+    }
+}
+
+// Preserve the public value/debug shape while storage omits absent metadata.
+impl fmt::Debug for SyntaxNode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SyntaxNode")
+            .field("kind", &self.kind)
+            .field("range", &self.range)
+            .field("metadata", self.metadata())
+            .field("children", &self.children)
+            .finish()
     }
 }
 
@@ -193,6 +222,69 @@ impl SyntaxSnapshot {
 #[cfg(test)]
 mod storage_tests {
     use super::*;
+
+    #[test]
+    fn metadata_const_access_and_explicit_none_remain_canonical() {
+        static EMPTY: SyntaxNode =
+            SyntaxNode::new(SyntaxKind::Document, TextRange::empty(TextSize::ZERO));
+        const METADATA: &SyntaxMetadata = EMPTY.metadata();
+        assert_eq!(METADATA, &SyntaxMetadata::None);
+        let explicit = SyntaxNode::new(SyntaxKind::Document, TextRange::empty(TextSize::ZERO))
+            .with_metadata(SyntaxMetadata::None);
+        assert_eq!(explicit, EMPTY);
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<SyntaxNode>();
+        assert_send_sync::<SyntaxSnapshot>();
+    }
+
+    #[test]
+    fn metadata_storage_preserves_compact_and_pretty_debug_contract() {
+        let node = SyntaxNode::new(SyntaxKind::InlineCode, TextRange::empty(TextSize::ZERO))
+            .with_metadata(SyntaxMetadata::InlineCode {
+                content: "한🙂".to_owned(),
+            });
+        assert_eq!(
+            format!("{node:?}"),
+            "SyntaxNode { kind: InlineCode, range: 0..0, metadata: InlineCode { content: \"한🙂\" }, children: [] }"
+        );
+        assert_eq!(
+            format!("{node:#?}"),
+            concat!(
+                "SyntaxNode {\n    kind: InlineCode,\n    range: 0..0,\n",
+                "    metadata: InlineCode {\n        content: \"한🙂\",\n    },\n    children: [],\n}",
+            )
+        );
+    }
+
+    #[test]
+    fn cloned_heading_keeps_owned_metadata_after_original_is_dropped() {
+        let original = SyntaxNode::new(SyntaxKind::Heading(2), range()).with_metadata(
+            SyntaxMetadata::Heading {
+                id: Some("한🙂".to_owned()),
+                classes: vec!["named".to_owned()],
+                attributes: vec![crate::SyntaxAttribute::new(
+                    "data-x".to_owned(),
+                    Some("owned".to_owned()),
+                )],
+            },
+        );
+        let clone = original.clone();
+        drop(original);
+        let SyntaxMetadata::Heading {
+            id,
+            classes,
+            attributes,
+        } = clone.metadata()
+        else {
+            panic!("owned heading metadata missing")
+        };
+        assert_eq!(id.as_deref(), Some("한🙂"));
+        assert_eq!(classes, &["named"]);
+        assert_eq!(attributes.len(), 1);
+        assert_eq!(attributes[0].name(), "data-x");
+        assert_eq!(attributes[0].value(), Some("owned"));
+    }
+
     fn range() -> TextRange {
         TextRange::new(TextSize::ZERO, TextSize::new(10)).unwrap()
     }

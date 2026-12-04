@@ -7,6 +7,11 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+# Headless example only: System request counters, without parser probes.
+allocation-profiling = ["dep:stats_alloc"]
+parse-allocation-profiling = ["allocation-profiling", "mdedit-markdown/parse-allocation-profiling"]
+
 [dependencies]
 accesskit = "0.25.1"
 accesskit_winit = "0.34.1"
@@ -20,6 +25,7 @@ mdedit-input = { path = "../../crates/mdedit-input" }
 mdedit-live = { path = "../../crates/mdedit-live" }
 mdedit-markdown = { path = "../../crates/mdedit-markdown" }
 pollster = "0.4"
+stats_alloc = { version = "=0.1.10", optional = true }
 unicode-segmentation = "1.13"
 wgpu = "30.0"
 winit = "0.30.13"
