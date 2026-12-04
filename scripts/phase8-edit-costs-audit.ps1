@@ -7,8 +7,10 @@ function Get-Phase8EditCostStageColumns {
  if($Protocol-eq 2){'work_generation','grapheme_passes','grapheme_bytes','boundary_emits','owner_queries','reveal_groups','reveal_slots','work_overflowed'}
 }
 function Get-Phase8EditCostToolFiles {
+ param([ValidateSet(1,2)][int]$Protocol=1)
  @('scripts/build-phase8-edit-costs.ps1','scripts/profile-phase8-edit-costs.ps1','scripts/phase8-edit-costs.ps1','scripts/phase8-edit-costs-provenance.ps1','scripts/phase8-edit-costs-evidence.ps1','scripts/phase8-edit-costs-audit.ps1','scripts/phase8-evidence-identities.ps1','scripts/phase8-native-models.ps1','scripts/phase8-native-models.cs','scripts/tests/phase8-edit-costs.ps1','scripts/tests/phase8-edit-costs-reader.ps1','scripts/tests/phase8-edit-costs-provenance.ps1','scripts/tests/phase8-edit-costs-evidence.ps1','scripts/tests/phase8-edit-costs-audit.ps1','scripts/tests/fixtures/edit-costs-source-86f84.json','docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1')
  @('scripts/tests/phase8-edit-costs-boundary.ps1','scripts/tests/phase8-edit-costs-runner.ps1','scripts/tests/phase8-edit-costs-proof-states.ps1','scripts/tests/phase8-edit-costs-publication.ps1','scripts/tests/phase8-edit-costs-parent-counters.ps1','scripts/phase8-edit-costs-diagnostics.ps1','scripts/phase8-edit-costs-diagnostics-inventory.json','scripts/tests/phase8-edit-costs-diagnostics.ps1')
+ if($Protocol-eq 2){'scripts/tests/phase8-grapheme-reveal-protocol.ps1','scripts/tests/phase8-grapheme-reveal-evidence.ps1','scripts/tests/phase8-grapheme-reveal-audit.ps1','docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1'}
 }
 function Get-Phase8EditCostRawFiles {
  @('.edit-cost-archive','environment.json','cpu-build.json','allocation-build.json','cpu-cargo.jsonl','allocation-cargo.jsonl','cpu-build.log','allocation-build.log','Cargo.lock.snapshot')
@@ -55,7 +57,7 @@ function Read-Phase8EditCostArchive {
  $manifest=Get-Content (Join-Path $Directory raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  if($manifest.schema-ne 1-or $manifest.measurement-cne $Measurement-or $manifest.files-isnot [Collections.IDictionary]-or (Compare-Object @($manifest.files.Keys|Sort-Object) @($raw|Sort-Object))){throw 'Edit-cost raw manifest membership differs'}
  foreach($file in $raw){if($manifest.files[$file]-cnotmatch '^[A-F0-9]{64}$'-or $manifest.files[$file]-cne (Get-FileHash -LiteralPath (Join-Path $Directory $file)).Hash){throw "Edit-cost raw pin differs: $file"}}
- $validation=Get-Content (Join-Path $Directory validation.json) -Raw|ConvertFrom-Json -AsHashtable;$tools=@(Get-Phase8EditCostToolFiles)
+ $validation=Get-Content (Join-Path $Directory validation.json) -Raw|ConvertFrom-Json -AsHashtable;$tools=@(Get-Phase8EditCostToolFiles -Protocol $Protocol)
  if($validation.schema-ne 1-or $validation.tool_sha256-isnot [Collections.IDictionary]-or (Compare-Object @($validation.tool_sha256.Keys|Sort-Object) @($tools|Sort-Object))){throw 'Edit-cost current tool inventory differs'}
  foreach($tool in $tools){Assert-Phase8Identity $validation.tool_sha256[$tool] ([IO.File]::ReadAllBytes((Join-Path $Repository $tool))) "Edit-cost current tool differs: $tool"}
  $env=Get-Content (Join-Path $Directory environment.json) -Raw|ConvertFrom-Json -AsHashtable
@@ -94,6 +96,7 @@ function Read-Phase8EditCostArchive {
   foreach($field in @('process_ns','wall_ns','bytes_allocated','source_calls','source_input_bytes','source_chunks')){$root[$field]=EditMedian @($samples|ForEach-Object {$_.$field})}
   $root.requests=EditMedian @($samples|ForEach-Object {[long]$_.allocations+[long]$_.reallocations})
   foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')+$(if($Protocol-eq 2){@('reveal_heap_bytes')}else{@()})){$root[$field]=EditMedian @($edits|ForEach-Object {$_.$field})}
+  if($Protocol-eq 2){foreach($field in @('owner_queries','reveal_groups')){$root[$field]=EditMedian @($samples|ForEach-Object {$_.$field})}}
   $roots.Add([pscustomobject]$root)
  }
  [pscustomobject]@{roots=$roots.ToArray();stages=$stages.ToArray();proofs=$proofs.ToArray();lifetimes=$lifetimes.ToArray();environment_sha256=(Get-FileHash (Join-Path $Directory environment.json)).Hash;builds=$builds;raw_files=$raw.Count;tools=$tools.Count}

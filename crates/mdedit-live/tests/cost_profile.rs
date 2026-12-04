@@ -142,6 +142,51 @@ fn pr37_details_count_two_passes_and_group_capacity() {
 }
 
 #[test]
+fn one_pass_candidate_matches_pr37_for_unicode_giant_lines_and_reveal() {
+    let giant = format!("a{}", "\u{301}".repeat(100_000));
+    for source in [
+        "",
+        "abc\r\n",
+        "👨‍👩‍👧‍👦한e\u{301}\r\n",
+        &giant,
+        "***nested*** [**link**](target)\r\n**same** **same**",
+        &"**bold** tail\r\n".repeat(2000),
+    ] {
+        let document = Document::new(source).unwrap().snapshot();
+        let syntax = PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian());
+        let blocks = BlockCache::new().reconcile(&document, &syntax).unwrap();
+        let delimiters = DelimiterResolver.resolve(&document, &syntax).unwrap();
+        for policy in [RevealPolicy::SourceVisible, RevealPolicy::ConcealInactive] {
+            let build = || {
+                let p = Projection::build(
+                    &document,
+                    &syntax,
+                    &blocks,
+                    &delimiters,
+                    policy,
+                    &RevealContext::new(),
+                )
+                .unwrap();
+                let stops = ProjectedCaretStops::from_projection(&p);
+                (p, stops)
+            };
+            let (before, old) = cost_profile::with_traversal_baseline(true, build);
+            let start = cost_profile::work_snapshot();
+            let (after, new) = build();
+            let work = cost_profile::work_snapshot()
+                .checked_delta_since(start)
+                .unwrap();
+            assert_eq!(work.grapheme_passes, 1);
+            assert_eq!(work.grapheme_bytes, after.text().len() as u64);
+            assert_eq!(format!("{before:?}"), format!("{after:?}"));
+            assert_eq!(old, new);
+            assert_eq!(new.profile_capacity(), new.len());
+            assert!(after.profile_reveal_heap_capacity() <= before.profile_reveal_heap_capacity());
+        }
+    }
+}
+
+#[test]
 fn exact_stop_reservation_matches_full_baseline_for_unicode_and_empty_text() {
     for source in [
         "",

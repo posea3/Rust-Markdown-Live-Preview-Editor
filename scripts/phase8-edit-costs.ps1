@@ -164,6 +164,8 @@ function Assert-Phase8TraversalWork {
  foreach($s in $Scopes){
   if($s.work_generation-ne 1-or $s.work_overflowed-ne 0){throw 'Edit-cost traversal epoch/overflow differs'}
   if($s.parent){$parent=$Scopes[$s.parent-1];foreach($field in $fields){if($s[$field]-gt $parent[$field]){throw 'Edit-cost traversal child exceeds inclusive parent'}}}
+  $children=@($Scopes|Where-Object parent -EQ $s.seq)
+  if($children.Count){foreach($field in $fields){$sum=0L;foreach($child in $children){if([long]$child[$field]-gt [long]::MaxValue-$sum){throw 'Edit-cost child work sum overflow'};$sum+=[long]$child[$field]};if($sum-ne $s[$field]){throw 'Edit-cost traversal direct child sum differs'}}}
   $caret=$s.stage-cin @('edit_total','caret_stops','caret.prepare','caret.materialize')
   $group=$s.stage-cin @('edit_total','projection','projection.reveal_grouping','reveal.btree','reveal.assign','reveal.collect')
   if(-not $caret-and ($s.grapheme_passes-or $s.grapheme_bytes-or $s.boundary_emits)){throw 'Edit-cost unexpected grapheme work'}
@@ -178,5 +180,6 @@ function Assert-Phase8TraversalWork {
   if($s.stage-cin @('edit_total','projection','projection.reveal_grouping','reveal.btree')){
    if($s.owner_queries-lt $s.reveal_groups-or $s.reveal_slots-lt $s.owner_queries-or $s.reveal_groups-le 0){throw 'Edit-cost grouping work bounds differ'}
   }
+  if($Capture.policy-ceq 'optimized'-and $s.stage-cin @('edit_total','projection','projection.reveal_grouping')-and $s.reveal_slots-ne $s.owner_queries){throw 'Edit-cost exact delimiter slot work differs'}
  }
 }

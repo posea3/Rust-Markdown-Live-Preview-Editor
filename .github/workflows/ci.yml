@@ -161,6 +161,18 @@ jobs:
           ./docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1
           . ./scripts/phase8-edit-costs-diagnostics.ps1
           Test-Phase8EditCostDiagnostics -Directory ./docs/performance/2026-12-04-edit-source-diagnostics -Repository $PWD.Path
+      - name: Grapheme reveal protocol regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-grapheme-reveal-protocol.ps1
+      - name: Grapheme reveal acceptance models
+        shell: pwsh
+        run: ./scripts/tests/phase8-grapheme-reveal-evidence.ps1
+      - name: Grapheme reveal archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-grapheme-reveal-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-grapheme-reveal-cpu -AllocationEvidence ./docs/performance/2026-12-04-grapheme-reveal-allocation
+      - name: Grapheme reveal canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

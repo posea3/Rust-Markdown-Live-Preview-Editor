@@ -21,6 +21,7 @@ function Get-Phase8EditCostComparison {
   if($s.Count-ne 1-or $r.measurement-cnotin @('cpu','allocation')-or $map.ContainsKey($key)){throw 'Edit-cost comparison identity/duplicate differs'}
   foreach($field in @('policy','fixture','role')){if($r.$field-cne $s[0].$field){throw 'Edit-cost comparison schedule differs'}}
   foreach($field in @('process_ns','wall_ns','requests','bytes_allocated','source_calls','source_input_bytes','source_chunks','projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$field)}
+  if($Protocol-eq 2){foreach($field in @('reveal_heap_bytes','owner_queries','reveal_groups')){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$field)}}
   $bytes=if($s[0].fixture-ceq 'mixed-10kb'){10000}elseif($s[0].fixture-ceq 'mixed-100kb'){100000}else{1000000}
   if($r.source_calls-ne 5-or $r.source_input_bytes-ne 5*($bytes+1)-or $r.source_chunks-lt 5-or -not $r.semantics){throw 'Edit-cost comparison source work differs'}
   $map[$key]=$r
@@ -32,6 +33,7 @@ function Get-Phase8EditCostComparison {
  foreach($fixture in @('mixed-10kb','mixed-100kb','mixed-1mb')){
   $group=@($Roots|Where-Object fixture -CEQ $fixture)
   foreach($field in @('semantics','source_calls','source_input_bytes','source_chunks')){if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost fixture semantic work differs across controls/roles/blocks'}}
+  if($Protocol-eq 2){foreach($field in @('owner_queries','reveal_groups')){if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost traversal work differs across policies/roles/kinds'}}}
  }
  $pairs=[Collections.Generic.List[object]]::new()
  foreach($block in 0..1){foreach($role in @('total','stages')){
