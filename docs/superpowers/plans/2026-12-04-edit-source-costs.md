@@ -40,11 +40,13 @@
 
 ## Task2 — baseline attribution in actual host
 
-**Files:** crates/mdedit-core/Cargo.toml,src/lib.rs,document.rs; create src/source_text_profile.rs. examples/ime-lab/Cargo.toml,src/main.rs,live_preview.rs; create src/edit_costs.rs. Create scripts/profile-phase8-edit-costs.ps1, scripts/phase8-edit-costs.ps1, scripts/tests/phase8-edit-costs.ps1.
+**Files:** crates/mdedit-core/Cargo.toml,src/lib.rs,document.rs; create src/source_text_profile.rs. crates/mdedit-live/Cargo.toml,src/lib.rs,projection.rs,projection/profile.rs,caret.rs; create src/cost_profile.rs and feature tests. examples/ime-lab/Cargo.toml,src/main.rs,live_preview.rs; create src/edit_costs.rs and private capture/driver modules. Create scripts/profile-phase8-edit-costs.ps1, scripts/phase8-edit-costs.ps1, scripts/tests/phase8-edit-costs.ps1.
 
 **Interfaces:** feature source-text-profiling exports numeric TextStats snapshot/delta/reset for actual rope_text calls. Host feature edit-cost-profiling enables windowless run and fixed per-operation records; edit-cost-allocation-profiling additionally installs existing allocator. Host measure(stage,closure) records source deltas and optional Stats deltas inside the operation. Runner protocol binds run/fixture/policy/role/kind, CPU boundaries, positive control calibration, source revision/digests and independent post-END proofs.
 
-- [ ] RED core counter tests: exact bytes/chunks/calls/empty/Unicode/CRLF/multi-chunk and immutable old snapshots; default API unchanged. GREEN minimal no-allocation counters.
+Feature-only mdedit-live cost-profiling supplies a thread-local stage observer and requested String/stop Vec capacities. The host installs the observer only for stages role; private projection stages are children of the real projection parent. Normal library builds contain neither callback lookups nor capacity APIs. RAII scopes preserve existing ?/return control flow; inclusive parents/children must not be added.
+
+- [x] RED core counter tests: exact bytes/chunks/calls/empty/Unicode/CRLF/multi-chunk and immutable old snapshots; default API unchanged. GREEN minimal no-allocation counters.
 - [ ] RED host/reader tests for nested/total scope membership, counter build identities, source-changing/reset contract, missing/replayed/overflow/torn/failed guards and ownership invalidation. Implement windowless actual LivePreviewState driver and external query-only process CPU runner.
 - [ ] GREEN full default/all/native/static and old/new relevant PS checks, commit probes and freeze clean CPU/allocation builds. Capture baseline-only bounded10KB/1MB diagnostics serially with no concurrent build/test/source edits.
 - [ ] Report actual flatten counts/time/requests, projection/caret/display CPU and allocations before choosing candidate; ledger candidate choice and costs.

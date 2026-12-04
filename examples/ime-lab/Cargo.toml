@@ -12,6 +12,9 @@ native-host-profiling = []
 # Headless example only: System request counters, without parser probes.
 allocation-profiling = ["dep:stats_alloc"]
 parse-allocation-profiling = ["allocation-profiling", "mdedit-markdown/parse-allocation-profiling"]
+# Actual host refresh diagnostics, with separate ordinary and request allocators.
+edit-cost-profiling = ["mdedit-core/source-text-profiling", "mdedit-live/cost-profiling"]
+edit-cost-allocation-profiling = ["edit-cost-profiling", "allocation-profiling"]
 
 [dependencies]
 accesskit = "0.25.1"

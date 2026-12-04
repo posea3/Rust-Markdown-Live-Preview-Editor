@@ -91,6 +91,13 @@ impl ProjectedCaretStops {
         self.stops.len()
     }
 
+    /// Requested Vec capacity, not physical allocator usage.
+    #[cfg(feature = "cost-profiling")]
+    #[must_use]
+    pub fn profile_capacity(&self) -> usize {
+        self.stops.capacity()
+    }
+
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.stops.is_empty()

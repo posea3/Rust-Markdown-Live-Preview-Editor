@@ -7,16 +7,18 @@ use mdedit_markdown::{
     ParseStatus, SyntaxKind, SyntaxMetadata, SyntaxNode, SyntaxSnapshot, SyntaxTableAlignment,
 };
 
+#[cfg(all(test, feature = "cost-profiling"))]
+mod cost_tests;
 mod ownership;
-#[cfg(feature = "projection-profiling")]
+#[cfg(any(feature = "projection-profiling", feature = "cost-profiling"))]
 mod profile;
 macro_rules! projection_stage {
     ($profile:expr, $stage:literal, $work:expr $(,)?) => {{
-        #[cfg(feature = "projection-profiling")]
+        #[cfg(any(feature = "projection-profiling", feature = "cost-profiling"))]
         {
             $profile.measure($stage, $work)
         }
-        #[cfg(not(feature = "projection-profiling"))]
+        #[cfg(not(any(feature = "projection-profiling", feature = "cost-profiling")))]
         {
             ($work)()
         }
@@ -956,7 +958,7 @@ impl Projection {
         policy: RevealPolicy,
         context: &RevealContext,
     ) -> Result<Self, ProjectionBuildError> {
-        #[cfg(feature = "projection-profiling")]
+        #[cfg(any(feature = "projection-profiling", feature = "cost-profiling"))]
         let profile = profile::BuildProfile::new();
         projection_stage!(profile, "validation", || {
             validate_inputs(document, syntax, blocks, delimiters)?;
@@ -1152,6 +1154,27 @@ impl Projection {
     #[must_use]
     pub fn text(&self) -> &str {
         &self.text
+    }
+
+    /// Requested String capacity, not physical allocator usage.
+    #[cfg(feature = "cost-profiling")]
+    #[must_use]
+    pub fn profile_text_capacity(&self) -> usize {
+        self.text.capacity()
+    }
+
+    /// Requested widget Vec and recursively owned payload capacities. Excludes
+    /// allocator overhead, other projection vectors and the source AST.
+    #[cfg(feature = "cost-profiling")]
+    #[must_use]
+    pub fn profile_widget_heap_capacity(&self) -> usize {
+        capacity_sum(
+            std::iter::once(capacity_bytes::<ProjectedWidget>(self.widgets.capacity())).chain(
+                self.widgets
+                    .iter()
+                    .map(|widget| payload_heap_capacity(&widget.payload)),
+            ),
+        )
     }
 
     #[must_use]
@@ -2216,6 +2239,61 @@ fn context_touches_range(context: &RevealContext, range: TextRange) -> bool {
                 ranges_overlap_nonempty(range, *composition)
             }
         })
+}
+
+#[cfg(feature = "cost-profiling")]
+fn capacity_bytes<T>(capacity: usize) -> usize {
+    capacity
+        .checked_mul(std::mem::size_of::<T>())
+        .expect("diagnostic capacity overflow")
+}
+#[cfg(feature = "cost-profiling")]
+fn capacity_sum(values: impl IntoIterator<Item = usize>) -> usize {
+    values
+        .into_iter()
+        .try_fold(0_usize, usize::checked_add)
+        .expect("diagnostic capacity total overflow")
+}
+#[cfg(feature = "cost-profiling")]
+fn payload_heap_capacity(payload: &WidgetPayload) -> usize {
+    match payload {
+        WidgetPayload::None | WidgetPayload::TaskCheckbox { .. } => 0,
+        WidgetPayload::Image(data) => capacity_sum([
+            data.destination.capacity(),
+            data.title.capacity(),
+            data.alt.capacity(),
+        ]),
+        WidgetPayload::DisplayMath(data) => data.tex.capacity(),
+        WidgetPayload::Callout(data) => capacity_sum([
+            data.callout_type.capacity(),
+            data.title.capacity(),
+            data.body.capacity(),
+        ]),
+        WidgetPayload::CustomEmbed(data) => capacity_sum([
+            data.target.capacity(),
+            data.path.capacity(),
+            data.fragment.as_ref().map_or(0, String::capacity),
+            data.display.as_ref().map_or(0, String::capacity),
+        ]),
+        WidgetPayload::Table(data) => {
+            let fixed = [
+                capacity_bytes::<SyntaxTableAlignment>(data.alignments.capacity()),
+                capacity_bytes::<String>(data.header.capacity()),
+                capacity_bytes::<Vec<String>>(data.rows.capacity()),
+            ];
+            capacity_sum(
+                fixed
+                    .into_iter()
+                    .chain(data.header.iter().map(String::capacity))
+                    .chain(data.rows.iter().map(|row| {
+                        capacity_sum(
+                            std::iter::once(capacity_bytes::<String>(row.capacity()))
+                                .chain(row.iter().map(String::capacity)),
+                        )
+                    })),
+            )
+        }
+    }
 }
 
 fn project_widgets(

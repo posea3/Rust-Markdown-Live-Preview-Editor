@@ -13,6 +13,10 @@ mod movement;
 mod selection;
 mod text;
 
+/// Opt-in diagnostics for actual rope-to-String work, disabled normally.
+#[cfg(feature = "source-text-profiling")]
+pub mod source_text_profile;
+
 pub use change::{
     AppliedTransaction, Change, ChangeMap, ChangeSet, HistoryGroup, MappedPosition, Transaction,
     TransactionError, TransactionKind,

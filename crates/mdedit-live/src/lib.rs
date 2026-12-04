@@ -11,6 +11,10 @@ mod host_renderer;
 mod projection;
 mod reflow;
 
+/// Explicit diagnostic hooks; absent from normal builds.
+#[cfg(feature = "cost-profiling")]
+pub mod cost_profile;
+
 pub use caret::{CaretDirection, ProjectedCaretStop, ProjectedCaretStops};
 pub use hit::{HitBias, ProjectedHit, ProjectedSelection, ProjectedSelectionEndpoint};
 pub use host_renderer::{

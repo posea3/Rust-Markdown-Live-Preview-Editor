@@ -7,12 +7,22 @@ use crate::{
 };
 
 fn rope_text(rope: &Rope) -> String {
+    #[cfg(feature = "source-text-profiling")]
+    let started = std::time::Instant::now();
+    #[cfg(feature = "source-text-profiling")]
+    let mut chunks = 0;
     // The byte length is exact, including UTF-8 and CRLF. Display's generic
     // ToString path otherwise grows the output while traversing chunks.
     let mut text = String::with_capacity(rope.byte_len());
     for chunk in rope.chunks() {
         text.push_str(chunk);
+        #[cfg(feature = "source-text-profiling")]
+        {
+            chunks += 1;
+        }
     }
+    #[cfg(feature = "source-text-profiling")]
+    crate::source_text_profile::record(rope.byte_len(), chunks, started.elapsed().as_nanos());
     text
 }
 
