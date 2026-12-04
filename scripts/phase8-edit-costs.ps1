@@ -53,3 +53,92 @@ function Get-Phase8EditCostCpuDelta {
  if($user+$kernel-gt $ObserverNs*$LogicalProcessors+31250000){throw 'Edit-cost CPU exceeds observer/process bound'}
  [pscustomobject]@{user_ns=$user;kernel_ns=$kernel;process_ns=($user+$kernel)}
 }
+function Read-Phase8EditCostRecords {
+ param([string[]]$Lines,[object[]]$Cpu,$Capture,$Process)
+ . (Join-Path $PSScriptRoot phase8-native-models.ps1)
+ $m=$Capture;$p=$Process;$run=[string]$m.run_id
+ $fixture=Get-Phase8NativeFixture $m.fixture
+ if($m.schema-ne 1-or $p.schema-ne 1-or $p.run_id-cne $run-or $p.status-cne 'completed'-or $p.exit_code-ne 0-or $p.done-isnot [bool]-or -not $p.done-or $p.error-or $m.allocation_counter-isnot [bool]-or $m.allocation_counter-ne ($m.measurement-ceq 'allocation')){throw 'Edit-cost outcome/build identity differs'}
+ foreach($name in @('pid','process_creation_100ns','process_exit_100ns','observed_peak_working_set_bytes','user_100ns','kernel_100ns','stopwatch_frequency','logical_processors')){$null=ConvertTo-Phase8EditCostNumber ([string]$p[$name])}
+ $elapsed=0.0
+ if(-not [double]::TryParse([string]$p.elapsed_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$elapsed)-or -not [double]::IsFinite($elapsed)-or $elapsed-le 0-or $elapsed-gt 90000-or $p.timeout_seconds-ne 90-or $p.max_working_set_bytes-ne 1500000000-or $p.shutdown_grace_seconds-ne 5-or [long]$p.observed_peak_working_set_bytes-le 0-or [long]$p.observed_peak_working_set_bytes-gt 1500000000-or [long]$p.process_exit_100ns-le [long]$p.process_creation_100ns-or [decimal]$p.process_exit_100ns-[decimal]$p.process_creation_100ns-gt 900000000-or $p.stopwatch_frequency-le 0-or $p.logical_processors-lt 1-or $p.logical_processors-gt 1024){throw 'Edit-cost process guards/lifetime differ'}
+ Assert-Phase8EditCostHello -Line $Lines[0] -RunId $run -ProcessId $p.pid -Fixture $m.fixture -Role $m.role -Policy $m.policy -Measurement $m.measurement -Samples $m.samples -Warmups $m.warmups -SourceBytes $fixture.source_bytes -SourceDigest $fixture.source_digest
+ $expected=[Collections.Generic.List[object]]::new();$scopes=[Collections.Generic.List[object]]::new();$proofs=[Collections.Generic.List[object]]::new()
+ $private=@('validation','source_text','owner_index','reveal_grouping','reveal_materialize','conceal_spans','structural_padding','builtin_candidates','extension_candidates','normalize_ownership','shadow_filter','overlap_check','map','materialize','project_blocks','project_styles','project_widgets')
+ $hostStages=@('source_release','parse','scan','blocks','delimiters','projection','caret_stops','frame_copy','display_copy','overlay_match')
+ function Add-EditScope([string]$Stage,[long]$Parent,[string]$Kind,[int]$Sample){
+  $scope=@{seq=($scopes.Count+1);parent=$Parent;stage=$Stage;kind=$Kind;sample=$Sample};$scopes.Add($scope)
+  $expected.Add(@{type='BEGIN';scope=$scope})
+  if($m.role-ceq 'stages'-and $Stage-ceq 'edit_total'){foreach($child in $hostStages){Add-EditScope $child $scope.seq $Kind $Sample}}
+  if($m.role-ceq 'stages'-and $Stage-ceq 'projection'){foreach($child in $private){Add-EditScope ('projection.'+$child) $scope.seq $Kind $Sample}}
+  $expected.Add(@{type='END';scope=$scope})
+ }
+ for($i=0;$i-lt 4;$i++){
+  $stage=@('control_empty','control_busy','control_heap','flatten')[$i]
+  Add-EditScope $stage 0 control $i
+  $expected.Add(@{type='ROW';scope=$scopes[-1]});$expected.Add(@{type='CONTROL';name=@('empty','busy','heap','flatten')[$i]})
+ }
+ $expected.Add(@{type='PROOF';kind='startup';sample=0;point='before';revision=0;edited=$false})
+ for($i=0;$i-lt $m.warmups+$m.samples;$i++){
+  $kind=if($i-lt $m.warmups){'warmup'}else{'sample'};$sample=if($i-lt $m.warmups){$i}else{$i-$m.warmups}
+  $start=$scopes.Count;Add-EditScope edit_total 0 $kind $sample
+  for($j=$start;$j-lt $scopes.Count;$j++){$expected.Add(@{type='ROW';scope=$scopes[$j]})}
+  $expected.Add(@{type='PROOF';kind=$kind;sample=$sample;point='edit';revision=(2*$i+1);edited=$true})
+  $expected.Add(@{type='PROOF';kind=$kind;sample=$sample;point='reset';revision=(2*$i+2);edited=$false})
+ }
+ $expected.Add(@{type='DONE'})
+ if($Lines.Count-ne $expected.Count+1-or $Cpu.Count-ne $scopes.Count*2){throw 'Edit-cost record/boundary membership differs'}
+ $cpuIndex=0;$lastTick=-1L;$lastUser=0L;$lastKernel=0L;$beforeProof=$null
+ for($i=0;$i-lt $expected.Count;$i++){
+  $e=$expected[$i];$parts=$Lines[$i+1]-split ','
+  if($parts.Count-lt 3-or $parts[0]-cne $e.type-or $parts[1]-cne '1'-or $parts[2]-cne $run){throw 'Edit-cost wire order/identity differs'}
+  if($e.type-cin @('BEGIN','END')){
+   $s=$e.scope;$identity=@($s.seq,$s.parent,$s.stage,$s.kind,$s.sample)-join ','
+   if($parts.Count-ne 8-or ($parts[3..7]-join ',')-cne $identity){throw 'Edit-cost scope identity differs'}
+   $c=$Cpu[$cpuIndex];$cpuIndex++
+   if($c.point-cne $e.type-or $c.run_id-cne $run-or (@($c.seq,$c.parent,$c.stage,$c.kind,$c.sample)-join ',')-cne $identity){throw 'Edit-cost CPU boundary identity differs'}
+   foreach($name in @('user_100ns','kernel_100ns','observer_tick','working_set_bytes')){$null=ConvertTo-Phase8EditCostNumber ([string]$c.$name)}
+   $tick=[long]$c.observer_tick;$user=[long]$c.user_100ns;$kernel=[long]$c.kernel_100ns;$memory=[long]$c.working_set_bytes
+   if($tick-le $lastTick-or $user-lt $lastUser-or $kernel-lt $lastKernel-or $user-gt [long]$p.user_100ns-or $kernel-gt [long]$p.kernel_100ns-or $memory-le 0-or $memory-gt [long]$p.observed_peak_working_set_bytes){throw 'Edit-cost CPU/time/memory counters differ'}
+   $lastTick=$tick;$lastUser=$user;$lastKernel=$kernel
+   $s[$e.type]=$c
+  }elseif($e.type-ceq 'ROW'){
+   $s=$e.scope
+   if($parts.Count-ne 21-or ($parts[3..7]-join ',')-cne (@($s.seq,$s.parent,$s.kind,$s.sample,$s.stage)-join ',')){throw 'Edit-cost row identity differs'}
+   $names=@('wall_ns','allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated','bytes_reallocated','source_calls','source_input_bytes','source_chunks','source_wall_ns','source_generation','source_overflowed')
+   for($j=0;$j-lt $names.Count;$j++){
+    $text=$parts[$j+8];$value=0L
+    if($names[$j]-ceq 'bytes_reallocated'){
+     if($text-cnotmatch '^(0|-?[1-9][0-9]*)$'-or -not [long]::TryParse($text,[ref]$value)){throw 'Edit-cost signed allocation counter differs'}
+    }else{$value=ConvertTo-Phase8EditCostNumber $text}
+    $s[$names[$j]]=$value
+   }
+   $observer=([decimal]$s.END.observer_tick-[decimal]$s.BEGIN.observer_tick)*1000000000/[decimal]$p.stopwatch_frequency
+   $delta=Get-Phase8EditCostCpuDelta $s.BEGIN $s.END $observer $p.logical_processors
+   $s.process_ns=$delta.process_ns;$s.user_ns=$delta.user_ns;$s.kernel_ns=$delta.kernel_ns;$s.observer_ns=$observer
+   $calls=if($s.stage-ceq 'flatten'){1}elseif($s.stage-ceq 'edit_total'){5}elseif($s.stage-cin @('parse','scan','blocks','delimiters','projection','projection.source_text')){1}else{0}
+   $width=if($s.stage-ceq 'flatten'){$fixture.source_bytes}else{$fixture.source_bytes+1}
+   if($s.wall_ns-gt $observer-or $s.source_wall_ns-gt $s.wall_ns-or $s.source_generation-ne 1-or $s.source_overflowed-ne 0-or $s.source_calls-ne $calls-or $s.source_input_bytes-ne $calls*$width-or ($calls-eq 0-and ($s.source_chunks-ne 0-or $s.source_wall_ns-ne 0))-or ($calls-gt 0-and ($s.source_chunks-lt $calls-or $s.source_chunks-gt $s.source_input_bytes))){throw 'Edit-cost source work/wall bounds differ'}
+   if($m.measurement-ceq 'cpu'-and @($names[1..6]|Where-Object {$s[$_]-ne 0}).Count){throw 'Edit-cost allocation data in ordinary CPU build'}
+  }elseif($e.type-ceq 'CONTROL'){
+   if($parts.Count-ne 5-or $parts[3]-cne $e.name){throw 'Edit-cost control identity differs'}
+   $null=ConvertTo-Phase8EditCostDigest $parts[4]
+   if(($e.name-ceq 'empty'-and $parts[4]-cne '0')-or ($e.name-ceq 'heap'-and $parts[4]-cne '9996269761466311461')-or ($e.name-ceq 'flatten'-and $parts[4]-cne $fixture.source_digest)){throw 'Edit-cost control result differs'}
+  }elseif($e.type-ceq 'PROOF'){
+   $bytes=$fixture.source_bytes+[int]$e.edited;$caret=[int]$e.edited;$digest=if($e.edited){$fixture.edit_digest}else{$fixture.source_digest}
+   if($parts.Count-ne 23-or ($parts[3..9]-join ',')-cne (@($e.kind,$e.sample,$e.point,$e.revision,$bytes,$caret,$digest)-join ',')){throw 'Edit-cost source/revision/selection proof differs'}
+   foreach($j in @(10,14,15,16,17,18,19,21,22)){$null=ConvertTo-Phase8EditCostNumber $parts[$j]}
+   foreach($j in 11..13){$null=ConvertTo-Phase8EditCostDigest $parts[$j]}
+   if($parts[20]-cne 'projected'-or [long]$parts[18]-lt [long]$parts[17]-or [long]$parts[19]-lt [long]$parts[14]-or [long]$parts[22]-lt [long]$parts[10]-or [long]$parts[10]-ne [long]$parts[17]-or [long]$parts[14]-le 0-or [long]$parts[16]-ne 4*[long]$parts[14]){throw 'Edit-cost proof capacities/status/affinities differ'}
+   if($null-eq $beforeProof){$beforeProof=$parts}
+   if(-not $e.edited-and ($parts[10..17]-join ',')-cne ($beforeProof[10..17]-join ',')){throw 'Edit-cost reset semantics differ'}
+   $proofs.Add([pscustomobject]@{kind=$e.kind;sample=$e.sample;point=$e.point;revision=$e.revision;source_bytes=$bytes;source_digest=$digest;display_digest=$parts[11];projection_digest=$parts[12];caret_digest=$parts[13];stops=[long]$parts[14];widgets=[long]$parts[15];projection_capacity=[long]$parts[18];stop_capacity=[long]$parts[19];widget_heap_bytes=[long]$parts[21];display_capacity=[long]$parts[22]})
+  }elseif($Lines[$i+1]-cne ('DONE,1,'+$run+','+$m.samples+','+$m.warmups)){throw 'Edit-cost completion differs'}
+ }
+ foreach($s in $scopes){
+  if($s.parent){$parent=$scopes[$s.parent-1];if($s.wall_ns-gt $parent.wall_ns-or $s.process_ns-gt $parent.process_ns+31250000-or $s.source_chunks-gt $parent.source_chunks){throw 'Edit-cost child exceeds inclusive parent'}}
+ }
+ if($scopes[0].process_ns-gt 31250000-or $scopes[1].process_ns-lt 62500000-or $scopes[1].wall_ns-lt 150000000){throw 'Edit-cost CPU calibration differs'}
+ if($m.measurement-ceq 'allocation'-and ($scopes[2].allocations-lt 1-or $scopes[2].bytes_allocated-lt 4096-or $scopes[2].deallocations-lt 1-or $scopes[2].bytes_deallocated-lt 4096-or $scopes[3].allocations-ne 1-or $scopes[3].bytes_allocated-ne $fixture.source_bytes-or $scopes[3].reallocations-ne 0)){throw 'Edit-cost allocation calibration differs'}
+ [pscustomobject]@{rows=@($scopes|ForEach-Object {[pscustomobject]$_});proofs=$proofs.ToArray()}
+}

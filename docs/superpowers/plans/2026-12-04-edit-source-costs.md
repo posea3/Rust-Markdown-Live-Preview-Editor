@@ -47,7 +47,7 @@
 Feature-only mdedit-live cost-profiling supplies a thread-local stage observer and requested String/stop Vec capacities. The host installs the observer only for stages role; private projection stages are children of the real projection parent. Normal library builds contain neither callback lookups nor capacity APIs. RAII scopes preserve existing ?/return control flow; inclusive parents/children must not be added.
 
 - [x] RED core counter tests: exact bytes/chunks/calls/empty/Unicode/CRLF/multi-chunk and immutable old snapshots; default API unchanged. GREEN minimal no-allocation counters.
-- [ ] RED host/reader tests for nested/total scope membership, counter build identities, source-changing/reset contract, missing/replayed/overflow/torn/failed guards and ownership invalidation. Implement windowless actual LivePreviewState driver and external query-only process CPU runner.
+- [x] RED host/reader tests for nested/total scope membership, counter build identities, source-changing/reset contract, missing/replayed/overflow/torn/failed guards. Implement windowless actual LivePreviewState driver and external query-only process CPU runner. Archive ownership/invalidation follows in Task4.
 - [ ] GREEN full default/all/native/static and old/new relevant PS checks, commit probes and freeze clean CPU/allocation builds. Capture baseline-only bounded10KB/1MB diagnostics serially with no concurrent build/test/source edits.
 - [ ] Report actual flatten counts/time/requests, projection/caret/display CPU and allocations before choosing candidate; ledger candidate choice and costs.
 

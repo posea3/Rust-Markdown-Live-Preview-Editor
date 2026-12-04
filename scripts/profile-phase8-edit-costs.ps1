@@ -5,17 +5,23 @@ param(
  [ValidateSet('total','stages')][string]$Role='total',
  [ValidateSet('baseline','optimized')][string]$Policy='baseline',
  [ValidateSet('cpu','allocation')][string]$Measurement='cpu',
- [ValidateRange(1,10)][int]$Samples=1,[ValidateRange(0,3)][int]$Warmups=0,[switch]$AllowDirty
+ [ValidateRange(1,10)][int]$Samples=1,[ValidateRange(0,3)][int]$Warmups=0,[switch]$AllowDirty,[string]$BuildManifest
 )
 $ErrorActionPreference='Stop'
 $Fixture=$Fixture.ToLowerInvariant();$Role=$Role.ToLowerInvariant();$Policy=$Policy.ToLowerInvariant();$Measurement=$Measurement.ToLowerInvariant()
 if(-not $IsWindows){throw 'Edit-cost process CPU capture requires Windows'}
-if(-not $AllowDirty){throw 'Edit-cost frozen manifest support is not available in development probes'}
 $repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $repo scripts/phase8-edit-costs.ps1)
 . (Join-Path $repo scripts/phase8-native-models.ps1)
+. (Join-Path $repo scripts/phase8-edit-costs-provenance.ps1)
 $binaryPath=(Resolve-Path -LiteralPath $Binary).ProviderPath
 if(-not(Test-Path -LiteralPath $binaryPath -PathType Leaf)){throw 'Edit-cost binary missing'}
+$build=$null
+if(-not $AllowDirty){
+ if(-not $BuildManifest){throw 'Edit-cost formal capture needs a frozen build manifest'}
+ $build=Read-Phase8EditCostBuild -Manifest $BuildManifest -Binary $binaryPath -Repository $repo -Measurement $Measurement
+ if(@(git -C $repo status --porcelain -uno).Count-or (git -C $repo rev-parse HEAD).Trim()-cne $build.source_commit-or (Get-FileHash (Join-Path $repo Cargo.lock)).Hash-cne $build.lock_sha256-or $build.recipe_sha256-cne $build.source_sha256['scripts/build-phase8-edit-costs.ps1']){throw 'Edit-cost formal source/lock/recipe changed'}
+}
 $output=[IO.Path]::GetFullPath($Directory)
 if(Test-Path -LiteralPath $output){throw 'Edit-cost capture requires a fresh owned directory'}
 $fixtureData=Get-Phase8NativeFixture $Fixture
@@ -24,7 +30,7 @@ New-Item -ItemType Directory -Path $output|Out-Null
 [IO.File]::WriteAllText((Join-Path $output '.edit-cost-run'),$runId,[Text.UTF8Encoding]::new($false))
 $started=[DateTimeOffset]::UtcNow
 $features=if($Measurement-ceq 'allocation'){'edit-cost-allocation-profiling'}else{'edit-cost-profiling'}
-@{schema=1;run_id=$runId;formal=$false;source_commit='unbound-development';binary_sha256=(Get-FileHash -LiteralPath $binaryPath).Hash;measurement=$Measurement;allocation_counter=($Measurement-ceq 'allocation');role=$Role;policy=$Policy;fixture=$Fixture;samples=$Samples;warmups=$Warmups;started_utc=$started.ToString('o');features=$features}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output capture.json)
+@{schema=1;run_id=$runId;formal=(-not $AllowDirty);source_commit=$(if($build){$build.source_commit}else{'unbound-development'});binary_sha256=(Get-FileHash -LiteralPath $binaryPath).Hash;measurement=$Measurement;allocation_counter=($Measurement-ceq 'allocation');role=$Role;policy=$Policy;fixture=$Fixture;samples=$Samples;warmups=$Warmups;started_utc=$started.ToString('o');features=$features}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output capture.json)
 $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=$binaryPath;$info.UseShellExecute=$false;$info.CreateNoWindow=$true
 $info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
 $info.StandardOutputEncoding=[Text.UTF8Encoding]::new($false,$true);$info.StandardErrorEncoding=[Text.UTF8Encoding]::new($false,$true)
@@ -85,4 +91,5 @@ try{
  $child.Dispose()
 }
 if($status-cne 'completed'){throw ('Edit-cost capture failed: '+$failure)}
-Write-Output "Completed unarchived development edit-cost process: $runId"
+$records=Read-Phase8EditCostRecords -Lines ([IO.File]::ReadAllLines((Join-Path $output stdout.log))) -Cpu @(Import-Csv -LiteralPath (Join-Path $output cpu.csv)) -Capture (Get-Content (Join-Path $output capture.json) -Raw|ConvertFrom-Json -AsHashtable) -Process (Get-Content (Join-Path $output process.json) -Raw|ConvertFrom-Json -AsHashtable)
+Write-Output "Completed edit-cost process: $runId / $($records.rows.Count) scopes (formal=$(-not $AllowDirty))"
