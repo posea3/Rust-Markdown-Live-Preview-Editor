@@ -17,6 +17,8 @@ pub struct PulldownCmarkParser;
 
 #[cfg(all(test, feature = "parse-allocation-profiling"))]
 mod builder_tests;
+#[cfg(test)]
+mod latency_kernel_tests;
 #[cfg(all(test, feature = "parse-allocation-profiling"))]
 mod ownership_tests;
 #[cfg(test)]
@@ -27,8 +29,23 @@ mod storage_tests;
 mod vendor_tests;
 
 #[cfg(all(
-    feature = "parse-profiling",
+    feature = "streaming-parse-profiling",
     not(feature = "parse-allocation-profiling")
+))]
+mod latency;
+#[cfg(all(
+    test,
+    feature = "streaming-parse-profiling",
+    not(feature = "parse-allocation-profiling")
+))]
+mod latency_tests;
+
+#[cfg(all(
+    feature = "parse-profiling",
+    not(any(
+        feature = "parse-allocation-profiling",
+        feature = "streaming-parse-profiling"
+    ))
 ))]
 mod profile;
 
@@ -81,8 +98,18 @@ impl MarkdownParser for PulldownCmarkParser {
             allocation::parse(snapshot, dialect)
         }
         #[cfg(all(
-            feature = "parse-profiling",
+            feature = "streaming-parse-profiling",
             not(feature = "parse-allocation-profiling")
+        ))]
+        {
+            latency::parse(snapshot, dialect)
+        }
+        #[cfg(all(
+            feature = "parse-profiling",
+            not(any(
+                feature = "parse-allocation-profiling",
+                feature = "streaming-parse-profiling"
+            ))
         ))]
         {
             let profile = profile::ParseProfile::new();
@@ -100,7 +127,11 @@ impl MarkdownParser for PulldownCmarkParser {
             profile.stats(&syntax, count);
             syntax
         }
-        #[cfg(not(any(feature = "parse-profiling", feature = "parse-allocation-profiling")))]
+        #[cfg(not(any(
+            feature = "parse-profiling",
+            feature = "parse-allocation-profiling",
+            feature = "streaming-parse-profiling"
+        )))]
         {
             let source = snapshot.text();
             let parser = Parser::new_ext(&source, options_for(*dialect)).into_offset_iter();

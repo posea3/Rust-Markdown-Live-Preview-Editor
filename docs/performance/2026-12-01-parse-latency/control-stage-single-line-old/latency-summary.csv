@@ -1,0 +1,8 @@
+"fixture","role","stage","samples","min_ns","median_ns","max_ns"
+"single-line","stage","parse_ns","10","5675400","45145200","60459800"
+"single-line","stage","drop_ns","10","1700","4200","4700"
+"single-line","stage","source_text","10","821100","848500","1012300"
+"single-line","stage","parser_init","10","1545700","1568500","1790200"
+"single-line","stage","stream_tree","10","9100","11050","19600"
+"single-line","stage","source_drop","10","251300","263350","277900"
+"single-line","stage","total","10","2658600","2746750","3064600"

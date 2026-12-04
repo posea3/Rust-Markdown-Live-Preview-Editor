@@ -1,0 +1,10 @@
+{
+  "source_path": "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-parse-latency\\source",
+  "binary": {
+    "file": "output-normal.exe",
+    "sha256": "6D6D03EE2D5BA7EDE91AAD0E2C855A46ECCE63E91C7CCF9C01AC57013C5F1A61"
+  },
+  "harness_sha256": "011F185471ADE6EFD26A577328272473BB5A41887FDE2189126DE74937FD091B",
+  "source_commit": "b31a1f32a7f56eba57de4ec01e66e059cc600ae5",
+  "affinity_mask": 8
+}

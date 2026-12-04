@@ -1,0 +1,2 @@
+"fixture","role","samples","warmups","status","exit_code","elapsed_ms","cpu_ms","cpu_complete","observed_peak_working_set_bytes","timeout_seconds","max_working_set_bytes","affinity_mask","observed_affinity_mask","affinity_applied_ms","binary_sha256"
+"mixed-1mb","normal","20","2","completed","0","2331.2335","1359.375","True","45195264","90","1500000000","8","8","24.3575","7B91218624411D87014999A4F73AECE97C44CEE3BA7387F7EE6C45C1A1709D47"

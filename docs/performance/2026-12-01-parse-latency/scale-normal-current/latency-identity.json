@@ -1,0 +1,12 @@
+{
+  "fixture": "mixed-10mb",
+  "role": "normal",
+  "source_bytes": "10000001",
+  "source_digest": "13467688985645666966",
+  "syntax_digest": "15227623883509864251",
+  "node_bytes": "48",
+  "root_children": "344824",
+  "samples": 3,
+  "warmups": 1,
+  "output_mode": "between"
+}

@@ -1,0 +1,50 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `release` profile [optimized] target(s) in 14.64s
+     Running unittests src\lib.rs (target\release\deps\mdedit_markdown-167cd05d3900ffff.exe)
+
+running 1 test
+test pulldown::latency_kernel_tests::tag_payload_latency_kernel ... ctor,0,0,0,200000,9566000
+ctor,0,1,1,200000,4281200
+ctor,0,2,2,200000,4399500
+ctor,0,3,3,200000,19063700
+ctor,1,0,1,200000,4467000
+ctor,1,1,2,200000,4428800
+ctor,1,2,3,200000,18550200
+ctor,1,3,0,200000,9017000
+ctor,2,0,2,200000,4645300
+ctor,2,1,3,200000,18395300
+ctor,2,2,0,200000,9191800
+ctor,2,3,1,200000,4331400
+ctor,3,0,3,200000,18272900
+ctor,3,1,0,200000,9023900
+ctor,3,2,1,200000,4665200
+ctor,3,3,2,200000,4528700
+ctor,4,0,0,200000,9449600
+ctor,4,1,1,200000,4469600
+ctor,4,2,2,200000,4315100
+ctor,4,3,3,200000,17669600
+ctor,5,0,1,200000,4516500
+ctor,5,1,2,200000,4643700
+ctor,5,2,3,200000,17952200
+ctor,5,3,0,200000,8779200
+ctor,6,0,2,200000,4856400
+ctor,6,1,3,200000,18083700
+ctor,6,2,0,200000,8449700
+ctor,6,3,1,200000,4860700
+ctor,7,0,3,200000,19807700
+ctor,7,1,0,200000,8732400
+ctor,7,2,1,200000,4921900
+ctor,7,3,2,200000,4584100
+ctor,8,0,0,200000,9722400
+ctor,8,1,1,200000,4319500
+ctor,8,2,2,200000,4494900
+ctor,8,3,3,200000,18575700
+ctor,9,0,1,200000,4502000
+ctor,9,1,2,200000,4576500
+ctor,9,2,3,200000,19048000
+ctor,9,3,0,200000,8819700
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.37s
+

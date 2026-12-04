@@ -1,0 +1,21 @@
+{
+  "source_path": "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-parse-latency\\source",
+  "syntax_sha256": "35610CA8475390F4FCE9592CA48DF357C9CFC41808B2C9BEB266F24A1CD77007",
+  "source_commit": "2b42e914117372dcb9891d4ec905ff96187f7ad7",
+  "patch": "small inline push with outlined unchanged first-capacity hints",
+  "binaries": {
+    "pipeline": {
+      "file": "outline-pipeline.exe",
+      "sha256": "7205490930FA5AF1E804747294E05B2A4B7FFA2B3F66281A97E46641EF187873"
+    },
+    "stage": {
+      "file": "outline-stage.exe",
+      "sha256": "894DD86C387B1C62499A4F78331C1FE940B5CA03EB7557347C1851F4CFBFC511"
+    },
+    "normal": {
+      "file": "outline-normal.exe",
+      "sha256": "7B91218624411D87014999A4F73AECE97C44CEE3BA7387F7EE6C45C1A1709D47"
+    }
+  },
+  "affinity_mask": 8
+}

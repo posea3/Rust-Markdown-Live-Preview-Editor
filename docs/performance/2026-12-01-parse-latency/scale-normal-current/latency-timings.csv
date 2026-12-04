@@ -1,0 +1,5 @@
+"fixture","role","kind","sample","parse_ns","drop_ns","source_text","parser_init","stream_tree","source_drop","total"
+"mixed-10mb","normal","warmup","0","557162600","100605900","","","","",""
+"mixed-10mb","normal","sample","0","556745700","91272700","","","","",""
+"mixed-10mb","normal","sample","1","751703900","91321200","","","","",""
+"mixed-10mb","normal","sample","2","876479900","82145400","","","","",""

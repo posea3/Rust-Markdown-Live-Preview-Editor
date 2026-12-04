@@ -1,0 +1,12 @@
+{
+  "fixture": "mixed-1mb",
+  "role": "stage",
+  "source_bytes": "1000001",
+  "source_digest": "558234832229340187",
+  "syntax_digest": "11106522821142205894",
+  "node_bytes": "48",
+  "root_children": "34480",
+  "samples": 20,
+  "warmups": 2,
+  "output_mode": "between"
+}

@@ -1,0 +1,3 @@
+"fixture","role","stage","samples","min_ns","median_ns","max_ns"
+"mixed-1mb","normal","parse_ns","20","55373100","61144800","102491800"
+"mixed-1mb","normal","drop_ns","20","7452000","8168000","12133300"

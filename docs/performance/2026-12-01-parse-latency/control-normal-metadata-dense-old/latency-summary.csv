@@ -1,0 +1,3 @@
+"fixture","role","stage","samples","min_ns","median_ns","max_ns"
+"metadata-dense","normal","parse_ns","10","137191100","159931600","215997400"
+"metadata-dense","normal","drop_ns","10","22306100","23336000","35197400"

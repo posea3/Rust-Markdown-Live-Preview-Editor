@@ -1,0 +1,22 @@
+{
+  "patch": "package release mdedit-markdown codegen-units=1",
+  "syntax_sha256": "999551406A691F685AE11F21273C3DACFEA4AE4ED3976EDE77031322B97C0BF8",
+  "source_path": "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-parse-latency\\source",
+  "binaries": {
+    "stage": {
+      "file": "cgu1-stage.exe",
+      "sha256": "FA120F36F3E78403B553771B1BCE8FED213A9F44291E1E0A8BC0D14DA007CFD3"
+    },
+    "pipeline": {
+      "file": "cgu1-pipeline.exe",
+      "sha256": "0A5830757887DB20B8F5D53E32D372DC87ABFA03A80F11147291197276B05ABF"
+    },
+    "normal": {
+      "file": "cgu1-normal.exe",
+      "sha256": "132D9E27C57CCFAFFAC6ABD9E23D855F340589D68E170E83E15BE60D57F4968C"
+    }
+  },
+  "source_commit": "2b42e914117372dcb9891d4ec905ff96187f7ad7",
+  "affinity_mask": 8,
+  "cargo_sha256": "7AAF72180054079FED041D8ABE7EA18DAA5F219097E0024F1260E1E6E41E9411"
+}
