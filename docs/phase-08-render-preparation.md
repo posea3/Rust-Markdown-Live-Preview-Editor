@@ -12,7 +12,7 @@ Protocol3 adds13direct CPU scopes: display index, table/card specifications and 
 
 The immutable line index is built once per widget-bearing render and never survives an edit, composition, Undo, reservation, resize or scroll transition. It preserves LF/CRLF, Korean/emoji, interior-byte offsets, empty/trailing lines and end clamping. Non-render input/accessibility lookup retains its original conversion. There is no persistent geometry cache or new dependency.
 
-Profiling builds capture the actual source range, cursor and optional shaped geometry from every widget preparation visit into a frame-local witness. After root CPU end acknowledgement, the host hashes the witness and compares a sorted-offset streaming LF reference using the current shaped buffer and unchanged projection mapping. No selected cursor conversion is re-executed merely to verify it. Normal builds contain no witness allocation. Independent mapping proof shares projection and shaped geometry, so it does not independently certify those unchanged subsystems.
+Profiling builds capture the actual source range, cursor and optional shaped geometry once per widget in the `widget_rectangles` geometry loop into a frame-local witness. Table/card specifications and image/math drawing share the same immutable lookup, but their individual visits do not produce separate witness entries. After root CPU end acknowledgement, the host hashes the witness and compares a sorted-offset streaming LF reference using the current shaped buffer and unchanged projection mapping. No selected cursor conversion is re-executed merely to verify it. Normal builds contain no witness allocation. Independent mapping proof shares projection and shaped geometry, so it does not independently certify those unchanged subsystems.
 
 All fresh known-source display, caret/selection, viewport/scroll/reservation and final reset-present proofs remain required. Internal insertion through queue.present return does not certify OS keyboard/IME input, physical presentation, GPU execution or cross-machine performance. CPU brackets include boundary work and accounting granularity;100ns units do not imply100ns accuracy.
 
@@ -26,6 +26,17 @@ The fixed schedule uses four10KB/100KB total-role controls (3samples/1edit warmu
 |1 (indexed first)|14200.880|6079.519|13812.500|4609.375|9203.125|
 
 The unchanged acceptance gate requires all12processes to complete, both matched total-role UI CPU savings to exceed31.25ms, and at least10% median total-role UI CPU reduction. Both pairs pass and the total-role median reduction is67.1372%. These are first edits in this host/scenario, not warmed multi-edit or general editor latency guarantees. Small controls expose counter quantization and wall variability; zero CPU in short buffer scopes is not proof of zero work or allocations.
+
+Small-control sample medians from the [canonical comparison](performance/2026-12-02-render-preparation/comparison.csv), with edit warmups excluded:
+
+| Fixture | Policy | Wall ms | Reported UI CPU ms |
+|---|---|---:|---:|
+|10KB|legacy|9.5094|0|
+|10KB|indexed|9.4651|15.625|
+|100KB|legacy|203.1091|187.500|
+|100KB|indexed|145.6930|78.125|
+
+These controls expose short-scope CPU accounting granularity and wall variability. In particular, the10KB zero/15.625ms CPU readings are not precise relative costs or evidence of a regression. The31.25ms allowance and complete paired1MB gate remain the acceptance criteria; no independent small-document speedup is established.
 
 ## Located cost and remaining preparation work
 

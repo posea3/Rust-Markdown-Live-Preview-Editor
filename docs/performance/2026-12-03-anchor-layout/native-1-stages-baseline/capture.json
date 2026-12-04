@@ -1,0 +1,17 @@
+{
+  "samples": 1,
+  "role": "stages",
+  "formal": true,
+  "binary_sha256": "DFD49D07A2B488ACC04C339F89B13E22AF7D03C97657CA950A3FA8AC426AAA5B",
+  "schema": 4,
+  "build_manifest_sha256": "549D0AD2254F4CEAAB2C2DB93EA6BFA5C856F31CF94D57651A56BD005B814240",
+  "source_dirty": false,
+  "preparation": "indexed",
+  "run_id": "affcb697ce5846289d1a623a7b34767e",
+  "source_commit": "0ea092b0f3d4c5be5a1bb53024facd495597f718",
+  "anchor_layout": "baseline",
+  "warmups": 0,
+  "started_utc": "2026-12-02T17:19:28.2734106+00:00",
+  "fixture": "mixed-1mb",
+  "features": "native-host-profiling"
+}

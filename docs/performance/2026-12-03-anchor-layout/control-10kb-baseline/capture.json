@@ -1,0 +1,17 @@
+{
+  "anchor_layout": "baseline",
+  "role": "total",
+  "features": "native-host-profiling",
+  "fixture": "mixed-10kb",
+  "warmups": 1,
+  "build_manifest_sha256": "549D0AD2254F4CEAAB2C2DB93EA6BFA5C856F31CF94D57651A56BD005B814240",
+  "formal": true,
+  "schema": 4,
+  "started_utc": "2026-12-02T17:16:26.3292190+00:00",
+  "source_dirty": false,
+  "binary_sha256": "DFD49D07A2B488ACC04C339F89B13E22AF7D03C97657CA950A3FA8AC426AAA5B",
+  "source_commit": "0ea092b0f3d4c5be5a1bb53024facd495597f718",
+  "samples": 3,
+  "run_id": "0af297710efe4877a3ed41b0ec0fb985",
+  "preparation": "indexed"
+}

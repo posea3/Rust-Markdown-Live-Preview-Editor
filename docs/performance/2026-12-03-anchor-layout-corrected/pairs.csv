@@ -1,0 +1,5 @@
+"block","role","baseline_cohort","optimized_cohort","baseline_wall_ms","optimized_wall_ms","baseline_ui_cpu_ms","optimized_ui_cpu_ms","ui_cpu_saved_ms","ui_cpu_reduction_percent","counter_margin_passed"
+"0","total","native-0-total-baseline","native-0-total-optimized","5635.0967","768.7945","4359.375","468.75","3890.625","89.24731182795698924731182796","True"
+"0","stages","native-0-stages-baseline","native-0-stages-optimized","4808.97","1150.3273","3562.5","468.75","3093.75","86.84210526315789473684210526","True"
+"1","total","native-1-total-baseline","native-1-total-optimized","6006.1054","736.9812","4156.25","515.625","3640.625","87.59398496240601503759398496","True"
+"1","stages","native-1-stages-baseline","native-1-stages-optimized","5338.0366","895.4492","3468.75","562.5","2906.25","83.78378378378378378378378378","True"

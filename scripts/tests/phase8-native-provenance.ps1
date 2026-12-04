@@ -16,4 +16,14 @@ $binary=Join-Path $root 'native.exe';[IO.File]::WriteAllText($binary,'owned test
 $manifest=Join-Path $root 'environment.json'
 @{schema=2;source_commit=('a'*40);features='native-host-profiling';binary_sha256=('B'*64);source_sha256=@{'scripts/phase8-native-provenance.ps1'=(Get-FileHash $helper).Hash}}|ConvertTo-Json -Depth 8|Set-Content $manifest
 $failed=$false;try{Read-Phase8NativeBuild $manifest $binary $repo|Out-Null}catch{$failed=$true};if(-not $failed){throw 'Native mismatched binary provenance accepted'};$cases++
+foreach($pair in @(@('2026-12-02-native-cpu-wait',1),@('2026-12-02-native-cpu-wait-v2',2),@('2026-12-02-render-preparation',3),@('2026-12-03-anchor-layout',4))){
+ $build=Get-Content (Join-Path $repo ('docs/performance/'+$pair[0]+'/environment.json')) -Raw|ConvertFrom-Json
+ Assert-Phase8NativeProducerProtocol -Build $build -Protocol $pair[1] -Repository $repo;$cases++
+}
+foreach($case in @('wrong-protocol','wrong-source-pin')){
+ $build=Get-Content (Join-Path $repo 'docs/performance/2026-12-03-anchor-layout/environment.json') -Raw|ConvertFrom-Json
+ $version=4;if($case-ceq 'wrong-protocol'){$version=3}else{$build.source_sha256.'examples/ime-lab/src/native_profile.rs'='0'*64}
+ $failure=$null;try{Assert-Phase8NativeProducerProtocol -Build $build -Protocol $version -Repository $repo}catch{$failure=$_.Exception.Message}
+ if(-not $failure-or $failure-notlike '*protocol*'){throw "Native producer protocol false acceptance: $case/$failure"};$cases++
+}
 Write-Output "PASS: $cases native artifact/provenance cases"

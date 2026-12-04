@@ -76,6 +76,19 @@ jobs:
         run: |
           ./docs/performance/2026-12-02-render-preparation/audit-evidence.ps1 -Directory ./docs/performance/2026-12-02-render-preparation-initial
           if ((Get-Content ./docs/performance/2026-12-02-render-preparation-initial/verification.json -Raw | ConvertFrom-Json).optimization_accepted -ne $false) { throw 'Initial censored experiment must remain unaccepted' }
+      - name: Native anchor layout protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-anchor-layout.ps1
+      - name: Native anchor layout acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-anchor-layout-evidence.ps1
+      - name: Native anchor layout archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-native-anchor-layout-audit.ps1 -Evidence ./docs/performance/2026-12-03-anchor-layout-corrected
+      - name: Native anchor layout initial evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-03-anchor-layout/audit-evidence.ps1
+          if ((Get-Content ./docs/performance/2026-12-03-anchor-layout/verification.json -Raw | ConvertFrom-Json).accepted_cohorts -ne 12) { throw 'First full experiment membership must remain intact' }
+          ./docs/performance/2026-12-02-render-preparation/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals
