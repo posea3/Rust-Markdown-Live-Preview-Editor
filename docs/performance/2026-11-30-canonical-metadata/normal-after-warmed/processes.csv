@@ -1,0 +1,6 @@
+"fixture","status","exit_code","elapsed_ms","observed_peak_working_set_bytes","samples_requested","warmups","timeout_seconds","max_working_set_bytes","layout","source_visible","last_stage"
+"mixed-10kb","completed","0","1452","6381568","5","1","90","1500000000","False","False","begin,mixed-10kb,sample,4,edit,caret_stops"
+"mixed-100kb","completed","0","1506.7","11931648","5","1","90","1500000000","False","False","begin,mixed-100kb,sample,4,edit,caret_stops"
+"mixed-1mb","completed","0","6587.2","63762432","5","1","90","1500000000","False","False","begin,mixed-1mb,sample,4,edit,caret_stops"
+"single-line","completed","0","8268.2","29118464","5","1","90","1500000000","False","False","begin,single-line,sample,4,edit,caret_stops"
+"metadata-dense","completed","0","5595.1","97189888","5","1","90","1500000000","False","False","begin,metadata-dense,sample,4,edit,caret_stops"

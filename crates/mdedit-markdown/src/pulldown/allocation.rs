@@ -152,6 +152,7 @@ pub(super) fn parse(snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> S
         syntax_and_parser_drop,
         &syntax,
     );
+    super::storage::Profile::collect(&syntax).emit(call);
     eprintln!("alloc-end,{call},complete");
     syntax
 }

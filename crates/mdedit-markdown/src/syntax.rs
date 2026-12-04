@@ -3,6 +3,12 @@ use std::fmt;
 
 use crate::SyntaxMetadata;
 
+mod metadata_storage;
+use metadata_storage::CommonMetadata;
+
+#[cfg(test)]
+mod metadata_storage_tests;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RawFallbackReason {
     InvalidSourceRange,
@@ -61,6 +67,7 @@ pub struct SyntaxNode {
     kind: SyntaxKind,
     range: TextRange,
     metadata: Option<Box<SyntaxMetadata>>,
+    common_metadata: CommonMetadata,
     children: Vec<SyntaxNode>,
 }
 
@@ -71,6 +78,7 @@ impl SyntaxNode {
             kind,
             range,
             metadata: None,
+            common_metadata: CommonMetadata::None,
             children: Vec::new(),
         }
     }
@@ -89,7 +97,7 @@ impl SyntaxNode {
     pub const fn metadata(&self) -> &SyntaxMetadata {
         match &self.metadata {
             Some(metadata) => metadata,
-            None => &SyntaxMetadata::None,
+            None => self.common_metadata.value(),
         }
     }
 
@@ -113,7 +121,10 @@ impl SyntaxNode {
     }
 
     pub(crate) fn with_metadata(mut self, metadata: SyntaxMetadata) -> Self {
-        self.metadata = if matches!(metadata, SyntaxMetadata::None) {
+        self.common_metadata = CommonMetadata::classify(&metadata);
+        self.metadata = if self.common_metadata != CommonMetadata::None
+            || matches!(metadata, SyntaxMetadata::None)
+        {
             None
         } else {
             Some(Box::new(metadata))
@@ -126,6 +137,7 @@ impl SyntaxNode {
             // Most inline and leaf-block containers have one child. Keep wide
             // containers on Vec's geometric growth after the initial hint.
             let first_capacity = match self.kind {
+                SyntaxKind::Paragraph if child.kind() == SyntaxKind::DisplayMath => 1,
                 SyntaxKind::Heading(_)
                 | SyntaxKind::BlockQuote
                 | SyntaxKind::CodeBlock
@@ -150,7 +162,7 @@ impl SyntaxNode {
     }
 }
 
-// Preserve the public value/debug shape while storage omits absent metadata.
+// Preserve the public value/debug shape independently of metadata backing.
 impl fmt::Debug for SyntaxNode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SyntaxNode")
