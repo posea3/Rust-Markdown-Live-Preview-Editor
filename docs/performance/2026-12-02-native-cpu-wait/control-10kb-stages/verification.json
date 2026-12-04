@@ -1,0 +1,16 @@
+{
+  "intervals": 119,
+  "protocol": 1,
+  "reset_viewport_proof": false,
+  "counter_margin_ns": 31250000,
+  "run_id": "68ce98f098e546c18fa47fa198130bf9",
+  "fixture": "mixed-10kb",
+  "display_digest": "3673424580381738164",
+  "boundary": "includes pre-end projection check",
+  "role": "stages",
+  "exploratory": true,
+  "controls": 3,
+  "warmups": 1.0,
+  "startup": 1,
+  "samples": 3.0
+}

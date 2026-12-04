@@ -1,0 +1,15 @@
+{
+  "run_id": "cb77c04fbdc2429b9136665471bc0aab",
+  "pid": 19680,
+  "status": "timeout",
+  "exit_code": -1,
+  "done": false,
+  "elapsed_ms": 90100.7691,
+  "observed_peak_working_set_bytes": 303001600,
+  "timeout_seconds": 90,
+  "shutdown_grace_seconds": 5,
+  "max_working_set_bytes": 1500000000,
+  "ui_cpu_100ns": 808593750,
+  "process_cpu_100ns": 812343750,
+  "error": "Native deadline"
+}

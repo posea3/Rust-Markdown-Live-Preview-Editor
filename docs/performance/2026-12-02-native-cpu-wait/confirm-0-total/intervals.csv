@@ -1,0 +1,6 @@
+"run_id","fixture","role","seq","parent","root","depth","kind","sample","stage","wall_ns","ui_user_ns","ui_kernel_ns","ui_cpu_ns","process_cpu_ns","observer_window_ns","boundary_ns","accounting_overshoot_ns","non_cpu_residual_ns","counter_relative_non_cpu_lower_ns"
+"0e7aa674b1bc46c2becdc40b2c1b144a","mixed-1mb","total","1","0","1","0","startup","0","startup","19552479400","11031250000","1156250000","12187500000","12406250000","19584046600","31567200","0","7364979400","7333729400"
+"0e7aa674b1bc46c2becdc40b2c1b144a","mixed-1mb","total","2","0","2","0","control","0","control_empty","1200","15625000","0","15625000","15625000","2793000","2791800","15623800","0","0"
+"0e7aa674b1bc46c2becdc40b2c1b144a","mixed-1mb","total","3","0","3","0","control","1","control_busy","80001800","78125000","0","78125000","78125000","83193000","3191200","0","1876800","0"
+"0e7aa674b1bc46c2becdc40b2c1b144a","mixed-1mb","total","4","0","4","0","control","2","control_sleep","80107700","0","0","0","0","83164400","3056700","0","80107700","48857700"
+"0e7aa674b1bc46c2becdc40b2c1b144a","mixed-1mb","total","5","0","5","0","sample","0","edit_total","13801434400","13343750000","156250000","13500000000","13531250000","13804755400","3321000","0","301434400","270184400"

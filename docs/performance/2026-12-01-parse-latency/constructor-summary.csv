@@ -1,0 +1,5 @@
+"case","name","samples","calls_per_observation","min_ns_per_call","median_ns_per_call","max_ns_per_call"
+"0","heading_empty","8","200000","42.2485","44.6090","48.612"
+"1","quote_plain","8","200000","21.5975","22.54625","24.6095"
+"2","list_unordered","8","200000","21.5755","22.9015","24.282"
+"3","quote_typed","8","200000","88.348","91.6705","99.0385"

@@ -6,8 +6,10 @@
   "kernel_warmups": 188,
   "pipeline_frames": 144,
   "fixture_identity_groups": 5,
-  "source_pins": 98,
-  "tool_pins": 14,
+  "source_pins": 99,
+  "tool_pins": 16,
   "raw_capture_pins": 324,
+  "constructor_observations": 40,
+  "constructor_raw_pins": 1,
   "unaccepted_trials": 1
 }

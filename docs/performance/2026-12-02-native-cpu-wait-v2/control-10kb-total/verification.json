@@ -1,0 +1,18 @@
+{
+  "counter_margin_ns": 31250000,
+  "warmups": 1.0,
+  "startup": 1,
+  "role": "total",
+  "samples": 3.0,
+  "formal": true,
+  "display_context_digest": "926970528606488535",
+  "run_id": "dc7fcc1ebed7487b8f8cc1b628f294ca",
+  "resets": 4.0,
+  "protocol": 2,
+  "contexts": 13,
+  "intervals": 8,
+  "display_digest": "3673424580381738164",
+  "controls": 3,
+  "viewport": "960|680|4607182418800017408",
+  "fixture": "mixed-10kb"
+}

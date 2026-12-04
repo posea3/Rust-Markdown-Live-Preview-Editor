@@ -40,6 +40,43 @@ impl Default for LivePreviewState {
 }
 
 impl LivePreviewState {
+    #[cfg(feature = "native-host-profiling")]
+    pub(crate) fn native_reservations_digest(&self) -> u64 {
+        self.reservations
+            .iter()
+            .flat_map(|r| {
+                r.source_range
+                    .start()
+                    .get()
+                    .to_le_bytes()
+                    .into_iter()
+                    .chain(r.source_range.end().get().to_le_bytes())
+                    .chain(r.extra_lines.to_le_bytes())
+            })
+            .fold(0xcbf2_9ce4_8422_2325, |h, b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+            })
+    }
+    /// Fresh known-source reference: never consumes the observed display/cache.
+    /// Shares production projection rules and observed widget reservations.
+    #[cfg(feature = "native-host-profiling")]
+    pub(crate) fn native_reference_display(
+        &self,
+        session: &EditorSession,
+    ) -> Result<String, String> {
+        LivePreviewFrame::build(session, &mut BlockCache::new(), &self.reservations)
+            .map(|frame| frame.display_text)
+    }
+    #[cfg(feature = "native-host-profiling")]
+    pub(crate) fn native_projection_current(&self, session: &EditorSession) -> bool {
+        self.frame.as_ref().is_some_and(|frame| {
+            frame.matches(session, &self.reservations)
+                && matches!(
+                    frame.projection.status(),
+                    mdedit_live::ProjectionStatus::Projected
+                )
+        })
+    }
     #[must_use]
     pub fn new() -> Self {
         Self {
@@ -252,15 +289,15 @@ impl LivePreviewFrame {
         reservations: &[WidgetBlockReservation],
     ) -> Result<Self, String> {
         let document = session.document().snapshot();
-        let syntax = PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian());
-        let extensions = obsidian_extension_set()
-            .scan(&document, &syntax)
+        let syntax = host_phase!(
+            "parse",
+            PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian())
+        );
+        let extensions = host_phase!("scan", obsidian_extension_set().scan(&document, &syntax))
             .map_err(|error| format!("extension scan failed: {error}"))?;
-        let blocks = block_cache
-            .reconcile(&document, &syntax)
+        let blocks = host_phase!("blocks", block_cache.reconcile(&document, &syntax))
             .map_err(|error| format!("block reconciliation failed: {error}"))?;
-        let delimiters = DelimiterResolver
-            .resolve(&document, &syntax)
+        let delimiters = host_phase!("delimiters", DelimiterResolver.resolve(&document, &syntax))
             .map_err(|error| format!("delimiter resolution failed: {error}"))?;
 
         let mut context = RevealContext::new();
@@ -277,17 +314,23 @@ impl LivePreviewFrame {
         // Composition is a temporary display overlay. It must not change the
         // reveal/conceal projection itself; rebuilding the projection on every
         // preedit update can remap the caret and reflow the viewport on Windows.
-        let projection = Projection::build_with_extensions(
-            &document,
-            &syntax,
-            &blocks,
-            &delimiters,
-            &extensions,
-            RevealPolicy::ConcealInactive,
-            &context,
+        let projection = host_phase!(
+            "projection",
+            Projection::build_with_extensions(
+                &document,
+                &syntax,
+                &blocks,
+                &delimiters,
+                &extensions,
+                RevealPolicy::ConcealInactive,
+                &context,
+            )
         )
         .map_err(|error| format!("live projection failed: {error}"))?;
-        let stops = ProjectedCaretStops::from_projection(&projection);
+        let stops = host_phase!(
+            "caret_stops",
+            ProjectedCaretStops::from_projection(&projection)
+        );
 
         let display_text = projection.text().to_owned();
         let mut frame = Self {

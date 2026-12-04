@@ -1,0 +1,656 @@
+//! Opt-in, owned-window diagnostics. CPU counters are read by the external
+//! observer; Rust records wall intervals without native API/unsafe dependencies.
+#![cfg_attr(not(target_os = "windows"), allow(dead_code, unused_imports))]
+use mdedit_core::{Affinity, Anchor, TextSize};
+use mdedit_input::{EditorInput, EditorSession};
+use std::{
+    cell::RefCell,
+    fs::{File, OpenOptions},
+    io::{BufRead, BufReader, Write},
+    time::{Duration, Instant},
+};
+use winit::{
+    event_loop::{ActiveEventLoop, ControlFlow},
+    window::Window,
+};
+
+#[path = "../../../crates/mdedit-markdown/examples/support/phase8_fixture.rs"]
+mod fixture;
+
+#[derive(Clone)]
+struct Config {
+    pipe: String,
+    run_id: String,
+    fixture: String,
+    stages: bool,
+    samples: u32,
+    warmups: u32,
+}
+impl Config {
+    fn parse(
+        pipe: &str,
+        run: &str,
+        fixture: &str,
+        role: &str,
+        samples: &str,
+        warmups: &str,
+    ) -> Result<Self, String> {
+        if run.len() != 32
+            || !run
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            || pipe != format!("mdedit-native-{run}")
+        {
+            return Err("native pipe/run identity differs".into());
+        }
+        if !matches!(fixture, "mixed-10kb" | "mixed-100kb" | "mixed-1mb") {
+            return Err("unsupported native fixture".into());
+        }
+        let samples: u32 = samples.parse().map_err(|_| "invalid native sample count")?;
+        let warmups: u32 = warmups.parse().map_err(|_| "invalid native warmup count")?;
+        if !(1..=10).contains(&samples) || warmups > 3 || !matches!(role, "total" | "stages") {
+            return Err("native role/count outside protocol".into());
+        }
+        Ok(Self {
+            pipe: pipe.into(),
+            run_id: run.into(),
+            fixture: fixture.into(),
+            stages: role == "stages",
+            samples,
+            warmups,
+        })
+    }
+    fn from_env() -> Result<Option<Self>, String> {
+        let get = |name: &str| std::env::var(name).map_err(|_| format!("missing {name}"));
+        let Ok(pipe) = std::env::var("MDEDIT_NATIVE_PIPE") else {
+            return Ok(None);
+        };
+        Self::parse(
+            &pipe,
+            &get("MDEDIT_NATIVE_RUN")?,
+            &get("MDEDIT_NATIVE_FIXTURE")?,
+            &get("MDEDIT_NATIVE_ROLE")?,
+            &get("MDEDIT_NATIVE_SAMPLES")?,
+            &get("MDEDIT_NATIVE_WARMUPS")?,
+        )
+        .map(Some)
+    }
+}
+
+#[derive(Default)]
+struct ScopeStack(Vec<u64>);
+impl ScopeStack {
+    fn begin(&mut self, id: u64) -> Result<u64, String> {
+        if id == 0 || self.0.contains(&id) {
+            return Err("duplicate native scope".into());
+        }
+        let parent = self.0.last().copied().unwrap_or(0);
+        self.0.push(id);
+        Ok(parent)
+    }
+    fn end(&mut self, id: u64) -> Result<(), String> {
+        if self.0.last() != Some(&id) {
+            return Err("native scopes closed out of order".into());
+        }
+        self.0.pop();
+        Ok(())
+    }
+}
+struct Schedule {
+    samples: u32,
+    warmups: u32,
+    next: u32,
+    pending: bool,
+    resetting: bool,
+    done: bool,
+}
+impl Schedule {
+    fn new(samples: u32, warmups: u32) -> Self {
+        Self {
+            samples,
+            warmups,
+            next: 0,
+            pending: false,
+            resetting: false,
+            done: false,
+        }
+    }
+    fn begin(&mut self) -> Result<Option<(&'static str, u32)>, String> {
+        if self.pending || self.resetting {
+            return Err("native edit/reset still awaits present".into());
+        }
+        if self.next == self.samples + self.warmups {
+            return Ok(None);
+        }
+        let key = if self.next < self.warmups {
+            ("warmup", self.next)
+        } else {
+            ("sample", self.next - self.warmups)
+        };
+        self.pending = true;
+        Ok(Some(key))
+    }
+    fn presented(&mut self) -> Result<(), String> {
+        if !self.pending {
+            return Err("unexpected native present".into());
+        }
+        self.pending = false;
+        self.resetting = true;
+        Ok(())
+    }
+    fn reset_presented(&mut self) -> Result<(), String> {
+        if !self.resetting {
+            return Err("unexpected native reset present".into());
+        }
+        self.resetting = false;
+        self.next += 1;
+        Ok(())
+    }
+    fn take_done(&mut self) -> bool {
+        if self.pending || self.resetting || self.next != self.samples + self.warmups || self.done {
+            return false;
+        }
+        self.done = true;
+        true
+    }
+}
+fn digest(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
+    })
+}
+
+struct Client {
+    writer: File,
+    reader: BufReader<File>,
+}
+impl Client {
+    fn request(&mut self, line: &str, ack: &str) {
+        writeln!(self.writer, "{line}").expect("native observer write");
+        self.writer.flush().expect("native observer flush");
+        let mut reply = String::new();
+        self.reader
+            .read_line(&mut reply)
+            .expect("native observer read");
+        assert_eq!(
+            reply.trim_end_matches(['\r', '\n']),
+            ack,
+            "native observer acknowledgement"
+        );
+    }
+}
+struct Tick {
+    id: u64,
+    start: Instant,
+}
+struct Root {
+    tick: Tick,
+    kind: &'static str,
+    sample: u32,
+}
+struct Trace {
+    client: Client,
+    stages: bool,
+    seq: u64,
+    stack: ScopeStack,
+    root: Option<Root>,
+    completed: Option<&'static str>,
+    expected_reset: Option<(&'static str, u32)>,
+    source: String,
+}
+impl Trace {
+    fn begin(&mut self, stage: &str, kind: &str, sample: u32) -> Tick {
+        self.seq += 1;
+        let id = self.seq;
+        let parent = self.stack.begin(id).expect("native scope begin");
+        self.client.request(
+            &format!("begin,{id},{parent},{kind},{sample},{stage}"),
+            &format!("ok,{id}"),
+        );
+        Tick {
+            id,
+            start: Instant::now(),
+        }
+    }
+    fn end(&mut self, tick: Tick) {
+        let ns = tick.start.elapsed().as_nanos();
+        self.stack.end(tick.id).expect("native scope end");
+        self.client
+            .request(&format!("end,{},{ns}", tick.id), &format!("ok,{}", tick.id));
+    }
+    fn begin_root(&mut self, kind: &'static str, sample: u32, stage: &str) {
+        assert!(self.root.is_none() && self.stack.0.is_empty());
+        let tick = self.begin(stage, kind, sample);
+        self.root = Some(Root { tick, kind, sample });
+    }
+}
+thread_local! { static TRACE: RefCell<Option<Trace>> = const { RefCell::new(None) }; }
+
+pub(crate) struct Scope(Option<Tick>);
+impl Scope {
+    pub(crate) fn new(stage: &str) -> Self {
+        Self(TRACE.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            let trace = slot.as_mut()?;
+            if !trace.stages {
+                return None;
+            }
+            let root = trace.root.as_ref()?;
+            let (kind, sample) = (root.kind, root.sample);
+            Some(trace.begin(stage, kind, sample))
+        }))
+    }
+}
+impl Drop for Scope {
+    fn drop(&mut self) {
+        if let Some(tick) = self.0.take() {
+            TRACE.with(|slot| slot.borrow_mut().as_mut().expect("native trace").end(tick));
+        }
+    }
+}
+
+pub(crate) fn validate_environment() -> Result<(), String> {
+    Config::from_env().map(|_| ())
+}
+pub(crate) struct Driver {
+    source: String,
+    schedule: Schedule,
+    due: Instant,
+    initialized: bool,
+    editing: bool,
+}
+impl Driver {
+    pub(crate) fn source(&self) -> &str {
+        &self.source
+    }
+    pub(crate) fn connect(window: &Window) -> Result<Option<Self>, Box<dyn std::error::Error>> {
+        let Some(config) = Config::from_env()? else {
+            return Ok(None);
+        };
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = (window, config);
+            Err("native CPU observer requires Windows".into())
+        }
+        #[cfg(target_os = "windows")]
+        {
+            use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            let RawWindowHandle::Win32(handle) = window.window_handle()?.as_raw() else {
+                return Err("native Win32 window required".into());
+            };
+            let source_fixture =
+                fixture::Fixture::from_name(&config.fixture).expect("validated fixture");
+            let source = source_fixture.source();
+            let writer = OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(format!(r"\\.\pipe\{}", config.pipe))?;
+            let mut client = Client {
+                reader: BufReader::new(writer.try_clone()?),
+                writer,
+            };
+            client.request(
+                &format!(
+                    "hello,2,{},{},{},{},{},{},{},{},{}",
+                    config.run_id,
+                    std::process::id(),
+                    handle.hwnd.get(),
+                    source_fixture.name(),
+                    if config.stages { "stages" } else { "total" },
+                    config.samples,
+                    config.warmups,
+                    source.len(),
+                    digest(&source)
+                ),
+                "ok,hello",
+            );
+            let mut trace = Trace {
+                client,
+                stages: config.stages,
+                seq: 0,
+                stack: ScopeStack::default(),
+                root: None,
+                completed: None,
+                expected_reset: None,
+                source: source.clone(),
+            };
+            trace.begin_root("startup", 0, "startup");
+            TRACE.with(|slot| *slot.borrow_mut() = Some(trace));
+            Ok(Some(Self {
+                source,
+                schedule: Schedule::new(config.samples, config.warmups),
+                due: Instant::now(),
+                initialized: false,
+                editing: false,
+            }))
+        }
+    }
+    pub(crate) fn tick(&mut self, state: &mut crate::WindowState, event_loop: &ActiveEventLoop) {
+        if self.schedule.done {
+            return;
+        }
+        let completed = TRACE.with(|slot| {
+            slot.borrow_mut()
+                .as_mut()
+                .and_then(|trace| trace.completed.take())
+        });
+        if let Some(kind) = completed {
+            if kind == "startup" {
+                self.initialized = true;
+            } else if kind == "reset" {
+                self.schedule
+                    .reset_presented()
+                    .expect("native reset present");
+                self.editing = false;
+            } else {
+                assert!(self.editing);
+                self.schedule.presented().expect("native scenario present");
+                state
+                    .apply_input(EditorInput::Undo)
+                    .expect("native scenario undo");
+                state
+                    .session
+                    .set_caret(Anchor::new(TextSize::ZERO, Affinity::After));
+                state.after_caret_action();
+                // The next edit AND done remain blocked until a successful
+                // restored queue.present has produced and verified a reset record.
+            }
+            self.due = Instant::now() + Duration::from_millis(250);
+        }
+        if !self.initialized || self.editing {
+            return;
+        }
+        if Instant::now() < self.due {
+            event_loop.set_control_flow(ControlFlow::WaitUntil(self.due));
+            return;
+        }
+        if self.schedule.next == 0 {
+            for (sample, stage) in ["control_empty", "control_busy", "control_sleep"]
+                .into_iter()
+                .enumerate()
+            {
+                TRACE.with(|slot| {
+                    slot.borrow_mut()
+                        .as_mut()
+                        .expect("native trace")
+                        .begin_root("control", sample as u32, stage)
+                });
+                if stage == "control_busy" {
+                    let start = Instant::now();
+                    while start.elapsed() < Duration::from_millis(80) {
+                        std::hint::black_box(start.elapsed());
+                    }
+                }
+                if stage == "control_sleep" {
+                    std::thread::sleep(Duration::from_millis(80));
+                }
+                TRACE.with(|slot| {
+                    let mut slot = slot.borrow_mut();
+                    let trace = slot.as_mut().expect("native trace");
+                    let root = trace.root.take().expect("native control");
+                    trace.end(root.tick);
+                });
+            }
+        }
+        let Some((kind, sample)) = self.schedule.begin().expect("native next edit") else {
+            if !self.schedule.take_done() {
+                return;
+            }
+            TRACE.with(|slot| {
+                slot.borrow_mut()
+                    .as_mut()
+                    .expect("native trace")
+                    .client
+                    .request("done", "ok,done")
+            });
+            eprintln!("[mdedit-native] protocol complete; disabling IME");
+            state.prepare_for_window_teardown();
+            eprintln!("[mdedit-native] requesting event-loop exit");
+            // Windows winit dispatches AboutToWait immediately before waiting.
+            // Do not leave its previous Wait flow blocking the exit check.
+            event_loop.set_control_flow(ControlFlow::Poll);
+            event_loop.exit();
+            eprintln!("[mdedit-native] exit requested");
+            return;
+        };
+        assert_eq!(
+            state.session.document().text(),
+            self.source,
+            "native restore differs"
+        );
+        state
+            .session
+            .set_caret(Anchor::new(TextSize::ZERO, Affinity::After));
+        context(state, kind, sample, "before");
+        TRACE.with(|slot| {
+            slot.borrow_mut()
+                .as_mut()
+                .expect("native trace")
+                .begin_root(kind, sample, "edit_total")
+        });
+        self.editing = true;
+        state.insert_text("x");
+        event_loop.set_control_flow(ControlFlow::Wait);
+    }
+}
+
+fn after_counter_end<T>(end: impl FnOnce() -> T, verify: impl FnOnce(T)) {
+    let value = end();
+    verify(value);
+}
+
+fn context(state: &crate::WindowState, kind: &str, sample: u32, point: &str) {
+    let selection = state.session.selections().primary();
+    let scroll = state.text_buffer.scroll();
+    TRACE.with(|slot| {
+        if let Some(trace) = slot.borrow_mut().as_mut() {
+            trace.client.request(
+                &format!(
+                    "context,{kind},{sample},{point},{},{},{},{},{},{},{},{},{},{}",
+                    selection.head.offset.get(),
+                    selection.anchor.offset.get(),
+                    state.session.selections().ranges().len(),
+                    state.surface_config.width,
+                    state.surface_config.height,
+                    state.window.scale_factor().to_bits(),
+                    scroll.line,
+                    scroll.vertical.to_bits(),
+                    scroll.horizontal.to_bits(),
+                    state.live_preview.native_reservations_digest()
+                ),
+                "ok,context",
+            );
+        }
+    });
+}
+
+pub(crate) fn presented(state: &crate::WindowState) {
+    after_counter_end(
+        || {
+            TRACE.with(|slot| {
+                let mut slot = slot.borrow_mut();
+                let trace = slot.as_mut()?;
+                if let Some(root) = trace.root.take() {
+                    let (kind, sample) = (root.kind, root.sample);
+                    trace.end(root.tick);
+                    Some(("frame", kind, sample))
+                } else {
+                    trace
+                        .expected_reset
+                        .take()
+                        .map(|(kind, sample)| ("reset", kind, sample))
+                }
+            })
+        },
+        |key| {
+            let Some((record, kind, sample)) = key else {
+                return;
+            };
+            // No semantic/reference/context evaluation occurs before the root end
+            // acknowledgement, and no TLS borrow is held while building a reference.
+            let edited = record == "frame" && kind != "startup";
+            let expected = TRACE.with(|slot| {
+                let slot = slot.borrow();
+                let original = &slot.as_ref().expect("native trace").source;
+                if edited {
+                    format!("x{original}")
+                } else {
+                    original.clone()
+                }
+            });
+            let mut reference_session =
+                EditorSession::new(&expected).expect("native reference source");
+            reference_session.set_caret(Anchor::new(
+                TextSize::new(u32::from(edited)),
+                Affinity::After,
+            ));
+            let reference = state
+                .live_preview
+                .native_reference_display(&reference_session)
+                .expect("native fresh reference");
+            let current = state.live_preview.native_projection_current(&state.session);
+            let source = state.session.document().text();
+            context(state, kind, sample, record);
+            TRACE.with(|slot| {
+                let mut slot = slot.borrow_mut();
+                let trace = slot.as_mut().expect("native trace");
+                trace.client.request(
+                    &format!(
+                        "{record},{kind},{sample},{},{},{},{},1,{},{},1",
+                        source.len(),
+                        digest(&source),
+                        digest(&state.display_text),
+                        state.session.document().revision().get(),
+                        u8::from(current),
+                        digest(&reference)
+                    ),
+                    &format!("ok,{record}"),
+                );
+                if edited {
+                    trace.expected_reset = Some((kind, sample));
+                }
+                trace.completed = Some(if record == "reset" { "reset" } else { kind });
+            });
+        },
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn semantic_check_runs_only_after_end_acknowledgement() {
+        let step = std::cell::Cell::new(0);
+        after_counter_end(
+            || {
+                assert_eq!(step.get(), 0);
+                step.set(1);
+                42
+            },
+            |value| {
+                assert_eq!(step.get(), 1);
+                assert_eq!(value, 42);
+                step.set(2);
+            },
+        );
+        assert_eq!(step.get(), 2);
+    }
+
+    #[test]
+    fn expired_settle_timer_cannot_skip_reset_or_final_reset() {
+        let mut schedule = Schedule::new(2, 0);
+        schedule.begin().unwrap();
+        schedule.presented().unwrap();
+        // A restore redraw may fail/retry for longer than the old 250ms timer.
+        for _ in 0..20 {
+            assert!(schedule.begin().is_err());
+            assert!(!schedule.take_done());
+        }
+        schedule.reset_presented().unwrap();
+        schedule.begin().unwrap();
+        schedule.presented().unwrap();
+        assert!(!schedule.take_done());
+        assert!(schedule.begin().is_err());
+        schedule.reset_presented().unwrap();
+        assert!(schedule.take_done());
+    }
+
+    fn config() -> Config {
+        Config::parse(
+            "mdedit-native-0123456789abcdef0123456789abcdef",
+            "0123456789abcdef0123456789abcdef",
+            "mixed-1mb",
+            "total",
+            "2",
+            "1",
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn config_binds_pipe_to_run_and_bounds_scenario() {
+        let cfg = config();
+        assert_eq!(cfg.samples, 2);
+        assert_eq!(cfg.warmups, 1);
+        assert!(!cfg.stages);
+        assert!(Config::parse("unrelated", &cfg.run_id, "mixed-1mb", "total", "2", "1").is_err());
+        for fixture in ["unknown", "mixed-10mb"] {
+            assert!(Config::parse(&cfg.pipe, &cfg.run_id, fixture, "total", "2", "1").is_err());
+        }
+        for samples in ["0", "11", "NaN", "-1"] {
+            assert!(
+                Config::parse(&cfg.pipe, &cfg.run_id, "mixed-1mb", "total", samples, "1").is_err()
+            );
+        }
+        assert!(Config::parse(&cfg.pipe, &cfg.run_id, "mixed-1mb", "unknown", "2", "1").is_err());
+        assert!(Config::parse(&cfg.pipe, &cfg.run_id, "mixed-1mb", "stages", "2", "4").is_err());
+    }
+
+    #[test]
+    fn scenario_requires_a_present_for_every_edit() {
+        let mut schedule = Schedule::new(2, 1);
+        assert_eq!(schedule.begin().unwrap(), Some(("warmup", 0)));
+        assert!(schedule.begin().is_err());
+        schedule.presented().unwrap();
+        assert!(schedule.presented().is_err());
+        schedule.reset_presented().unwrap();
+        assert_eq!(schedule.begin().unwrap(), Some(("sample", 0)));
+        schedule.presented().unwrap();
+        schedule.reset_presented().unwrap();
+        assert_eq!(schedule.begin().unwrap(), Some(("sample", 1)));
+        schedule.presented().unwrap();
+        schedule.reset_presented().unwrap();
+        assert_eq!(schedule.begin().unwrap(), None);
+    }
+
+    #[test]
+    fn completion_signal_is_consumed_once_after_the_last_present() {
+        let mut schedule = Schedule::new(1, 0);
+        assert!(!schedule.take_done());
+        assert_eq!(schedule.begin().unwrap(), Some(("sample", 0)));
+        assert!(!schedule.take_done());
+        schedule.presented().unwrap();
+        assert!(!schedule.take_done());
+        schedule.reset_presented().unwrap();
+        assert!(schedule.take_done());
+        assert!(!schedule.take_done());
+    }
+
+    #[test]
+    fn counter_scopes_must_close_in_lifo_order() {
+        let mut stack = ScopeStack::default();
+        assert_eq!(stack.begin(1).unwrap(), 0);
+        assert_eq!(stack.begin(2).unwrap(), 1);
+        assert!(stack.end(1).is_err());
+        stack.end(2).unwrap();
+        stack.end(1).unwrap();
+        assert!(stack.end(1).is_err());
+    }
+
+    #[test]
+    fn digest_is_stable_over_exact_utf8_bytes() {
+        assert_eq!(digest("hello"), 0xa430_d846_80aa_bd0b);
+        assert_ne!(digest("한🙂"), digest("한"));
+    }
+}

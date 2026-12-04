@@ -1,9 +1,30 @@
+#[cfg(feature = "native-host-profiling")]
+macro_rules! host_scope {
+    ($stage:literal) => {
+        crate::native_profile::Scope::new($stage)
+    };
+}
+#[cfg(not(feature = "native-host-profiling"))]
+macro_rules! host_scope {
+    ($stage:literal) => {
+        ()
+    };
+}
+macro_rules! host_phase {
+    ($stage:literal, $work:expr) => {{
+        let _native_scope = host_scope!($stage);
+        $work
+    }};
+}
+
 mod accessibility;
 mod callout_embed_widget;
 mod geometry;
 mod image_widget;
 mod live_preview;
 mod math_widget;
+#[cfg(feature = "native-host-profiling")]
+mod native_profile;
 mod trace_capture;
 
 use std::{
@@ -111,15 +132,23 @@ fn initial_document(live_preview_acceptance: bool) -> &'static str {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
+    #[cfg(feature = "native-host-profiling")]
+    native_profile::validate_environment()?;
     let event_loop = EventLoop::<AccessKitEvent>::with_user_event().build()?;
     let mut app = Application::new(event_loop.create_proxy());
     event_loop.run_app(&mut app)?;
+    #[cfg(feature = "native-host-profiling")]
+    if env::var_os("MDEDIT_NATIVE_PIPE").is_some() {
+        eprintln!("[mdedit-native] event loop returned");
+    }
     Ok(())
 }
 
 struct Application {
     event_loop_proxy: EventLoopProxy<AccessKitEvent>,
     state: Option<WindowState>,
+    #[cfg(feature = "native-host-profiling")]
+    native_profile: Option<native_profile::Driver>,
 }
 
 impl Application {
@@ -127,6 +156,8 @@ impl Application {
         Self {
             event_loop_proxy,
             state: None,
+            #[cfg(feature = "native-host-profiling")]
+            native_profile: None,
         }
     }
 }
@@ -157,7 +188,21 @@ impl ApplicationHandler<AccessKitEvent> for Application {
         window.set_visible(true);
         window.set_ime_allowed(true);
 
-        let state = pollster::block_on(WindowState::new(window, event_loop, accessibility_adapter));
+        #[cfg(feature = "native-host-profiling")]
+        {
+            self.native_profile =
+                native_profile::Driver::connect(&window).expect("connect native observer");
+        }
+
+        let state = pollster::block_on(WindowState::new(
+            window,
+            event_loop,
+            accessibility_adapter,
+            #[cfg(feature = "native-host-profiling")]
+            self.native_profile
+                .as_ref()
+                .map(native_profile::Driver::source),
+        ));
         state.window.request_redraw();
         self.state = Some(state);
     }
@@ -258,6 +303,13 @@ impl ApplicationHandler<AccessKitEvent> for Application {
             AccessKitWindowEvent::AccessibilityDeactivated => {}
         }
     }
+
+    #[cfg(feature = "native-host-profiling")]
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if let (Some(driver), Some(state)) = (self.native_profile.as_mut(), self.state.as_mut()) {
+            driver.tick(state, event_loop);
+        }
+    }
 }
 
 struct WindowState {
@@ -317,6 +369,7 @@ impl WindowState {
         window: Arc<Window>,
         event_loop: &ActiveEventLoop,
         accessibility_adapter: AccessKitAdapter,
+        #[cfg(feature = "native-host-profiling")] native_source: Option<&str>,
     ) -> Self {
         let physical_size = window.inner_size();
 
@@ -411,12 +464,18 @@ impl WindowState {
 
         let live_preview_acceptance = env_flag("MDEDIT_LIVE_PREVIEW_ACCEPTANCE");
         let initial_document = initial_document(live_preview_acceptance);
+        #[cfg(feature = "native-host-profiling")]
+        let initial_document = native_source.unwrap_or(initial_document);
         if live_preview_acceptance {
             eprintln!("[mdedit-ime-lab] live preview acceptance fixture enabled");
         }
 
         let mut session = EditorSession::new(initial_document).expect("create editor session");
-        let initial_caret = if live_preview_acceptance && !image_ready_delay.is_zero() {
+        let initial_caret = if cfg!(feature = "native-host-profiling")
+            && env::var_os("MDEDIT_NATIVE_PIPE").is_some()
+        {
+            TextSize::ZERO
+        } else if live_preview_acceptance && !image_ready_delay.is_zero() {
             initial_document
                 .find("This sentence must stay below")
                 .and_then(|offset| TextSize::try_from_usize(offset).ok())
@@ -1103,9 +1162,14 @@ impl WindowState {
     fn refresh_layout_with_widgets(&mut self) {
         let scroll_before = self.text_buffer.scroll();
         self.refresh_layout();
-        self.sync_image_widgets();
-        self.sync_math_widgets();
-        let reservations_changed = self.update_block_widget_reservations();
+        host_phase!("widget_sync", {
+            self.sync_image_widgets();
+            self.sync_math_widgets();
+        });
+        let reservations_changed = host_phase!(
+            "widget_reservations",
+            self.update_block_widget_reservations()
+        );
         if let Some(anchor) =
             widget_reservation_viewport_anchor(scroll_before, reservations_changed)
         {
@@ -1115,6 +1179,7 @@ impl WindowState {
     }
 
     fn refresh_layout(&mut self) {
+        let _native_scope = host_scope!("layout_refresh");
         let scroll_before = self.text_buffer.scroll();
         let ime_viewport_anchor = self.pending_ime_viewport_anchor.take();
         let history_viewport_anchor = self.pending_history_viewport_anchor.take();
@@ -1912,11 +1977,13 @@ impl WindowState {
     }
 
     fn render(&mut self) -> Result<(), Box<dyn Error>> {
-        self.image_widgets.drain_ready(&self.device, &self.queue);
-        self.math_widgets
-            .drain_ready(&mut self.image_widgets, &self.device, &self.queue);
+        host_phase!("asset_ready", {
+            self.image_widgets.drain_ready(&self.device, &self.queue);
+            self.math_widgets
+                .drain_ready(&mut self.image_widgets, &self.device, &self.queue);
+        });
         self.refresh_layout_with_widgets();
-        self.update_accessibility_tree();
+        host_phase!("accessibility", self.update_accessibility_tree());
 
         if self.viewport_dirty {
             self.viewport.update(
@@ -2025,14 +2092,17 @@ impl WindowState {
                 });
             }
 
-            self.text_renderer.prepare(
-                &self.device,
-                &self.queue,
-                &mut self.font_system,
-                &mut self.atlas,
-                &self.viewport,
-                text_areas,
-                &mut self.swash_cache,
+            host_phase!(
+                "text_prepare",
+                self.text_renderer.prepare(
+                    &self.device,
+                    &self.queue,
+                    &mut self.font_system,
+                    &mut self.atlas,
+                    &self.viewport,
+                    text_areas,
+                    &mut self.swash_cache,
+                )
             )?;
             self.text_render_dirty = false;
         }
@@ -2071,7 +2141,7 @@ impl WindowState {
             clip,
         );
 
-        let frame = match self.surface.get_current_texture() {
+        let frame = match host_phase!("surface_acquire", self.surface.get_current_texture()) {
             wgpu::CurrentSurfaceTexture::Success(frame) => frame,
             wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
                 self.window.request_redraw();
@@ -2202,8 +2272,10 @@ impl WindowState {
             self.rect_renderer.render(&mut pass, batch);
         }
 
-        self.queue.submit(Some(encoder.finish()));
-        self.queue.present(frame);
+        host_phase!("queue_submit", self.queue.submit(Some(encoder.finish())));
+        host_phase!("present", self.queue.present(frame));
+        #[cfg(feature = "native-host-profiling")]
+        native_profile::presented(self);
         if text_prepared {
             self.atlas.trim();
         }
