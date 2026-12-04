@@ -169,7 +169,9 @@ jobs:
         run: ./scripts/tests/phase8-grapheme-reveal-evidence.ps1
       - name: Grapheme reveal archive regressions
         shell: pwsh
-        run: ./scripts/tests/phase8-grapheme-reveal-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-grapheme-reveal-cpu -AllocationEvidence ./docs/performance/2026-12-04-grapheme-reveal-allocation
+        run: |
+          ./scripts/tests/phase8-grapheme-reveal-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-grapheme-reveal-cpu -AllocationEvidence ./docs/performance/2026-12-04-grapheme-reveal-allocation
+          ./scripts/tests/phase8-grapheme-reveal-diagnostics.ps1
       - name: Grapheme reveal canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1

@@ -1,0 +1,23 @@
+{
+  "kernel_100ns": "468750",
+  "schema": 1,
+  "stopwatch_frequency": 10000000,
+  "error": "",
+  "exit_code": 0,
+  "process_creation_100ns": "134408510041769124",
+  "max_working_set_bytes": 1500000000,
+  "logical_processors": 4,
+  "observed_peak_working_set_bytes": 26562560,
+  "pid": 8636,
+  "status": "completed",
+  "done_tick": "19607330566083",
+  "exit_tick": "19607330994581",
+  "run_id": "605e8d6cb3b24551b01e9857e976a979",
+  "timeout_seconds": 90,
+  "user_100ns": "2031250",
+  "started_tick": "19607317202475",
+  "done": true,
+  "shutdown_grace_seconds": 5,
+  "process_exit_100ns": "134408510049409311",
+  "elapsed_ms": 1383.8786
+}
