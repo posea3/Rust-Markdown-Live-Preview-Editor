@@ -14,6 +14,7 @@ use winit::{
     window::Window,
 };
 
+#[cfg(target_os = "windows")]
 use crate::phase8_fixture as fixture;
 
 #[derive(Clone)]

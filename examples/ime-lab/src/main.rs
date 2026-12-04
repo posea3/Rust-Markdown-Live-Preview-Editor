@@ -49,7 +49,10 @@ mod live_preview;
 mod math_widget;
 #[cfg(feature = "native-host-profiling")]
 mod native_profile;
-#[cfg(any(feature = "native-host-profiling", feature = "edit-cost-profiling"))]
+#[cfg(any(
+    all(feature = "native-host-profiling", target_os = "windows"),
+    feature = "edit-cost-profiling"
+))]
 #[path = "../../../crates/mdedit-markdown/examples/support/phase8_fixture.rs"]
 mod phase8_fixture;
 mod refresh_reuse;

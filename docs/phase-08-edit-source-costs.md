@@ -182,6 +182,13 @@ and derived outputs change.
 Stable `stages.csv` column ordering and pre-delivery CI future-tense polish were
 deferred. The final remote evidence is attached to the Draft PR.
 
+The first remote delivery exposed a native-only non-Windows Clippy error: the
+shared fixture module was enabled where the Windows native driver could not
+consume it. Its module/import cfg now follows the actual native-Windows or
+cross-platform edit-cost consumers. Windows measured code and reference behavior
+remain unchanged. Fresh exact-head push/PR CI follows this portability fix;
+the original failed/cancelled delivery runs remain in GitHub history.
+
 ## Remaining work
 
 The exact grapheme pre-count is an observed CPU cost; revision-safe caret reuse
