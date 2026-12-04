@@ -23,3 +23,6 @@ docs/performance/2026-12-03-first-refresh-edit/** -text whitespace=cr-at-eol
 docs/performance/2026-12-04-edit-source-cpu/** -text whitespace=cr-at-eol
 docs/performance/2026-12-04-edit-source-allocation/** -text whitespace=cr-at-eol
 docs/performance/2026-12-04-edit-source-diagnostics/** -text whitespace=cr-at-eol
+docs/performance/2026-12-04-grapheme-reveal-cpu/** -text whitespace=cr-at-eol
+docs/performance/2026-12-04-grapheme-reveal-allocation/** -text whitespace=cr-at-eol
+docs/performance/2026-12-04-grapheme-reveal-diagnostics/** -text whitespace=cr-at-eol

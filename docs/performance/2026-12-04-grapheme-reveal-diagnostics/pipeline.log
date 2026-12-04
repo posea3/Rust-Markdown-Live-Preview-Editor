@@ -1,0 +1,33 @@
+Completed edit-cost process: 06b16c9eff774524bd0d1a9dd13d1f68 / 38 scopes (formal=True)
+Completed edit-cost process: c163c274733e482bae470a616227838f / 38 scopes (formal=True)
+Completed edit-cost process: 527ce0d6d38a47708595c3cdac2e81b2 / 38 scopes (formal=True)
+Completed edit-cost process: 61f52ece320f4028b977096b249a8662 / 38 scopes (formal=True)
+Completed edit-cost process: 5c1755b587e4484697cbef27bf0cc15e / 8 scopes (formal=True)
+Completed edit-cost process: b4fc5350f83a4260bcce188e8198961f / 8 scopes (formal=True)
+Completed edit-cost process: f2c46d99901340cabe8750255151436a / 8 scopes (formal=True)
+Completed edit-cost process: 33c393e4ecc249c28c8f00a5690c9c3f / 8 scopes (formal=True)
+Completed edit-cost process: b63ccbfdff79414fa4444002db27fd32 / 5 scopes (formal=True)
+Completed edit-cost process: 48eaadae10a345eaac39288e4eaedf31 / 5 scopes (formal=True)
+Completed edit-cost process: f377e594398b4188992dc55e94a54b47 / 36 scopes (formal=True)
+Completed edit-cost process: 496cfe3e7d6646fb9af689cd05763e5c / 38 scopes (formal=True)
+Completed edit-cost process: a3f6f3baf85c44e8bbbcdb53e17a9ac3 / 38 scopes (formal=True)
+Completed edit-cost process: c54b3bdb0a56497ab3245217376efadb / 36 scopes (formal=True)
+Completed edit-cost process: 119acc72929d402eab35c9e04148685e / 5 scopes (formal=True)
+Completed edit-cost process: ee2291ce6b3b4b01b34a567345ba8b4d / 5 scopes (formal=True)
+Completed edit-cost process: 9717b54e7e2140cda3c066d2d0f9bda7 / 8 scopes (formal=True)
+Completed edit-cost process: d35eb3d4c58b436c851548ca1db2be15 / 8 scopes (formal=True)
+Completed edit-cost process: 78f85e50dcc0454fa056ad84f0aaf050 / 8 scopes (formal=True)
+Completed edit-cost process: 4500b32aa581420a9fbe3be8786ee152 / 8 scopes (formal=True)
+Completed edit-cost process: b895edd1fe41462a92ec6ef7b3877b21 / 5 scopes (formal=True)
+Completed edit-cost process: 31f6c3ee69c04c59a9558a74ba42ab28 / 5 scopes (formal=True)
+Completed edit-cost process: 714a4e4b5b0d4999bdca5e8343a7724c / 36 scopes (formal=True)
+Completed edit-cost process: 181dd730efb348cba0d9909103816bef / 38 scopes (formal=True)
+Completed edit-cost process: 630706cfd05e4a3ca8deac32345c33e4 / 38 scopes (formal=True)
+Completed edit-cost process: 0e4842f662924808a8dda313facbe6ea / 36 scopes (formal=True)
+Completed edit-cost process: 080987d3f211446aa0925fd5d870c762 / 5 scopes (formal=True)
+Completed edit-cost process: b5bb91c1d6a24330aaacfd8b01accc2d / 5 scopes (formal=True)
+Add-Type: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\profile-phase8-native.ps1:36
+Line |
+  36 |  … as [type])){Add-Type -Path @((Join-Path $PSScriptRoot 'phase8-native- …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot add type. The type name 'Phase8NativeFixture' already exists.

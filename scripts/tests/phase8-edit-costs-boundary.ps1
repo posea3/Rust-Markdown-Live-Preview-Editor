@@ -1,8 +1,9 @@
 #Requires -Version 7.3
+param([string]$ScratchRoot='target/phase-08-edit-source-costs')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo scripts/phase8-edit-costs-audit.ps1)
-$root=Join-Path $repo ('target/phase-08-edit-source-costs/boundary-'+[guid]::NewGuid().ToString('N'))
+$root=Join-Path $repo ($ScratchRoot+'/boundary-'+[guid]::NewGuid().ToString('N'))
 foreach($kind in @('cpu','allocation')){
  $dir=Join-Path $root $kind;New-Item -ItemType Directory $dir -Force|Out-Null
  [IO.File]::WriteAllText((Join-Path $dir '.edit-cost-archive'),('phase8-edit-costs-v1/'+$kind));[IO.File]::WriteAllText((Join-Path $dir verification.json),'preserve')

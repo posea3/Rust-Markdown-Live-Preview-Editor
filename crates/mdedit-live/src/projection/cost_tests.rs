@@ -1,4 +1,56 @@
 use super::*;
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn protocol2_retained_capacity_layout_is_pinned() {
+    assert_eq!(std::mem::size_of::<RevealGroup>(), 40);
+    assert_eq!(std::mem::size_of::<DelimiterSpan>(), 12);
+}
+
+#[test]
+fn grouping_preserves_duplicate_spans_and_stops_at_first_unowned() {
+    use mdedit_core::Document;
+    use mdedit_markdown::{
+        DelimiterResolver, MarkdownDialect, MarkdownParser, PulldownCmarkParser,
+    };
+    let document = Document::new("***nested*** [**link**](target) **tail**")
+        .unwrap()
+        .snapshot();
+    let syntax = PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian());
+    let delimiters = DelimiterResolver.resolve(&document, &syntax).unwrap();
+    let mut spans = delimiters.spans().to_vec();
+    spans.reverse();
+    spans.push(spans[0]);
+    spans.push(spans[1]);
+    let owners = OwnerLookup::for_kinds(syntax.root(), spans.iter().map(DelimiterSpan::owner));
+    let old = crate::cost_profile::with_traversal_baseline(true, || {
+        group_reveal_delimiters(&owners, &spans)
+    })
+    .unwrap();
+    let new = group_reveal_delimiters(&owners, &spans).unwrap();
+    let materialize = |g| {
+        materialize_reveal_groups(g, RevealPolicy::SourceVisible, &RevealContext::new()).unwrap()
+    };
+    assert_eq!(materialize(old), materialize(new));
+    let missing = OwnerLookup::for_kinds(syntax.root(), []);
+    for baseline in [true, false] {
+        let before = crate::cost_profile::work_snapshot();
+        let result = crate::cost_profile::with_traversal_baseline(baseline, || {
+            group_reveal_delimiters(&missing, &spans)
+        });
+        assert!(matches!(
+            result,
+            Err(ProjectionFallbackReason::UnownedDelimiter)
+        ));
+        assert_eq!(
+            crate::cost_profile::work_snapshot()
+                .checked_delta_since(before)
+                .unwrap()
+                .owner_queries,
+            1
+        );
+    }
+}
 fn text(capacity: usize) -> String {
     let mut value = String::with_capacity(capacity);
     value.push('x');
