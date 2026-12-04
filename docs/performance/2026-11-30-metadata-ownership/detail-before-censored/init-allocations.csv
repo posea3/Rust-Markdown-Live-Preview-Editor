@@ -1,0 +1,6 @@
+"fixture","kind","sample","phase","call","stage","complete","allocations","deallocations","reallocations","bytes_allocated","bytes_deallocated","bytes_reallocated"
+"mixed-10mb","sample","0","load","1","tree_nodes","True","1","0","15","201326592","0","201320448"
+"mixed-10mb","sample","0","load","1","tree_spine","True","1","0","0","32","0","0"
+"mixed-10mb","sample","0","load","1","storage_vectors","True","2","0","28","3145728","0","3145536"
+"mixed-10mb","sample","0","load","1","other","True","43104","1","0","344832","8","0"
+"mixed-10mb","sample","0","load","1","total","True","43108","1","43","204817184","8","204465984"

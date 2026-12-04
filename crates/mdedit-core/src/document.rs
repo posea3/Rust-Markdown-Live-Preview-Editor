@@ -299,6 +299,43 @@ mod tests {
     }
 
     #[test]
+    fn large_unicode_replacement_crosses_chunks_and_preserves_snapshots_through_inverse() {
+        let original = "한글🙂\r\nabc".repeat(100_000);
+        let replacement = "교체🙂\r\nXYZ".repeat(2048);
+        let mut doc = Document::new(&original).unwrap();
+        let old = doc.snapshot();
+        let edited_range = range(45_000, 75_000);
+        // This pins the input class using the actual rope, rather than
+        // assuming a particular crop leaf size from source byte length.
+        assert!(
+            doc.rope
+                .byte_slice(edited_range.as_usize_range())
+                .chunks()
+                .count()
+                >= 4
+        );
+        let expected = [&original[..45_000], &replacement, &original[75_000..]].concat();
+        let applied = doc
+            .apply(Transaction::new(
+                doc.revision(),
+                ChangeSet::single(Change::new(edited_range, replacement)),
+                TransactionKind::Typing,
+            ))
+            .unwrap();
+        let edited = doc.snapshot();
+        assert_eq!(doc.text(), expected);
+        assert_eq!(edited.text(), expected);
+        assert_eq!(old.text(), original);
+        assert!(edited.revision() > old.revision());
+        doc.apply(applied.inverse).unwrap();
+        assert_eq!(doc.text(), original);
+        assert_eq!(doc.snapshot().text(), original);
+        assert_eq!(old.text(), original);
+        assert_eq!(edited.text(), expected);
+        assert!(doc.revision() > edited.revision());
+    }
+
+    #[test]
     fn one_megabyte_document_round_trips_small_edit() {
         let original = "a".repeat(1024 * 1024);
         let mut doc = Document::new(&original).unwrap();

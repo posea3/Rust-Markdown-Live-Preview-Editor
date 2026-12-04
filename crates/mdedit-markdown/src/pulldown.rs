@@ -15,6 +15,8 @@ use crate::{
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PulldownCmarkParser;
 
+#[cfg(all(test, feature = "parse-allocation-profiling"))]
+mod ownership_tests;
 #[cfg(test)]
 mod reference;
 #[cfg(test)]
@@ -30,6 +32,26 @@ mod profile;
 
 #[cfg(feature = "parse-allocation-profiling")]
 mod allocation;
+#[cfg(feature = "parse-allocation-profiling")]
+mod ownership;
+
+macro_rules! metadata_string {
+    ($profile:expr, $field:ident, $value:ident) => {{
+        #[cfg(feature = "parse-allocation-profiling")]
+        {
+            ownership::measure(
+                $profile,
+                ownership::Field::$field,
+                ownership::describe(&$value),
+                || $value.into_string(),
+            )
+        }
+        #[cfg(not(feature = "parse-allocation-profiling"))]
+        {
+            $value.into_string()
+        }
+    }};
+}
 
 impl MarkdownParser for PulldownCmarkParser {
     fn parse(&self, snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> SyntaxSnapshot {
@@ -71,10 +93,26 @@ struct OpenNode {
     expected_end: Option<TagEnd>,
 }
 
+#[cfg(any(test, not(feature = "parse-allocation-profiling")))]
 fn build_snapshot<'a>(
     revision: Revision,
     source: &'a str,
     events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
+) -> SyntaxSnapshot {
+    build_snapshot_impl(
+        revision,
+        source,
+        events,
+        #[cfg(feature = "parse-allocation-profiling")]
+        None,
+    )
+}
+
+fn build_snapshot_impl<'a>(
+    revision: Revision,
+    source: &'a str,
+    events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
+    #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
 ) -> SyntaxSnapshot {
     let Ok(source_len) = TextSize::try_from_usize(source.len()) else {
         unreachable!("DocumentSnapshot already enforces the mdedit source-size limit");
@@ -99,7 +137,12 @@ fn build_snapshot<'a>(
             Event::Start(tag) => {
                 let expected_end = tag.to_end();
                 stack.push(OpenNode {
-                    node: node_from_tag(tag, range),
+                    node: node_from_tag(
+                        tag,
+                        range,
+                        #[cfg(feature = "parse-allocation-profiling")]
+                        profile,
+                    ),
                     expected_end: Some(expected_end),
                 });
             }
@@ -131,7 +174,12 @@ fn build_snapshot<'a>(
                     .last_mut()
                     .expect("document root remains")
                     .node
-                    .push_child(node_from_event(leaf, range));
+                    .push_child(node_from_event(
+                        leaf,
+                        range,
+                        #[cfg(feature = "parse-allocation-profiling")]
+                        profile,
+                    ));
             }
         }
     }
@@ -162,7 +210,11 @@ fn checked_range(source: &str, range: Range<usize>) -> Option<TextRange> {
     TextRange::new(start, end).ok()
 }
 
-fn node_from_tag(tag: Tag<'_>, range: TextRange) -> SyntaxNode {
+fn node_from_tag(
+    tag: Tag<'_>,
+    range: TextRange,
+    #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
+) -> SyntaxNode {
     match tag {
         Tag::Paragraph => SyntaxNode::new(SyntaxKind::Paragraph, range),
         Tag::Heading {
@@ -172,12 +224,18 @@ fn node_from_tag(tag: Tag<'_>, range: TextRange) -> SyntaxNode {
             attrs,
         } => SyntaxNode::new(SyntaxKind::Heading(heading_level(level)), range).with_metadata(
             SyntaxMetadata::Heading {
-                id: id.map(|value| value.to_string()),
-                classes: classes.into_iter().map(|value| value.to_string()).collect(),
+                id: id.map(|value| metadata_string!(profile, Heading, value)),
+                classes: classes
+                    .into_iter()
+                    .map(|value| metadata_string!(profile, Heading, value))
+                    .collect(),
                 attributes: attrs
                     .into_iter()
                     .map(|(name, value)| {
-                        SyntaxAttribute::new(name.to_string(), value.map(|value| value.to_string()))
+                        SyntaxAttribute::new(
+                            metadata_string!(profile, Heading, name),
+                            value.map(|value| metadata_string!(profile, Heading, value)),
+                        )
                     })
                     .collect(),
             },
@@ -192,7 +250,7 @@ fn node_from_tag(tag: Tag<'_>, range: TextRange) -> SyntaxNode {
                 kind: match kind {
                     CodeBlockKind::Indented => SyntaxCodeBlockKind::Indented,
                     CodeBlockKind::Fenced(info) => SyntaxCodeBlockKind::Fenced {
-                        info: info.to_string(),
+                        info: metadata_string!(profile, FencedInfo, info),
                     },
                 },
             })
@@ -208,7 +266,7 @@ fn node_from_tag(tag: Tag<'_>, range: TextRange) -> SyntaxNode {
         Tag::Item => SyntaxNode::new(SyntaxKind::ListItem, range),
         Tag::FootnoteDefinition(label) => SyntaxNode::new(SyntaxKind::FootnoteDefinition, range)
             .with_metadata(SyntaxMetadata::FootnoteDefinition {
-                label: label.to_string(),
+                label: metadata_string!(profile, FootnoteDefinition, label),
             }),
         Tag::DefinitionList => SyntaxNode::new(SyntaxKind::DefinitionList, range),
         Tag::DefinitionListTitle => SyntaxNode::new(SyntaxKind::DefinitionListTitle, range),
@@ -233,17 +291,37 @@ fn node_from_tag(tag: Tag<'_>, range: TextRange) -> SyntaxNode {
             dest_url,
             title,
             id,
-        } => SyntaxNode::new(SyntaxKind::Link, range).with_metadata(SyntaxMetadata::Link(
-            link_metadata(link_type, dest_url.as_ref(), title.as_ref(), id.as_ref()),
-        )),
+        } => {
+            let metadata = link_metadata(
+                link_type,
+                dest_url,
+                title,
+                id,
+                #[cfg(feature = "parse-allocation-profiling")]
+                profile,
+                #[cfg(feature = "parse-allocation-profiling")]
+                false,
+            );
+            SyntaxNode::new(SyntaxKind::Link, range).with_metadata(SyntaxMetadata::Link(metadata))
+        }
         Tag::Image {
             link_type,
             dest_url,
             title,
             id,
-        } => SyntaxNode::new(SyntaxKind::Image, range).with_metadata(SyntaxMetadata::Image(
-            link_metadata(link_type, dest_url.as_ref(), title.as_ref(), id.as_ref()),
-        )),
+        } => {
+            let metadata = link_metadata(
+                link_type,
+                dest_url,
+                title,
+                id,
+                #[cfg(feature = "parse-allocation-profiling")]
+                profile,
+                #[cfg(feature = "parse-allocation-profiling")]
+                true,
+            );
+            SyntaxNode::new(SyntaxKind::Image, range).with_metadata(SyntaxMetadata::Image(metadata))
+        }
         Tag::MetadataBlock(kind) => SyntaxNode::new(SyntaxKind::MetadataBlock, range)
             .with_metadata(SyntaxMetadata::MetadataBlock {
                 kind: metadata_block_kind(kind),
@@ -251,28 +329,32 @@ fn node_from_tag(tag: Tag<'_>, range: TextRange) -> SyntaxNode {
     }
 }
 
-fn node_from_event(event: Event<'_>, range: TextRange) -> SyntaxNode {
+fn node_from_event(
+    event: Event<'_>,
+    range: TextRange,
+    #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
+) -> SyntaxNode {
     match event {
         Event::Text(_) => SyntaxNode::new(SyntaxKind::Text, range),
         Event::Code(content) => SyntaxNode::new(SyntaxKind::InlineCode, range).with_metadata(
             SyntaxMetadata::InlineCode {
-                content: content.to_string(),
+                content: metadata_string!(profile, InlineCode, content),
             },
         ),
         Event::InlineMath(content) => SyntaxNode::new(SyntaxKind::InlineMath, range).with_metadata(
             SyntaxMetadata::InlineMath {
-                content: content.to_string(),
+                content: metadata_string!(profile, InlineMath, content),
             },
         ),
         Event::DisplayMath(content) => SyntaxNode::new(SyntaxKind::DisplayMath, range)
             .with_metadata(SyntaxMetadata::DisplayMath {
-                content: content.to_string(),
+                content: metadata_string!(profile, DisplayMath, content),
             }),
         Event::Html(_) => SyntaxNode::new(SyntaxKind::Html, range),
         Event::InlineHtml(_) => SyntaxNode::new(SyntaxKind::InlineHtml, range),
         Event::FootnoteReference(label) => SyntaxNode::new(SyntaxKind::FootnoteReference, range)
             .with_metadata(SyntaxMetadata::FootnoteReference {
-                label: label.to_string(),
+                label: metadata_string!(profile, FootnoteReference, label),
             }),
         Event::SoftBreak => SyntaxNode::new(SyntaxKind::SoftBreak, range),
         Event::HardBreak => SyntaxNode::new(SyntaxKind::HardBreak, range),
@@ -284,31 +366,72 @@ fn node_from_event(event: Event<'_>, range: TextRange) -> SyntaxNode {
     }
 }
 
+fn link_kind(link_type: LinkType) -> SyntaxLinkType {
+    match link_type {
+        LinkType::Inline => SyntaxLinkType::Inline,
+        LinkType::Reference => SyntaxLinkType::Reference,
+        LinkType::ReferenceUnknown => SyntaxLinkType::ReferenceUnknown,
+        LinkType::Collapsed => SyntaxLinkType::Collapsed,
+        LinkType::CollapsedUnknown => SyntaxLinkType::CollapsedUnknown,
+        LinkType::Shortcut => SyntaxLinkType::Shortcut,
+        LinkType::ShortcutUnknown => SyntaxLinkType::ShortcutUnknown,
+        LinkType::Autolink => SyntaxLinkType::Autolink,
+        LinkType::Email => SyntaxLinkType::Email,
+        LinkType::WikiLink { has_pothole } => SyntaxLinkType::WikiLink {
+            has_alias: has_pothole,
+        },
+    }
+}
+
 fn link_metadata(
     link_type: LinkType,
-    destination: &str,
-    title: &str,
-    reference: &str,
+    destination: pulldown_cmark::CowStr<'_>,
+    title: pulldown_cmark::CowStr<'_>,
+    reference: pulldown_cmark::CowStr<'_>,
+    #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
+    #[cfg(feature = "parse-allocation-profiling")] image: bool,
 ) -> SyntaxLinkMetadata {
-    SyntaxLinkMetadata::new(
-        match link_type {
-            LinkType::Inline => SyntaxLinkType::Inline,
-            LinkType::Reference => SyntaxLinkType::Reference,
-            LinkType::ReferenceUnknown => SyntaxLinkType::ReferenceUnknown,
-            LinkType::Collapsed => SyntaxLinkType::Collapsed,
-            LinkType::CollapsedUnknown => SyntaxLinkType::CollapsedUnknown,
-            LinkType::Shortcut => SyntaxLinkType::Shortcut,
-            LinkType::ShortcutUnknown => SyntaxLinkType::ShortcutUnknown,
-            LinkType::Autolink => SyntaxLinkType::Autolink,
-            LinkType::Email => SyntaxLinkType::Email,
-            LinkType::WikiLink { has_pothole } => SyntaxLinkType::WikiLink {
-                has_alias: has_pothole,
-            },
-        },
-        destination.to_owned(),
-        title.to_owned(),
-        reference.to_owned(),
-    )
+    #[cfg(feature = "parse-allocation-profiling")]
+    {
+        use ownership::Field;
+        let fields = if image {
+            [
+                Field::ImageDestination,
+                Field::ImageTitle,
+                Field::ImageReference,
+            ]
+        } else {
+            [
+                Field::LinkDestination,
+                Field::LinkTitle,
+                Field::LinkReference,
+            ]
+        };
+        SyntaxLinkMetadata::new(
+            link_kind(link_type),
+            ownership::measure(
+                profile,
+                fields[0],
+                ownership::describe(&destination),
+                || destination.into_string(),
+            ),
+            ownership::measure(profile, fields[1], ownership::describe(&title), || {
+                title.into_string()
+            }),
+            ownership::measure(profile, fields[2], ownership::describe(&reference), || {
+                reference.into_string()
+            }),
+        )
+    }
+    #[cfg(not(feature = "parse-allocation-profiling"))]
+    {
+        SyntaxLinkMetadata::new(
+            link_kind(link_type),
+            destination.into_string(),
+            title.into_string(),
+            reference.into_string(),
+        )
+    }
 }
 
 const fn block_quote_kind(kind: BlockQuoteKind) -> SyntaxBlockQuoteKind {

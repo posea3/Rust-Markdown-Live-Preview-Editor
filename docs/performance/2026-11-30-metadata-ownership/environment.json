@@ -1,0 +1,85 @@
+{
+  "logical_processors": 4,
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)\nbinary: rustc\ncommit-hash: 1159e78c4747b02ef996e55082b704c09b970588\ncommit-date: 2025-09-14\nhost: x86_64-pc-windows-msvc\nrelease: 1.90.0\nLLVM version: 20.1.8",
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "date": "2026-11-30 Asia/Seoul",
+  "cpu": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz",
+  "variants": {
+    "before": {
+      "source_sha256": {
+        "crates/mdedit-markdown/src/pulldown.rs": "2243419DE0D37A3A974D8C25DCC446B89F3709AB66D7918F4F856AC228A45248",
+        "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
+        "crates/mdedit-markdown/examples/support/phase8_fixture.rs": "29621F2ADA87A58B435116A3E01ED48BCF649D329317AB1F8C2892030285FDBC",
+        "Cargo.lock": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+        "vendor/pulldown-cmark/src/tree.rs": "46C8430AD145D437E7F1651A0913A81C4FD4CA8F51B2D26A0DB75AF7046770A8",
+        "crates/mdedit-markdown/src/pulldown/ownership.rs": "082542B7CF4D008E63A2AFD0FA2ED4BAC35589E48033B960C0D567E559B12C3B",
+        "scripts/profile-phase8.ps1": "CF59791B7723C80CE592F6F21FEB05CBC3481A9F0E535A256BA594DCA9384789",
+        "crates/mdedit-core/src/document.rs": "2DABAF1D03D9307D5207712F713DEF007FA8A0EAA23F4A6E1AC938DB96B21553",
+        "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+        "scripts/extract-phase8-init-allocations.ps1": "74AA0DE95B1DC318D2BAA195482B479ABF7E8D40CDB629DEC46D4D1AC7D03532",
+        "crates/mdedit-markdown/src/pulldown/allocation.rs": "A97275152EEA926963CF7F2ED92C20B76BD920914665AE38B27344D85B2FE2EE",
+        "vendor/pulldown-cmark/src/mdedit_allocations.rs": "0C95D627BFB2C6EE2DE7F9936C37177F8CFDAF3874F48B088D644A204EBDB75C",
+        "examples/ime-lab/examples/phase8_profile.rs": "629CAA583BEE754FDBEAE8F76A6123EC88EB1D1AE8B518CB6C123F6F6E854CE7",
+        "vendor/pulldown-cmark/src/parse.rs": "9267CC9D8C09314F2A1F885E6E725F714767B3DA1D76B8F95995DED75DDB07DF",
+        "scripts/extract-phase8-ownership.ps1": "BB2248A9AD610B034D623F8A445EB227164D5DF6AB9F874268D016D275B87038",
+        "vendor/pulldown-cmark/src/firstpass.rs": "5F858917DC08B9F3A45014FAAF630DD08728D6A0B989AD46C232A1F89B75885F"
+      },
+      "binaries": {
+        "detail": {
+          "binary": "detail-before.exe",
+          "features": "parse-allocation-profiling",
+          "sha256": "5CCFE3E558AF1F66FA77F481187810336304ABEFE46DC17F5D3B99ECD47511A8"
+        },
+        "allocation": {
+          "binary": "allocation-before.exe",
+          "features": "allocation-profiling",
+          "sha256": "579F2F7D07751CFD0F2544FFC09A9553E0B29795DD37EEA9ABC4246BD37D142E"
+        },
+        "normal": {
+          "binary": "normal-before.exe",
+          "features": "",
+          "sha256": "B1784BFF2E6C502991AF8B86572BE89E86042DE4D7438EF8578435DF0979C862"
+        }
+      },
+      "source_commit": "f90a80c0e10ed3e94b7e2c5c9a5c9e3154c9d1c2"
+    },
+    "after": {
+      "source_sha256": {
+        "scripts/phase8-csv-records.ps1": "C6DC54C594E6A1566950CC88DB484757670A654B2B5736E8D4F7477238F7C7A7",
+        "crates/mdedit-core/src/document.rs": "2DABAF1D03D9307D5207712F713DEF007FA8A0EAA23F4A6E1AC938DB96B21553",
+        "scripts/extract-phase8-allocations.ps1": "CE600668E9B72D0499CC19D466F882CA75776BE3BA63935C3DF1AEBE1675B9C7",
+        "examples/ime-lab/examples/phase8_profile.rs": "629CAA583BEE754FDBEAE8F76A6123EC88EB1D1AE8B518CB6C123F6F6E854CE7",
+        "scripts/extract-phase8-init-allocations.ps1": "74AA0DE95B1DC318D2BAA195482B479ABF7E8D40CDB629DEC46D4D1AC7D03532",
+        "Cargo.lock": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+        "crates/mdedit-markdown/src/pulldown/ownership.rs": "082542B7CF4D008E63A2AFD0FA2ED4BAC35589E48033B960C0D567E559B12C3B",
+        "vendor/pulldown-cmark/src/mdedit_allocations.rs": "0C95D627BFB2C6EE2DE7F9936C37177F8CFDAF3874F48B088D644A204EBDB75C",
+        "crates/mdedit-markdown/src/pulldown.rs": "E6D895F1443021419D5E652A788EF8846534D4CF844B0E80BD4584D9F6CB3F32",
+        "scripts/extract-phase8-ownership.ps1": "BB2248A9AD610B034D623F8A445EB227164D5DF6AB9F874268D016D275B87038",
+        "vendor/pulldown-cmark/src/parse.rs": "9267CC9D8C09314F2A1F885E6E725F714767B3DA1D76B8F95995DED75DDB07DF",
+        "scripts/profile-phase8.ps1": "CF59791B7723C80CE592F6F21FEB05CBC3481A9F0E535A256BA594DCA9384789",
+        "crates/mdedit-markdown/examples/support/phase8_fixture.rs": "29621F2ADA87A58B435116A3E01ED48BCF649D329317AB1F8C2892030285FDBC",
+        "crates/mdedit-markdown/src/pulldown/allocation.rs": "A97275152EEA926963CF7F2ED92C20B76BD920914665AE38B27344D85B2FE2EE",
+        "vendor/pulldown-cmark/src/tree.rs": "46C8430AD145D437E7F1651A0913A81C4FD4CA8F51B2D26A0DB75AF7046770A8",
+        "vendor/pulldown-cmark/src/firstpass.rs": "5F858917DC08B9F3A45014FAAF630DD08728D6A0B989AD46C232A1F89B75885F"
+      },
+      "source_commit": "5f5786ccf3d2100c92b3185d21289ed1bd14f2a5",
+      "binaries": {
+        "allocation": {
+          "features": "allocation-profiling",
+          "binary": "allocation-after.exe",
+          "sha256": "E3F9AFE565854198B0821128A73FEE72FD10BC478446A7EDEEAA29F6B4E23CDF"
+        },
+        "normal": {
+          "features": "",
+          "binary": "normal-after.exe",
+          "sha256": "689E2B48FCBB9B4D6BAC514A91E95A9D695253CB10A34FB1AF68DD85B73A5373"
+        },
+        "detail": {
+          "features": "parse-allocation-profiling",
+          "binary": "detail-after.exe",
+          "sha256": "E61AE8C83172F4F19D38981C60D27DBB5007D56CEDAB9C0BE61FB2B97E546F44"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+"fixture","phase","stage","completed_samples","min_ms","median_ms","max_ms"
+"mixed-10mb","load","document","1","6.5528","6.5528","6.5528"
+"mixed-10mb","load","parse","1","1173.6407","1173.6407","1173.6407"
+"mixed-10mb","load","snapshot","1","0.0007","0.0007","0.0007"

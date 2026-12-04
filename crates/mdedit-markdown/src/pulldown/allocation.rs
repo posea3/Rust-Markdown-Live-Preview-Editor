@@ -1,6 +1,6 @@
 //! Process-global request attribution. Only enabled in diagnostic builds.
 //! Iterator snapshots preserve streaming but perturb execution time.
-use super::{Parser, build_snapshot, options_for};
+use super::{Parser, build_snapshot_impl, options_for, ownership};
 use crate::{MarkdownDialect, SyntaxMetadata, SyntaxNode, SyntaxSnapshot};
 use mdedit_core::DocumentSnapshot;
 use stats_alloc::{INSTRUMENTED_SYSTEM, Stats};
@@ -9,7 +9,7 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-fn add_counts(left: Stats, right: Stats) -> Stats {
+pub(super) fn add_counts(left: Stats, right: Stats) -> Stats {
     Stats {
         allocations: left.allocations + right.allocations,
         deallocations: left.deallocations + right.deallocations,
@@ -52,11 +52,13 @@ pub(super) fn parse(snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> S
     let parser_init = INSTRUMENTED_SYSTEM.stats() - before;
     let init = parser.mdedit_init_allocations();
     let decoded = Cell::new(Stats::default());
+    let ownership = ownership::Counters::default();
     let before = INSTRUMENTED_SYSTEM.stats();
-    let syntax = build_snapshot(
+    let syntax = build_snapshot_impl(
         snapshot.revision(),
         &source,
         CountedEvents::new(parser.into_offset_iter(), &decoded),
+        Some(&ownership),
     );
     // build_snapshot owns the iterator: parser teardown is included here,
     // including an early fallback. Destruction of yielded events belongs to
@@ -140,6 +142,7 @@ pub(super) fn parse(snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> S
         init.heading_capacity
     );
     eprintln!("init-end,{call},complete");
+    ownership.emit(call);
     eprintln!("alloc-end,{call},complete");
     syntax
 }
