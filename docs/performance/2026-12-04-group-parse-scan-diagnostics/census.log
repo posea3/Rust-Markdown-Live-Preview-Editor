@@ -1,0 +1,17 @@
+   Compiling mdedit-ime-lab v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\examples\ime-lab)
+    Finished `release` profile [optimized] target(s) in 14.11s
+     Running unittests src\main.rs (target\release\deps\mdedit_ime_lab-5c414d27cc137111.exe)
+
+running 1 test
+test edit_costs_tests::group_storage_census ... group-census,mixed-10kb,7503447036518884654,10001,300,128,472
+group-census,mixed-1mb,558234832229340187,1000001,30169,12929,47409
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.11s
+
+     Running unittests examples\phase8_profile.rs (target\release\examples\phase8_profile-0c59b07809a6b0b2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
