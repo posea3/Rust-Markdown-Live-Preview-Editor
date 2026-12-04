@@ -13,8 +13,22 @@ macro_rules! host_scope {
 macro_rules! host_phase {
     ($stage:literal, $work:expr) => {{
         let _native_scope = host_scope!($stage);
+        #[cfg(feature = "edit-cost-profiling")]
+        let _edit_scope = crate::edit_costs::Scope::new($stage);
         $work
     }};
+}
+#[cfg(feature = "edit-cost-profiling")]
+macro_rules! edit_phase {
+    ($stage:literal, $work:expr) => {
+        crate::edit_costs::measure($stage, || $work)
+    };
+}
+#[cfg(not(feature = "edit-cost-profiling"))]
+macro_rules! edit_phase {
+    ($stage:literal, $work:expr) => {
+        $work
+    };
 }
 macro_rules! host_work {
     ($kind:ident, $units:expr, $value:expr) => {{
@@ -35,9 +49,24 @@ mod live_preview;
 mod math_widget;
 #[cfg(feature = "native-host-profiling")]
 mod native_profile;
+#[cfg(any(
+    all(feature = "native-host-profiling", target_os = "windows"),
+    feature = "edit-cost-profiling"
+))]
+#[path = "../../../crates/mdedit-markdown/examples/support/phase8_fixture.rs"]
+mod phase8_fixture;
 mod refresh_reuse;
 
 mod display_lines;
+
+#[cfg(feature = "edit-cost-profiling")]
+mod edit_costs;
+#[cfg(feature = "edit-cost-allocation-profiling")]
+#[global_allocator]
+static EDIT_COST_ALLOCATOR: &stats_alloc::StatsAlloc<std::alloc::System> =
+    &stats_alloc::INSTRUMENTED_SYSTEM;
+#[cfg(all(test, feature = "edit-cost-profiling"))]
+mod edit_costs_tests;
 
 mod trace_capture;
 
@@ -146,6 +175,10 @@ fn initial_document(live_preview_acceptance: bool) -> &'static str {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
+    #[cfg(feature = "edit-cost-profiling")]
+    if edit_costs::maybe_run()? {
+        return Ok(());
+    }
     #[cfg(feature = "native-host-profiling")]
     native_profile::validate_environment()?;
     let event_loop = EventLoop::<AccessKitEvent>::with_user_event().build()?;

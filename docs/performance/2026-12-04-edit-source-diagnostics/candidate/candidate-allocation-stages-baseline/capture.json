@@ -1,0 +1,16 @@
+{
+  "formal": true,
+  "measurement": "allocation",
+  "source_commit": "ee849d91b9a9b0e65071fd3e3a135a02dffdea74",
+  "fixture": "mixed-1mb",
+  "started_utc": "2026-12-04T04:22:46.2303680+00:00",
+  "role": "stages",
+  "policy": "baseline",
+  "features": "edit-cost-allocation-profiling",
+  "allocation_counter": true,
+  "samples": 1,
+  "warmups": 0,
+  "schema": 1,
+  "run_id": "68a08890d9164472b740cc15fb7be06f",
+  "binary_sha256": "FE39AB705003459D858B7C012F2CE624810460D0D93EE79B973CDAF09FD79ADE"
+}

@@ -1,0 +1,20 @@
+{
+  "user_100ns": "156250",
+  "elapsed_ms": 149.0726,
+  "error": "Edit-cost observed HELLO identity differs",
+  "done": false,
+  "exit_code": -1,
+  "logical_processors": 4,
+  "schema": 1,
+  "stopwatch_frequency": 10000000,
+  "run_id": "1e499246fd0c4ee2af6e229717564e91",
+  "shutdown_grace_seconds": 5,
+  "process_exit_100ns": "134408173105372214",
+  "observed_peak_working_set_bytes": 2605056,
+  "timeout_seconds": 90,
+  "process_creation_100ns": "134408173104218525",
+  "pid": 17140,
+  "status": "failed",
+  "max_working_set_bytes": 1500000000,
+  "kernel_100ns": "781250"
+}

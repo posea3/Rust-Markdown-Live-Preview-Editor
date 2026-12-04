@@ -389,6 +389,122 @@ impl LivePreviewState {
     }
 }
 
+#[cfg(feature = "edit-cost-profiling")]
+pub(crate) struct EditCostProof {
+    pub(crate) source_digest: u64,
+    pub(crate) display_digest: u64,
+    pub(crate) projection_digest: u64,
+    pub(crate) caret_digest: u64,
+    pub(crate) stops: usize,
+    pub(crate) widgets: usize,
+    pub(crate) affinity_checks: u64,
+    pub(crate) projected: bool,
+    pub(crate) projected_bytes: usize,
+    pub(crate) projection_capacity: usize,
+    pub(crate) stop_capacity: usize,
+    pub(crate) widget_heap_bytes: usize,
+    pub(crate) display_capacity: usize,
+}
+
+#[cfg(feature = "edit-cost-profiling")]
+impl LivePreviewState {
+    /// After the measured root ends: verify known input and a separate fresh
+    /// session/tree/projection. This shares renderer rules, not cached data.
+    pub(crate) fn edit_cost_proof(
+        &self,
+        session: &EditorSession,
+        expected: &str,
+        caret: u32,
+    ) -> Result<EditCostProof, String> {
+        use crate::edit_costs::{digest_bytes, digest_debug};
+        use mdedit_input::EditorInput;
+        if session.document().text() != expected
+            || session.selections().ranges().len() != 1
+            || !session.selections().primary().is_caret()
+            || session.selections().primary().head.offset.get() != caret
+            || session.composition().is_some()
+        {
+            return Err("Edit-cost known source/selection differs".into());
+        }
+        let frame = self
+            .frame
+            .as_ref()
+            .filter(|frame| frame.matches(session, &self.reservations, &self.reservation_key))
+            .ok_or("Edit-cost current frame is unavailable")?;
+        let mut known = EditorSession::new(expected).map_err(|error| error.to_string())?;
+        known
+            .handle(EditorInput::SetSelection(session.selections().clone()))
+            .map_err(|error| error.to_string())?;
+        let fresh = mdedit_live::cost_profile::with_baseline(true, || {
+            LivePreviewFrame::build(
+                &known,
+                &mut BlockCache::new(),
+                &self.reservations,
+                self.reservation_key.clone(),
+                Policy::current(),
+            )
+        })?;
+        let a = &frame.projection;
+        let b = &fresh.projection;
+        if frame.display_text != fresh.display_text
+            || a.text() != b.text()
+            || a.status() != b.status()
+            || a.map() != b.map()
+            || a.styles() != b.styles()
+            || a.widgets() != b.widgets()
+            || a.reveal_groups() != b.reveal_groups()
+            || a.concealed_spans() != b.concealed_spans()
+            || a.structural_padding_spans() != b.structural_padding_spans()
+            || frame.stops != fresh.stops
+            || !a
+                .blocks()
+                .iter()
+                .map(|block| (block.source_range(), block.projected_range()))
+                .eq(b
+                    .blocks()
+                    .iter()
+                    .map(|block| (block.source_range(), block.projected_range())))
+        {
+            return Err("Edit-cost fresh semantic frame differs".into());
+        }
+        let mut affinity_checks = 0;
+        for stop in frame.stops.stops() {
+            for offset in [stop.source_before(), stop.source_after()] {
+                for affinity in [Affinity::Before, Affinity::After] {
+                    let anchor = Anchor::new(offset, affinity);
+                    let current = frame.source_anchor_to_display(anchor);
+                    if current.is_none() || current != fresh.source_anchor_to_display(anchor) {
+                        return Err("Edit-cost fresh source affinity mapping differs".into());
+                    }
+                    affinity_checks += 1;
+                }
+            }
+        }
+        Ok(EditCostProof {
+            source_digest: digest_bytes(expected.as_bytes()),
+            display_digest: digest_bytes(frame.display_text.as_bytes()),
+            projection_digest: digest_debug(&(
+                a.map(),
+                a.styles(),
+                a.widgets(),
+                a.reveal_groups(),
+                a.concealed_spans(),
+                a.structural_padding_spans(),
+            )),
+            caret_digest: digest_debug(frame.stops.stops()),
+            stops: frame.stops.len(),
+            widgets: a.widgets().len(),
+            affinity_checks,
+            projected: matches!(a.status(), mdedit_live::ProjectionStatus::Projected),
+            projected_bytes: a.text().len(),
+            projection_capacity: a.profile_text_capacity(),
+            stop_capacity: frame.stops.profile_capacity(),
+            widget_heap_bytes: a.profile_widget_heap_capacity(),
+            display_capacity: frame.display_text.capacity(),
+        })
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct LivePreviewRefresh {
     changed: bool,
@@ -526,7 +642,11 @@ impl Drop for PreparedSource {
     fn drop(&mut self) {
         if let Some(data) = self.artifacts.take() {
             let _bytes = u64::from(data.document.len().expect("prepared source length").get());
-            host_work!(SourceRelease, _bytes, drop(data));
+            host_work!(
+                SourceRelease,
+                _bytes,
+                edit_phase!("source_release", drop(data))
+            );
         }
     }
 }
@@ -633,7 +753,18 @@ impl LivePreviewFrame {
             ProjectedCaretStops::from_projection(&projection)
         );
 
-        let display_text = projection.text().to_owned();
+        let display_text = edit_phase!("frame_copy", {
+            // update_composition_overlay starts from the projection below;
+            // its initial contents would be immediately discarded.
+            #[cfg(feature = "edit-cost-profiling")]
+            if mdedit_live::cost_profile::is_baseline() {
+                projection.text().to_owned()
+            } else {
+                String::new()
+            }
+            #[cfg(not(feature = "edit-cost-profiling"))]
+            String::new()
+        });
         let mut frame = Self {
             revision: session.document().revision(),
             selections: session.selections().clone(),
@@ -666,7 +797,7 @@ impl LivePreviewFrame {
     }
 
     fn update_composition_overlay(&mut self, session: &EditorSession) -> Result<(), String> {
-        self.display_text = self.projection.text().to_owned();
+        self.display_text = edit_phase!("display_copy", self.projection.text().to_owned());
         self.reservation_overlay = ReservationOverlay::apply_with_policy(
             &mut self.display_text,
             &self.projection,

@@ -14,8 +14,8 @@ use winit::{
     window::Window,
 };
 
-#[path = "../../../crates/mdedit-markdown/examples/support/phase8_fixture.rs"]
-mod fixture;
+#[cfg(target_os = "windows")]
+use crate::phase8_fixture as fixture;
 
 #[derive(Clone)]
 struct Config {

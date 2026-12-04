@@ -105,7 +105,7 @@ try{
    if($s.role-ceq 'stages'){
     $trace=@(Import-Csv (Join-Path $dir 'native.csv'));$intervals=@(Import-Csv (Join-Path $dir 'intervals.csv'))
     foreach($r in (Get-Phase8FirstRefreshBreakdown -Intervals $intervals)){
-     $record=[ordered]@{cohort=$s.cohort;fixture=$s.fixture;role=$s.role;preparation=$s.preparation;anchor_layout=$s.anchor_layout;refresh_reuse=$s.refresh_reuse}
+     $record=[ordered]@{cohort=$s.cohort;fixture=$s.fixture;role=$s.role;preparation=$s.preparation;anchor_layout=$s.anchor_layout;refresh_reuse=$s.refresh_reuse;action=$s.action;first_refresh=$s.first_refresh}
      foreach($property in $r.PSObject.Properties){$record[$property.Name]=$property.Value};$refreshes.Add([pscustomobject]$record)
     }
     foreach($root in ($trace|Where-Object {$_.record-ceq 'begin'-and $_.parent-ceq '0'-and $_.kind-cne 'control'})){

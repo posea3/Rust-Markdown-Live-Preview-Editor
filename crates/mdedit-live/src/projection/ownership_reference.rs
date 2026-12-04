@@ -105,7 +105,19 @@ pub(super) fn build_reference(
     let text = materialize_projection(&source, map.concealed_ranges());
     let projected_blocks = project_blocks(blocks, &map)?;
     let styles = project_styles(syntax.root(), &map)?;
-    let widgets = project_widgets(&widget_candidates, &map)?;
+    // Preserve the original clone-based construction in this test reference.
+    let widgets = widget_candidates
+        .iter()
+        .filter(|widget| !widget.active)
+        .map(|widget| {
+            Ok(ProjectedWidget {
+                kind: widget.kind,
+                payload: widget.payload.clone(),
+                source_range: widget.source_range,
+                projected_range: map.source_range_to_projected(widget.conceal_range)?,
+            })
+        })
+        .collect::<Result<Vec<_>, ProjectionBuildError>>()?;
 
     Ok(Projection {
         revision: syntax.revision(),
