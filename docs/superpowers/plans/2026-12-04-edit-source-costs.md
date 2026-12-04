@@ -59,7 +59,7 @@ Feature-only mdedit-live cost-profiling supplies a thread-local stage observer a
 
 - [x] RED allocation/capacity regression for measured duplicate work plus literal equivalence for display/widgets/map/both affinities/stops, source edits/UndoRedo, empty/CRLF/Unicode/large multi-chunk, reveal/composition/fallback/errors/recovery.
 - [x] Implement smallest measured change; keep current baseline for same-binary comparisons. Record capacity/retention tradeoffs rather than assuming a byte-count speedup.
-- [ ] GREEN whole Rust/default/all/native/static/vendor/examples/docs, old/new PS compatibility; commit candidate/freeze both builds. Run bounded both-policy/kind/role diagnostics and native protocol6 mapping smokes.
+- [x] GREEN whole Rust/default/all/native/static/vendor/examples/docs, old/new PS compatibility; commit candidate/freeze both builds. Run bounded both-policy/kind/role diagnostics and native protocol6 mapping smokes.
 
 ## Task4 — complete experiments, audit and report
 
@@ -67,9 +67,9 @@ Feature-only mdedit-live cost-profiling supplies a thread-local stage observer a
 
 **Interfaces:** fixed schedule/cohort identities; strict CPU/non-regression and requested-allocation gates; separate source/tool/raw bindings; atomic whole-success publication. New CI steps: Edit source cost protocol regressions; Edit source cost acceptance models; Edit source cost archive regressions; Edit source cost canonical evidence audit.
 
-- [ ] RED→GREEN portable schedule/gate/identity/ownership/numeric/lifetime/guard/rollback/adversarial fixtures and current/old positive compatibility; keep independently expected fixtures literal.
-- [ ] Finish required suites, commit clean tooling and freeze one producer/two binaries. Capture both complete12process schedules sequentially, retain every outcome, reanalyze canonical evidence and actual integrity negatives.
-- [ ] Keep normal candidate only if declared gates pass; otherwise restore normal baseline and publish rejection. Report isolated flatten and whole-host measurements without native/allocator pooling; disclose regressions, peaks, scope limits and remaining work. Commit archives/reports.
+- [x] RED→GREEN portable schedule/gate/identity/ownership/numeric/lifetime/guard/rollback/adversarial fixtures and current/old positive compatibility; keep independently expected fixtures literal.
+- [x] Finish required suites, commit clean tooling and freeze one producer/two binaries. Capture both complete12process schedules sequentially, retain every outcome, reanalyze canonical evidence and actual integrity negatives.
+- [x] Keep normal candidate only if declared gates pass; otherwise restore normal baseline and publish rejection. Report isolated flatten and whole-host measurements without native/allocator pooling; disclose regressions, peaks, scope limits and remaining work. Commit archives/reports.
 
 ## Task5 — review and external delivery
 

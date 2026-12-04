@@ -54,5 +54,26 @@ if($CpuEvidence-and $AllocationEvidence){
   $failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $left -AllocationDirectory $right -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}
   if(-not $failure-or $failure-notlike '*Edit-cost*'-or (Test-Path -LiteralPath (Join-Path $left verification.json))-or (Test-Path -LiteralPath (Join-Path $right verification.json))){throw "Archive mutation accepted/stale/unrelated failure: $fault / $failure"};$cases++
  }
+ # Inject only an OS-style move failure; all archive parsing, files and moves
+ # before that point are real. Failure after one certificate must roll back both.
+ $publishRoot=Join-Path $root publish-failure;New-Item -ItemType Directory $publishRoot|Out-Null
+ Copy-Item -LiteralPath $canonicalCpu -Destination (Join-Path $publishRoot cpu) -Recurse -Force;Copy-Item -LiteralPath $canonicalAllocation -Destination (Join-Path $publishRoot allocation) -Recurse -Force
+ $script:editPublishMoves=0
+ function Move-Item {
+  param([string]$LiteralPath,[string]$Destination)
+  $script:editPublishMoves++
+  if($script:editPublishMoves-eq 12){throw 'Edit-cost simulated publication move failure'}
+  Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
+ }
+ $failure=$null
+ try{Invoke-Phase8EditCostAudit -CpuDirectory (Join-Path $publishRoot cpu) -AllocationDirectory (Join-Path $publishRoot allocation) -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}finally{Remove-Item -LiteralPath Function:Move-Item}
+ if($failure-notlike '*simulated publication*'-or $script:editPublishMoves-ne 12){throw "Publication fault did not reach the second certificate: $failure"}
+ foreach($kind in @('cpu','allocation')){
+  $path=Join-Path $publishRoot $kind
+  foreach($name in @('verification.json','comparison.json','roots.csv','stages.csv','proofs.csv','cohorts.csv')){if((Test-Path -LiteralPath (Join-Path $path $name))-or (Test-Path -LiteralPath (Join-Path $path ('.'+$name+'.pending')))){throw 'Partial publication survived rollback'}}
+  $pins=Get-Content (Join-Path $path raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
+  foreach($file in $pins.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $path $file)).Hash-cne $pins.files[$file]){throw 'Publication failure touched raw bytes'}}
+ }
+ $cases++
 }
 Write-Output "PASS: $cases edit-cost ownership/actual archive regression cases"

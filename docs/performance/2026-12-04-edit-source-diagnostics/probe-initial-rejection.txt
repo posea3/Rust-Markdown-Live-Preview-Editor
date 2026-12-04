@@ -1,0 +1,1 @@
+Initial baseline diagnostic reader rejected flatten calibration: 3/1000064 includes crop traversal overhead; not an accepted experiment, original7 retained.

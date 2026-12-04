@@ -1,0 +1,16 @@
+{
+  "run_id": "26b184e93b65440793624fb54139f249",
+  "binary_sha256": "A972EBBBACA9D0B9EC9AAFA1934F07642292E87DF417FC568659E7B1F5454718",
+  "allocation_counter": false,
+  "started_utc": "2026-12-04T00:47:51.6490898+00:00",
+  "schema": 1,
+  "formal": true,
+  "measurement": "cpu",
+  "fixture": "mixed-10kb",
+  "warmups": 0,
+  "role": "stages",
+  "features": "edit-cost-profiling",
+  "samples": 1,
+  "source_commit": "0a98a777af1ef80146a50412c2a9183e99e7e18e",
+  "policy": "baseline"
+}
