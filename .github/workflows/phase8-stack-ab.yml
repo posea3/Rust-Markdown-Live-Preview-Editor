@@ -1,0 +1,113 @@
+name: Phase 8 stack A-B verification
+on:
+  push:
+    branches: ['verification/phase-08-stack-ab']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'fcc868d4b188cafc3f7a6c23ce70eb9cc476444a'
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: '4e6ec827af9c1a0a0548e1536a711675b5e92a54'
+          path: candidate
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.90.0
+      - name: Build both exact runtime trees with one measurement harness
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $example = 'examples/ime-lab/examples/phase8_profile.rs'
+          $fixture = 'crates/mdedit-markdown/examples/support/phase8_fixture.rs'
+          Copy-Item "baseline/$example" "candidate/$example" -Force
+          Copy-Item "candidate/$fixture" "baseline/$fixture" -Force
+          if ((Get-FileHash "baseline/$example").Hash -ne (Get-FileHash "candidate/$example").Hash) { throw 'Harness mismatch' }
+          if ((Get-FileHash "baseline/$fixture").Hash -ne (Get-FileHash "candidate/$fixture").Hash) { throw 'Fixture mismatch' }
+          foreach ($tree in 'baseline','candidate') {
+            Push-Location $tree
+            try {
+              git rev-parse HEAD
+              cargo build --release -p mdedit-ime-lab --example phase8_profile
+              if ($LASTEXITCODE -ne 0) { throw "Build failed for $tree" }
+            } finally { Pop-Location }
+          }
+          $b = ((Get-Content baseline/Cargo.lock -Raw) -split '(?m)^\[\[package\]\]') | Where-Object { $_ -match '(?m)^source = ' } | ForEach-Object { (($_ -split "\r?\n") | Where-Object { $_ -match '^(name|version|source|checksum) = ' }) -join ';' }
+          $c = ((Get-Content candidate/Cargo.lock -Raw) -split '(?m)^\[\[package\]\]') | Where-Object { $_ -match '(?m)^source = ' } | ForEach-Object { (($_ -split "\r?\n") | Where-Object { $_ -match '^(name|version|source|checksum) = ' }) -join ';' }
+          $diff = @(Compare-Object @($b) @($c) | Where-Object { $_.InputObject -notmatch '^name = "stats_alloc";' })
+          if ($diff.Count) { $diff | Out-String | Write-Host; throw 'External dependency resolution differs' }
+      - name: Pair Windows core edit timings and process peak memory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Median($values) {
+            $v = @($values | Sort-Object)
+            if (!$v.Count) { throw 'Empty measurements' }
+            if ($v.Count % 2) { return [double]$v[[int](($v.Count - 1)/2)] }
+            return ([double]$v[$v.Count/2 - 1] + [double]$v[$v.Count/2])/2
+          }
+          New-Item -ItemType Directory -Path evidence | Out-Null
+          $results = @()
+          foreach ($fixture in 'mixed-1mb','metadata-dense') {
+            $reference = $null
+            $i = 0
+            foreach ($tree in 'baseline','candidate','candidate','baseline') {
+              $i++
+              $tag = "$fixture-$i-$tree"
+              $raw = "evidence/$tag.csv"
+              $err = "evidence/$tag.stderr"
+              $exe = Join-Path (Get-Location) "$tree/target/release/examples/phase8_profile.exe"
+              $p = Start-Process -FilePath $exe -ArgumentList @($fixture,'--samples','5','--warmups','2','--no-layout','--settle-ms','200') -RedirectStandardOutput $raw -RedirectStandardError $err -PassThru -NoNewWindow
+              $peak = [long]0
+              $watch = [Diagnostics.Stopwatch]::StartNew()
+              try {
+                while (!$p.HasExited) {
+                  if ($watch.Elapsed.TotalSeconds -gt 90) { throw "Timeout: $tag" }
+                  $p.Refresh()
+                  try { $peak = [Math]::Max($peak, [long]$p.PeakWorkingSet64) } catch { if (!$p.HasExited) { throw } }
+                  if ($peak -gt 2GB) { throw "Memory guard: $tag" }
+                  Start-Sleep -Milliseconds 20
+                }
+                $p.WaitForExit()
+                if ($p.ExitCode -ne 0 -or $peak -le 0) { throw "Invalid child: $tag exit=$($p.ExitCode) peak=$peak" }
+              } finally {
+                if (!$p.HasExited) { $p.Kill($true); $p.WaitForExit() }
+                $p.Dispose()
+              }
+              if (!(Select-String -Path $err -SimpleMatch "complete,$fixture")) { throw "Incomplete: $tag" }
+              $rows = @(Import-Csv $raw)
+              $semantics = ($rows | Where-Object { $_.kind -like 'meta-*' } | ConvertTo-Csv -NoTypeInformation) -join "`n"
+              if ($null -eq $reference) { $reference = $semantics }
+              elseif ($semantics -cne $reference) { throw "Semantic digest or structural count mismatch: $tag" }
+              $edit = @($rows | Where-Object { $_.phase -eq 'edit' -and $_.kind -eq 'sample' })
+              $parse = @($edit | Where-Object stage -eq parse | ForEach-Object { [double]$_.ns / 1e6 })
+              if ($parse.Count -ne 5) { throw "Wrong sample count: $tag" }
+              $stageSet = ($edit | Where-Object sample -eq 0 | Select-Object -ExpandProperty stage | Sort-Object) -join ','
+              $totals = @($edit | Group-Object sample | ForEach-Object {
+                if ((($_.Group.stage | Sort-Object) -join ',') -ne $stageSet) { throw "Missing edit stage: $tag" }
+                (($_.Group | ForEach-Object { [double]$_.ns } | Measure-Object -Sum).Sum / 1e6)
+              })
+              if ($totals.Count -ne 5) { throw "Wrong edit cohort: $tag" }
+              $results += [pscustomobject]@{fixture=$fixture; cohort=$i; ref=$tree; parse_ms=[Math]::Round((Median $parse),3); edit_stage_sum_ms=[Math]::Round((Median $totals),3); peak_working_set_mib=[Math]::Round($peak/1MB,2)}
+            }
+          }
+          $results | Export-Csv evidence/results.csv -NoTypeInformation
+          Get-Content evidence/results.csv | Write-Host
+          Add-Content $env:GITHUB_STEP_SUMMARY '## Measured results (ABBA on one Windows runner)'
+          Add-Content $env:GITHUB_STEP_SUMMARY '```csv'
+          Get-Content evidence/results.csv | Add-Content $env:GITHUB_STEP_SUMMARY
+          Add-Content $env:GITHUB_STEP_SUMMARY '```'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase8-ab-evidence
+          path: evidence
+          if-no-files-found: ignore
