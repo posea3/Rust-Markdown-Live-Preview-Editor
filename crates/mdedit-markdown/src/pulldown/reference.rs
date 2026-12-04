@@ -2,7 +2,7 @@
 use std::ops::Range;
 
 use mdedit_core::{DocumentSnapshot, Revision, TextRange, TextSize};
-use pulldown_cmark::{
+use pulldown_cmark_reference::{
     Alignment, BlockQuoteKind, CodeBlockKind, Event, HeadingLevel, LinkType, MetadataBlockKind,
     Options, Parser, Tag, TagEnd,
 };

@@ -1,0 +1,5 @@
+"fixture","phase","stage","completed_samples","min_ms","median_ms","max_ms","min_calls","max_calls"
+"mixed-10mb","load","block_scan","1","458.928","458.928","458.928","732752","732752"
+"mixed-10mb","load","init_setup","1","0.0521","0.0521","0.0521","1","1"
+"mixed-10mb","load","init_total","1","557.3585","557.3585","557.3585","1","1"
+"mixed-10mb","load","line_scan","1","177.8113","177.8113","177.8113","603442","603442"

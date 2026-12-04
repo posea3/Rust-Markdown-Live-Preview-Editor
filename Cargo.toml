@@ -7,6 +7,7 @@ members = [
     "crates/mdedit-live",
     "examples/ime-lab",
 ]
+exclude = ["vendor/pulldown-cmark"]
 
 [workspace.package]
 version = "0.1.0"

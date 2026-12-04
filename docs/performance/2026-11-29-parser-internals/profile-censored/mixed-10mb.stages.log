@@ -1,0 +1,15 @@
+begin,mixed-10mb,sample,0,load,document
+begin,mixed-10mb,sample,0,load,snapshot
+begin,mixed-10mb,sample,0,load,parse
+parse-begin,1,source_text
+parse-end,1,source_text,11706700
+parse-begin,1,parser_init
+parser-begin,1,init
+parser-metric,1,init_total,557358500,1
+parser-metric,1,init_setup,52100,1
+parser-metric,1,block_scan,458928000,732752
+parser-metric,1,line_scan,177811300,603442
+parser-end,1,init,complete
+parse-end,1,parser_init,699641400
+parse-begin,1,decode_events
+parser-begin,1,decode

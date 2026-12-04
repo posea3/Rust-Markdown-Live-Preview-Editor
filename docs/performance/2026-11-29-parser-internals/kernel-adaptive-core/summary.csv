@@ -1,0 +1,5 @@
+"fixture","phase","stage","completed_samples","min_ms","median_ms","max_ms"
+"single-line","reference","decode_events","10","0.0454","0.05315","0.059"
+"single-line","reference","parser_init","10","1.5713","1.8101500000000001","2.215"
+"single-line","vendor","decode_events","10","0.0449","0.05325","0.0805"
+"single-line","vendor","parser_init","10","1.1046","1.1187","1.1979"

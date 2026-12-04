@@ -16,43 +16,9 @@ use mdedit_markdown::{
     MarkdownParser, PulldownCmarkParser, obsidian_extension_set,
 };
 
-#[derive(Clone, Copy)]
-enum Fixture {
-    Mixed(&'static str, usize),
-    SingleLine,
-}
-
-impl Fixture {
-    fn from_name(name: &str) -> Option<Self> {
-        Some(match name {
-            "mixed-10kb" => Self::Mixed("mixed-10kb", 10_000),
-            "mixed-100kb" => Self::Mixed("mixed-100kb", 100_000),
-            "mixed-1mb" => Self::Mixed("mixed-1mb", 1_000_000),
-            "mixed-10mb" => Self::Mixed("mixed-10mb", 10_000_000),
-            "single-line" => Self::SingleLine,
-            _ => return None,
-        })
-    }
-
-    fn name(self) -> &'static str {
-        match self {
-            Self::Mixed(name, _) => name,
-            Self::SingleLine => "single-line",
-        }
-    }
-
-    fn source(self) -> String {
-        match self {
-            Self::SingleLine => "a한🙂".repeat(333_333) + "a",
-            Self::Mixed(_, bytes) => {
-                let stanza = "# Profiling heading\r\n\r\nPlain **bold** and *emphasis* with 한글🙂 [[note]].\r\n\r\n- [ ] task\r\n- item\r\n\r\n> [!note] Title\r\n> body **text**\r\n\r\n| A | B |\r\n| - | - |\r\n| 1 | 2 |\r\n\r\n$$\r\nx^2 + y^2\r\n$$\r\n\r\n```rust\r\nlet n = 42;\r\n```\r\n\r\n---\r\n\r\n";
-                let mut source = stanza.repeat(bytes / stanza.len());
-                source.extend(std::iter::repeat_n(' ', bytes - source.len()));
-                source
-            }
-        }
-    }
-}
+#[path = "../../../crates/mdedit-markdown/examples/support/phase8_fixture.rs"]
+mod phase8_fixture;
+use phase8_fixture::Fixture;
 
 struct Options {
     fixture: Fixture,
