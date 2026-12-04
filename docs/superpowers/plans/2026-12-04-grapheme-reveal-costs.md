@@ -29,36 +29,36 @@
 
 Files: scripts/phase8-edit-costs-audit.ps1; scripts/tests/phase8-edit-costs-audit.ps1; prior two derived archives/current-tool bindings; docs/phase-08-edit-source-costs.md.
 Interface: Get-Phase8EditCostStageColumns returns literal stable28-column protocol1 export; proof/gates/raw unchanged.
-- [ ] RED missing/literal header test, then fixed Select-Object export; GREEN actual copied archives/column equality.
-- [ ] Update historical CI prose to completed verified PR37/head4b5727b, regenerate derived output/current tools only, verify all2017 pins/rootlock; baseline full Rust/old/new relevant PS; commit.
+- [x] RED missing/literal header test, then fixed Select-Object export; GREEN actual copied archives/column equality.
+- [x] Update historical CI prose to completed verified PR37/head4b5727b, regenerate derived output/current tools only, verify all2017 pins/rootlock; baseline full Rust/old/new relevant PS; commit.
 
 ## Task2 — detailed baseline attribution
 
 Files: crates/mdedit-live/src/cost_profile.rs,caret.rs,projection.rs and feature tests; examples/ime-lab/src/edit_costs.rs,capture.rs,driver.rs,edit_costs_tests.rs; existing edit-cost PowerShell runner/provenance/reader/auditor and tests.
 Interface: protocol2/new traversal policy with fixed detail graph and numeric work deltas; independent legacy flag unchanged. V2 proof appends reveal requested capacity. V1 default remains strict.
-- [ ] RED literal protocol2 graph/identity/work/capacity and protocol1 rejection/compatibility tests; feature-only real caret/group detail/counters, reader/runner/provenance support.
-- [ ] GREEN default/all/native/static and PS suites; commit and freeze clean CPU/allocation baseline; serial bounded10KB/1MB baseline diagnostics with no concurrent builds/tests/source edits.
-- [ ] Report actual pre-count/map and grouping CPU/requests/work/capacity; ledger measured candidate and transient tradeoffs before Task3.
+- [x] RED literal protocol2 graph/identity/work/capacity and protocol1 rejection/compatibility tests; feature-only real caret/group detail/counters, reader/runner/provenance support.
+- [x] GREEN default/all/native/static and PS suites; commit and freeze clean CPU/allocation baseline; serial bounded10KB/1MB baseline diagnostics with no concurrent builds/tests/source edits.
+- [x] Report actual pre-count/map and grouping CPU/requests/work/capacity; ledger measured candidate and transient tradeoffs before Task3.
 
 ## Task3 — measured candidate and equivalence
 
 Files: caret.rs,projection.rs/private grouping helpers and feature/reference tests; traversal policy wiring.
 Interface: normal candidate and feature-only PR37 algorithm baseline; old prePR37 independent reference preserved.
-- [ ] RED one-pass counter/capacity and literal grouping equivalence/order/fallback tests across Unicode/CRLF/giantline/empty/nesting/duplicates and reveal/composition/UndoRedo.
-- [ ] Implement single-pass collection+compaction and sorted owner grouping/exact delimiter Vecs if baseline data justifies them; record memory/CPU costs; leave rejected candidates off normally.
-- [ ] GREEN full Rust/default/all/native/static/vendor/examples/docs and relevant PS, commit/freeze; bounded both-policy diagnostics and native6 mapping smokes.
+- [x] RED one-pass counter/capacity and literal grouping equivalence/order/fallback tests across Unicode/CRLF/giantline/empty/nesting/duplicates and reveal/composition/UndoRedo.
+- [x] Implement single-pass collection+compaction and sorted owner grouping/exact delimiter Vecs if baseline data justifies them; record memory/CPU costs; leave rejected candidates off normally.
+- [x] GREEN full Rust/default/all/native/static/vendor/examples/docs and relevant PS, commit/freeze; bounded both-policy diagnostics and native6 mapping smokes.
 
 ## Task4 — complete matched evidence
 
 Files: version2 evidence/audit wrappers and tests; dated CPU/allocation/diagnostic archives; .gitattributes,.github/workflows/ci.yml,README,docs/roadmap.md,new docs/phase-08-grapheme-reveal-costs.md.
 Interface: reuse fixed schedules and atomic pair authority, protocol2-specific tool/source/work/capacity bindings; independent literal fixtures. New CI steps: Grapheme reveal protocol regressions; Grapheme reveal acceptance models; Grapheme reveal archive regressions; Grapheme reveal canonical evidence audit.
-- [ ] RED→GREEN version/policy/ownership/graph/work/semantic/retention/lifetime/publication/old-positive adversarial cases.
-- [ ] Freeze one clean producer/two builds; capture complete12process/kind serial schedules, retain every outcome; canonical audit and real-data negatives.
-- [ ] Apply declared gates, disclose all regressions and remaining work; commit all archives/reports and preserve previous pins.
+- [x] RED→GREEN version/policy/ownership/graph/work/semantic/retention/lifetime/publication/old-positive adversarial cases.
+- [x] Freeze one clean producer/two builds; capture complete12process/kind serial schedules, retain every outcome; canonical audit and real-data negatives.
+- [x] Apply declared gates, disclose all regressions and remaining work; commit all archives/reports and preserve previous pins.
 
 ## Task5 — final review and delivery
 
-- [ ] One fresh read-only whole-branch review vs4b5727b with spec/plan/Review Focus/all rulings; grade findings and declines first.
-- [ ] One Critical/Important RED→GREEN/full-suite fix pass, defer minors/no re-review; repeat affected captures for runtime/reference fixes.
+- [x] One fresh read-only whole-branch review vs4b5727b with spec/plan/Review Focus/all rulings; grade findings and declines first.
+- [x] One Critical/Important RED→GREEN/full-suite fix pass, defer minors/no re-review; repeat affected captures for runtime/reference fixes.
 - [ ] Push Draft above37, check exact-head push+PR3OS6jobs and all4new steps24success, save proof in PR body without changing tested head.
 - [ ] Collect every ruling/cost and minor, delete only owned scratch after absolute/plan/no-link checks, preserve legacy siblings/rootlock.

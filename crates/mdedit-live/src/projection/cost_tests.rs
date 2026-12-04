@@ -1,6 +1,13 @@
 use super::*;
 
 #[test]
+#[cfg(target_pointer_width = "64")]
+fn protocol2_retained_capacity_layout_is_pinned() {
+    assert_eq!(std::mem::size_of::<RevealGroup>(), 40);
+    assert_eq!(std::mem::size_of::<DelimiterSpan>(), 12);
+}
+
+#[test]
 fn grouping_preserves_duplicate_spans_and_stops_at_first_unowned() {
     use mdedit_core::Document;
     use mdedit_markdown::{

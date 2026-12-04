@@ -138,12 +138,14 @@ function Read-Phase8EditCostRecords {
    $bytes=$fixture.source_bytes+[int]$e.edited;$caret=[int]$e.edited;$digest=if($e.edited){$fixture.edit_digest}else{$fixture.source_digest}
    if($parts.Count-ne $(if($Protocol-eq 2){24}else{23})-or ($parts[3..9]-join ',')-cne (@($e.kind,$e.sample,$e.point,$e.revision,$bytes,$caret,$digest)-join ',')){throw 'Edit-cost source/revision/selection proof differs'}
    foreach($j in @(10,14,15,16,17,18,19,21,22)){$null=ConvertTo-Phase8EditCostNumber $parts[$j]}
-   if($Protocol-eq 2){$null=ConvertTo-Phase8EditCostNumber $parts[23]}
+   if($Protocol-eq 2){$capacity=ConvertTo-Phase8EditCostNumber $parts[23];if($capacity-le 0){throw 'Edit-cost reveal proof capacity is impossible for these nonempty fixtures'}}
    foreach($j in 11..13){$null=ConvertTo-Phase8EditCostDigest $parts[$j]}
    if($parts[20]-cne 'projected'-or [long]$parts[18]-lt [long]$parts[17]-or [long]$parts[19]-lt [long]$parts[14]-or [long]$parts[22]-lt [long]$parts[10]-or [long]$parts[10]-ne [long]$parts[17]-or [long]$parts[14]-le 0-or [long]$parts[16]-ne 4*[long]$parts[14]){throw 'Edit-cost proof capacities/status/affinities differ'}
    if($null-eq $beforeProof){$beforeProof=$parts}
    if(-not $e.edited-and ($parts[10..17]-join ',')-cne ($beforeProof[10..17]-join ',')){throw 'Edit-cost reset semantics differ'}
-   $proofs.Add([pscustomobject]@{kind=$e.kind;sample=$e.sample;point=$e.point;revision=$e.revision;source_bytes=$bytes;source_digest=$digest;display_bytes=[long]$parts[10];display_digest=$parts[11];projection_digest=$parts[12];caret_digest=$parts[13];stops=[long]$parts[14];widgets=[long]$parts[15];projection_capacity=[long]$parts[18];stop_capacity=[long]$parts[19];widget_heap_bytes=[long]$parts[21];display_capacity=[long]$parts[22];reveal_heap_bytes=$(if($Protocol-eq 2){[long]$parts[23]}else{0})})
+   $proof=[pscustomobject]@{kind=$e.kind;sample=$e.sample;point=$e.point;revision=$e.revision;source_bytes=$bytes;source_digest=$digest;display_bytes=[long]$parts[10];display_digest=$parts[11];projection_digest=$parts[12];caret_digest=$parts[13];stops=[long]$parts[14];widgets=[long]$parts[15];projection_capacity=[long]$parts[18];stop_capacity=[long]$parts[19];widget_heap_bytes=[long]$parts[21];display_capacity=[long]$parts[22]}
+   if($Protocol-eq 2){$proof|Add-Member -NotePropertyName reveal_heap_bytes -NotePropertyValue ([long]$parts[23])}
+   $proofs.Add($proof)
   }elseif($Lines[$i+1]-cne ('DONE,'+$Protocol+','+$run+','+$m.samples+','+$m.warmups)){throw 'Edit-cost completion differs'}
  }
  if($Protocol-eq 2){Assert-Phase8TraversalWork -Scopes $scopes -Proofs $proofs -Capture $m}
@@ -166,6 +168,8 @@ function Assert-Phase8TraversalWork {
   if($s.parent){$parent=$Scopes[$s.parent-1];foreach($field in $fields){if($s[$field]-gt $parent[$field]){throw 'Edit-cost traversal child exceeds inclusive parent'}}}
   $children=@($Scopes|Where-Object parent -EQ $s.seq)
   if($children.Count){foreach($field in $fields){$sum=0L;foreach($child in $children){if([long]$child[$field]-gt [long]::MaxValue-$sum){throw 'Edit-cost child work sum overflow'};$sum+=[long]$child[$field]};if($sum-ne $s[$field]){throw 'Edit-cost traversal direct child sum differs'}}}
+  if($s.stage-ceq 'reveal.assign'-and ($s.reveal_groups-or $s.reveal_slots)){throw 'Edit-cost assign leaf emitted collection work'}
+  if($s.stage-ceq 'reveal.collect'-and $s.owner_queries){throw 'Edit-cost collect leaf emitted owner queries'}
   $caret=$s.stage-cin @('edit_total','caret_stops','caret.prepare','caret.materialize')
   $group=$s.stage-cin @('edit_total','projection','projection.reveal_grouping','reveal.btree','reveal.assign','reveal.collect')
   if(-not $caret-and ($s.grapheme_passes-or $s.grapheme_bytes-or $s.boundary_emits)){throw 'Edit-cost unexpected grapheme work'}
@@ -179,6 +183,14 @@ function Assert-Phase8TraversalWork {
   }
   if($s.stage-cin @('edit_total','projection','projection.reveal_grouping','reveal.btree')){
    if($s.owner_queries-lt $s.reveal_groups-or $s.reveal_slots-lt $s.owner_queries-or $s.reveal_groups-le 0){throw 'Edit-cost grouping work bounds differ'}
+  }
+  if($s.stage-ceq 'edit_total'){
+   $proof=@($Proofs|Where-Object {$_.kind-ceq $s.kind-and $_.sample-eq $s.sample-and $_.point-ceq 'edit'})[0]
+   [decimal]$outer=$s.reveal_groups
+   if($Capture.policy-ceq 'baseline'){$outer=4;while($outer-lt [decimal]$s.reveal_groups){$outer*=2}}
+   # Protocol2 freezes the x64 Rust1.90 layout and these collection policies.
+   $expectedHeap=$outer*40+[decimal]$s.reveal_slots*12
+   if([decimal]$proof.reveal_heap_bytes-ne $expectedHeap){throw 'Edit-cost reveal retained proof disagrees with work/layout'}
   }
   if($Capture.policy-ceq 'optimized'-and $s.stage-cin @('edit_total','projection','projection.reveal_grouping')-and $s.reveal_slots-ne $s.owner_queries){throw 'Edit-cost exact delimiter slot work differs'}
  }

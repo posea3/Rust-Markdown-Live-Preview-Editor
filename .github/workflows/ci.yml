@@ -163,7 +163,9 @@ jobs:
           Test-Phase8EditCostDiagnostics -Directory ./docs/performance/2026-12-04-edit-source-diagnostics -Repository $PWD.Path
       - name: Grapheme reveal protocol regressions
         shell: pwsh
-        run: ./scripts/tests/phase8-grapheme-reveal-protocol.ps1
+        run: |
+          ./scripts/tests/phase8-grapheme-reveal-protocol.ps1
+          ./scripts/tests/phase8-grapheme-reveal-review.ps1
       - name: Grapheme reveal acceptance models
         shell: pwsh
         run: ./scripts/tests/phase8-grapheme-reveal-evidence.ps1

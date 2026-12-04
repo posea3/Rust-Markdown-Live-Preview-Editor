@@ -50,9 +50,9 @@ function Get-Phase8EditCostComparison {
  [pscustomobject]@{complete=$true;cohorts=24;optimization_accepted=$accepted;cpu_speedup_claim=($accepted-and $baseline-gt 0-and @($total|Where-Object cpu_saved_ms -LE 31.25).Count-eq 0-and ($baseline-$optimized)/$baseline-ge 0.1);median_baseline_cpu_ms=$baseline;median_optimized_cpu_ms=$optimized;total_pairs=$total;pairs=$pairs.ToArray();max_cpu_increase_ms=31.25;required_cpu_saving_ms_exclusive=31.25;required_cpu_reduction_percent=10}
 }
 function Assert-Phase8EditCostProofAgreement {
- param([object[]]$Proofs)
+ param([object[]]$Proofs,[ValidateSet(1,2)][int]$Protocol=1)
  if(-not $Proofs.Count){throw 'Edit-cost proof states missing'}
- $states=@{}
+ $states=@{};$retained=@{}
  foreach($proof in $Proofs){
   if($proof.fixture-cnotin @('mixed-10kb','mixed-100kb','mixed-1mb')-or $proof.point-cnotin @('before','edit','reset')){throw 'Edit-cost logical proof identity differs'}
   $state=if($proof.point-ceq 'edit'){'edited'}else{'original'}
@@ -60,6 +60,18 @@ function Assert-Phase8EditCostProofAgreement {
   $semantic=@(foreach($field in @('source_bytes','source_digest','display_bytes','display_digest','projection_digest','caret_digest','stops','widgets')){[string]$proof.$field})-join '|'
   if($states.ContainsKey($key)-and $states[$key]-cne $semantic){throw 'Edit-cost logical proof state differs across all runs'}
   $states[$key]=$semantic
+  if($Protocol-eq 2){
+   if($proof.policy-cnotin @('baseline','optimized')){throw 'Edit-cost retained policy identity differs'}
+   $retention=@(foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity','reveal_heap_bytes')){[string]$proof.$field})-join '|'
+   $retentionKey=$key+'/'+$proof.policy
+   if($retained.ContainsKey($retentionKey)-and $retained[$retentionKey]-cne $retention){throw 'Edit-cost equivalent retained proofs differ across roles/kinds'}
+   $retained[$retentionKey]=$retention
+  }
  }
  if($states.Count-ne 6){throw 'Edit-cost complete fixture/proof-state membership differs'}
+}
+
+function Assert-Phase8TraversalPublishedVerdict {
+ param($Comparison)
+ if($Comparison.complete-isnot [bool]-or -not $Comparison.complete-or $Comparison.cohorts-ne 24-or $Comparison.optimization_accepted-isnot [bool]-or -not $Comparison.optimization_accepted-or $Comparison.cpu_speedup_claim-isnot [bool]-or $Comparison.cpu_speedup_claim){throw 'Edit-cost published verdict differs from accepted=true/speedup=false/24cohorts'}
 }

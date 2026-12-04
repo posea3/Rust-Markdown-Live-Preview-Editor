@@ -11,6 +11,7 @@ function Get-Phase8EditCostToolFiles {
  @('scripts/build-phase8-edit-costs.ps1','scripts/profile-phase8-edit-costs.ps1','scripts/phase8-edit-costs.ps1','scripts/phase8-edit-costs-provenance.ps1','scripts/phase8-edit-costs-evidence.ps1','scripts/phase8-edit-costs-audit.ps1','scripts/phase8-evidence-identities.ps1','scripts/phase8-native-models.ps1','scripts/phase8-native-models.cs','scripts/tests/phase8-edit-costs.ps1','scripts/tests/phase8-edit-costs-reader.ps1','scripts/tests/phase8-edit-costs-provenance.ps1','scripts/tests/phase8-edit-costs-evidence.ps1','scripts/tests/phase8-edit-costs-audit.ps1','scripts/tests/fixtures/edit-costs-source-86f84.json','docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1')
  @('scripts/tests/phase8-edit-costs-boundary.ps1','scripts/tests/phase8-edit-costs-runner.ps1','scripts/tests/phase8-edit-costs-proof-states.ps1','scripts/tests/phase8-edit-costs-publication.ps1','scripts/tests/phase8-edit-costs-parent-counters.ps1','scripts/phase8-edit-costs-diagnostics.ps1','scripts/phase8-edit-costs-diagnostics-inventory.json','scripts/tests/phase8-edit-costs-diagnostics.ps1')
  if($Protocol-eq 2){'scripts/tests/phase8-grapheme-reveal-protocol.ps1','scripts/tests/phase8-grapheme-reveal-evidence.ps1','scripts/tests/phase8-grapheme-reveal-audit.ps1','docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1'}
+ if($Protocol-eq 2){'scripts/tests/phase8-grapheme-reveal-review.ps1'}
  if($Protocol-eq 2){'scripts/phase8-grapheme-reveal-diagnostics.ps1','scripts/phase8-grapheme-reveal-diagnostics-inventory.json','scripts/tests/phase8-grapheme-reveal-diagnostics.ps1'}
 }
 function Get-Phase8EditCostRawFiles {
@@ -117,7 +118,7 @@ function Invoke-Phase8EditCostAudit {
    if(-not $ids.Add($life.run_id)-or -not $lives.Add(([string]$life.pid+'|'+$life.creation))-or $life.started-lt $previous-or $life.creation-lt $previous){throw 'Edit-cost reused/overlapping process lifetime'}
    $previous=$life.exited
   }
-  Assert-Phase8EditCostProofAgreement (@($cpu.proofs)+@($allocation.proofs))
+  Assert-Phase8EditCostProofAgreement (@($cpu.proofs)+@($allocation.proofs)) -Protocol $Protocol
   $comparison=Get-Phase8EditCostComparison (@($cpu.roots)+@($allocation.roots)) -Protocol $Protocol
   for($i=0;$i-lt 2;$i++){
    $data=@($cpu,$allocation)[$i];$dir=$dirs[$i]

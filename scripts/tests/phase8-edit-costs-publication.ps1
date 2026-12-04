@@ -1,11 +1,11 @@
 #Requires -Version 7.3
-param([string]$CpuEvidence,[string]$AllocationEvidence)
+param([string]$CpuEvidence,[string]$AllocationEvidence,[string]$ScratchRoot='target/phase-08-edit-source-costs')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo scripts/phase8-edit-costs-audit.ps1)
 if(-not $CpuEvidence){$CpuEvidence=Join-Path $repo docs/performance/2026-12-04-edit-source-cpu}
 if(-not $AllocationEvidence){$AllocationEvidence=Join-Path $repo docs/performance/2026-12-04-edit-source-allocation}
-$root=Join-Path $repo ('target/phase-08-edit-source-costs/publication-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $root|Out-Null
+$root=Join-Path $repo ($ScratchRoot+'/publication-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $root|Out-Null
 $left=Join-Path $root cpu;$right=Join-Path $root allocation
 Copy-Item -LiteralPath $CpuEvidence -Destination $left -Recurse -Force;Copy-Item -LiteralPath $AllocationEvidence -Destination $right -Recurse -Force
 [IO.File]::WriteAllText((Join-Path $left pair-complete.json),'{"complete":true}')

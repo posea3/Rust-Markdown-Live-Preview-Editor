@@ -117,7 +117,7 @@ The [CPU](performance/2026-12-04-grapheme-reveal-cpu) and
 [allocation](performance/2026-12-04-grapheme-reveal-allocation) archives retain
 the complete fixed12-process schedules each, reversed1MB role/policy blocks,
 10KB/100KB controls and90s/1.5GB/5s guards. Each pins81 raw files,326 source
-files and31 current tools. One atomic CPU-side pair record binds both archives;
+files and32 current tools. One atomic CPU-side pair record binds both archives;
 per-side prepared records are not authoritative. V2 checks work epochs, exact
 grapheme passes/bytes/emissions, direct-child work sums, cross-policy owner/group
 work, unsigned counters, capacities and all logical proof states.
@@ -138,6 +138,19 @@ ordering, both-policy Undo/Redo and independent fresh proofs. Portable protocol,
 acceptance, real archive and retained-outcome mutations supplement the earlier
 strict protocol1/native6 regressions. All2,017 earlier raw payload identities,
 captured sources/environments and the root lock are preserved.
+
+One final independent review found five Important validation/compatibility issues
+and no Critical issue. One test-first fix pass bound retained reveal capacity to
+the frozen64-bit40-byte group/12-byte delimiter layout and measured work; forbade
+group collection fields in the assign leaf and queries in the collect leaf;
+kept the unmeasured reveal metric absent from V1 exports; asserted the published
+accepted=true/speedup=false/24-cohort verdict in delivery checks; and routed V2
+and task-invoked shared test output into this plan's scratch root. General audit
+still permits recording rejected experiments. Current tool bindings and derived
+outputs were regenerated; runtime/reference code and original captures did not
+change. No second review was run. Minor (deferred): document the explicit
+`-Protocol 2` option for fresh captures; the generic runner still defaults toV1
+for historical/synthetic compatibility.
 
 ## Remaining work
 

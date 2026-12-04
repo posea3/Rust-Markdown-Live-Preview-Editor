@@ -1,4 +1,5 @@
 #Requires -Version 7.3
+param([string]$ScratchRoot='target/phase-08-edit-source-costs')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $helper=Join-Path $repo scripts/phase8-edit-costs-diagnostics.ps1
@@ -6,7 +7,7 @@ if(Test-Path -LiteralPath $helper){. $helper}
 $source=Join-Path $repo docs/performance/2026-12-04-edit-source-diagnostics
 $verified=Test-Phase8EditCostDiagnostics -Directory $source -Repository $repo
 if($verified.attempts-ne 33-or $verified.files-ne 267-or $verified.failed-ne 1){throw 'Literal retained attempt/file/outcome counts differ'}
-$root=Join-Path $repo ('target/phase-08-edit-source-costs/diagnostics-model-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $root|Out-Null
+$root=Join-Path $repo ($ScratchRoot+'/diagnostics-model-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $root|Out-Null
 $cases=1
 foreach($fault in @('empty','omit-failure','outcome','extra','missing','repinned-byte')){
  $dir=Join-Path $root $fault;Copy-Item -LiteralPath $source -Destination $dir -Recurse -Force

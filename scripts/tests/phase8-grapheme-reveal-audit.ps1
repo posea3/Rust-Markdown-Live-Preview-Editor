@@ -2,7 +2,12 @@
 param([string]$CpuEvidence,[string]$AllocationEvidence)
 $ErrorActionPreference='Stop'
 if(-not $CpuEvidence-or -not $AllocationEvidence){throw 'Grapheme reveal real evidence paths required'}
-& (Join-Path $PSScriptRoot phase8-edit-costs-audit.ps1) -CpuEvidence $CpuEvidence -AllocationEvidence $AllocationEvidence -Protocol 2
+$repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$legacy=Join-Path $repo target/phase-08-edit-source-costs
+$before=@(Get-ChildItem -LiteralPath $legacy -Directory -ErrorAction SilentlyContinue|ForEach-Object Name)
+& (Join-Path $PSScriptRoot phase8-edit-costs-audit.ps1) -CpuEvidence $CpuEvidence -AllocationEvidence $AllocationEvidence -Protocol 2 -ScratchRoot (Join-Path $repo target/phase-08-grapheme-reveal-costs)
+$after=@(Get-ChildItem -LiteralPath $legacy -Directory -ErrorAction SilentlyContinue|ForEach-Object Name)
+if(@($after|Where-Object {$_-cnotin $before}).Count){throw 'Edit-cost V2 suite wrote into legacy scratch'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo scripts/phase8-edit-costs-audit.ps1)
 $root=Join-Path $repo ('target/phase-08-grapheme-reveal-costs/archive-faults-'+[guid]::NewGuid().ToString('N'))

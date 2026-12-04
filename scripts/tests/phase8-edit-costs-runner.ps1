@@ -1,8 +1,9 @@
 #Requires -Version 7.3
+param([string]$ScratchRoot='target/phase-08-edit-source-costs')
 $ErrorActionPreference='Stop'
 if(-not $IsWindows){Write-Output 'SKIP Windows process runner framing regression';return}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$root=Join-Path $repo ('target/phase-08-edit-source-costs/framing-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $root|Out-Null
+$root=Join-Path $repo ($ScratchRoot+'/framing-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $root|Out-Null
 # Synthetic transport worker replays already validated wire fields. It never
 # executes editor work and AllowDirty excludes its output from formal evidence.
 Copy-Item -LiteralPath (Join-Path $repo docs/performance/2026-12-04-edit-source-cpu/control-10kb-baseline/stdout.log) -Destination (Join-Path $root template.log)
