@@ -147,7 +147,10 @@ cases. The 33 diagnostic attempts, their outcomes and all267 file identities are
 required independently of the supplied manifest.
 Four native protocol6 edit/selection × total/stages10KB smokes pass12 mapping
 proofs separately. Earlier first-refresh51 protocol and82 model cases still pass.
-Exact final-head push and PR three-OS CI is recorded externally in the Draft PR.
+Exact final-head push and PR three-OS CI passed on commit
+`4b5727bf0cd8a2ec388a8a37cc1a3e2d3b3154d0`: six distinct jobs and all24 new
+step results succeeded. The verified run/job identities were attached to
+[Draft PR37](https://github.com/posea3/Rust-Markdown-Live-Preview-Editor/pull/37).
 
 PowerShell7.3/.NET7+, full Git history and the pinned lock are required:
 
@@ -179,14 +182,15 @@ records with checked flushing and successful exit. Original captures remain
 verbatim and pass the stricter reanalysis; only current validation-tool bindings
 and derived outputs change.
 
-Stable `stages.csv` column ordering and pre-delivery CI future-tense polish were
-deferred. The final remote evidence is attached to the Draft PR.
+The grapheme/reveal follow-up fixed the deferred `stages.csv` output order with
+an explicit28-column contract and updated this historical CI wording. Reanalysis
+changed current tool bindings and derived outputs; captured bytes were preserved.
 
 The first remote delivery exposed a native-only non-Windows Clippy error: the
 shared fixture module was enabled where the Windows native driver could not
 consume it. Its module/import cfg now follows the actual native-Windows or
 cross-platform edit-cost consumers. Windows measured code and reference behavior
-remain unchanged. Fresh exact-head push/PR CI follows this portability fix;
+remain unchanged. Fresh exact-head push/PR CI passed after this portability fix;
 the original failed/cancelled delivery runs remain in GitHub history.
 
 ## Remaining work

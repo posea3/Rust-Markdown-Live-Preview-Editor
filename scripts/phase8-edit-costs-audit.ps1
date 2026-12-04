@@ -1,6 +1,9 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-edit-costs-evidence.ps1)
 . (Join-Path $PSScriptRoot phase8-edit-costs-provenance.ps1)
+function Get-Phase8EditCostStageColumns {
+ 'cohort','measurement','fixture','role','policy','allocation_measured','seq','parent','kind','sample','stage','wall_ns','user_ns','kernel_ns','process_ns','observer_ns','allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated','bytes_reallocated','source_calls','source_input_bytes','source_chunks','source_wall_ns','source_generation','source_overflowed'
+}
 function Get-Phase8EditCostToolFiles {
  @('scripts/build-phase8-edit-costs.ps1','scripts/profile-phase8-edit-costs.ps1','scripts/phase8-edit-costs.ps1','scripts/phase8-edit-costs-provenance.ps1','scripts/phase8-edit-costs-evidence.ps1','scripts/phase8-edit-costs-audit.ps1','scripts/phase8-evidence-identities.ps1','scripts/phase8-native-models.ps1','scripts/phase8-native-models.cs','scripts/tests/phase8-edit-costs.ps1','scripts/tests/phase8-edit-costs-reader.ps1','scripts/tests/phase8-edit-costs-provenance.ps1','scripts/tests/phase8-edit-costs-evidence.ps1','scripts/tests/phase8-edit-costs-audit.ps1','scripts/tests/fixtures/edit-costs-source-86f84.json','docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1')
  @('scripts/tests/phase8-edit-costs-boundary.ps1','scripts/tests/phase8-edit-costs-runner.ps1','scripts/tests/phase8-edit-costs-proof-states.ps1','scripts/tests/phase8-edit-costs-publication.ps1','scripts/tests/phase8-edit-costs-parent-counters.ps1','scripts/phase8-edit-costs-diagnostics.ps1','scripts/phase8-edit-costs-diagnostics-inventory.json','scripts/tests/phase8-edit-costs-diagnostics.ps1')
@@ -113,7 +116,7 @@ function Invoke-Phase8EditCostAudit {
   for($i=0;$i-lt 2;$i++){
    $data=@($cpu,$allocation)[$i];$dir=$dirs[$i]
    $data.roots|Export-Csv -LiteralPath (Join-Path $dir '.roots.csv.pending') -NoTypeInformation
-   $data.stages|Export-Csv -LiteralPath (Join-Path $dir '.stages.csv.pending') -NoTypeInformation
+   $data.stages|Select-Object -Property @(Get-Phase8EditCostStageColumns)|Export-Csv -LiteralPath (Join-Path $dir '.stages.csv.pending') -NoTypeInformation
    $data.proofs|Export-Csv -LiteralPath (Join-Path $dir '.proofs.csv.pending') -NoTypeInformation
    Get-Phase8EditCostSchedule|Export-Csv -LiteralPath (Join-Path $dir '.cohorts.csv.pending') -NoTypeInformation
    $comparison|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $dir '.comparison.json.pending')

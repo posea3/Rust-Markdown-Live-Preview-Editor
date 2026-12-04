@@ -4,6 +4,8 @@ $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $helper=Join-Path $repo scripts/phase8-edit-costs-audit.ps1
 if(Test-Path -LiteralPath $helper){. $helper}
+$expectedColumns='cohort,measurement,fixture,role,policy,allocation_measured,seq,parent,kind,sample,stage,wall_ns,user_ns,kernel_ns,process_ns,observer_ns,allocations,deallocations,reallocations,bytes_allocated,bytes_deallocated,bytes_reallocated,source_calls,source_input_bytes,source_chunks,source_wall_ns,source_generation,source_overflowed'
+if((@(Get-Phase8EditCostStageColumns)-join ',')-cne $expectedColumns){throw 'Edit-cost stable stage column contract differs'}
 $root=Join-Path $repo ('target/phase-08-edit-source-costs/audit-model-'+[guid]::NewGuid().ToString('N'))
 $cpu=Join-Path $root cpu;$allocation=Join-Path $root allocation
 foreach($dir in @($cpu,$allocation)){New-Item -ItemType Directory -Path $dir -Force|Out-Null;[IO.File]::WriteAllText((Join-Path $dir verification.json),'sentinel')}
@@ -28,6 +30,9 @@ if($CpuEvidence-and $AllocationEvidence){
  $cc=Join-Path $copyRoot cpu;$aa=Join-Path $copyRoot allocation
  $verified=Invoke-Phase8EditCostAudit -CpuDirectory $cc -AllocationDirectory $aa -Repository $repo
  if($verified.cohorts-ne 24){throw 'Verbatim positive archive membership differs'};$cases++
+ foreach($dir in @($cc,$aa)){
+  if(((Get-Content (Join-Path $dir stages.csv) -TotalCount 1)-replace '"','')-cne $expectedColumns){throw 'Edit-cost actual stage CSV column order differs'}
+ }
  foreach($fault in @('raw','raw-extra','hidden','cohort','kind','source','recipe','lock','tool','row-missing','row-replay','proof','outcome','lifetime','manifest-traversal')){
   $caseRoot=Join-Path $root $fault;New-Item -ItemType Directory $caseRoot|Out-Null
   Copy-Item -LiteralPath $canonicalCpu -Destination (Join-Path $caseRoot cpu) -Recurse -Force;Copy-Item -LiteralPath $canonicalAllocation -Destination (Join-Path $caseRoot allocation) -Recurse -Force
