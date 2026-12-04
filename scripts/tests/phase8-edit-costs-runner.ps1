@@ -39,3 +39,6 @@ foreach($mode in @('terminated','unterminated')){
  }elseif($LASTEXITCODE-eq 0-or (Get-Content $log -Raw)-notlike '*unterminated*'){throw 'Runner accepted or misclassified an unterminated final DONE'}
 }
 Write-Output 'PASS: 2 actual Windows process runner framing cases'
+# The expected failing native child leaves LASTEXITCODE=1 when this script is
+# invoked directly by GitHub's pwsh wrapper. Return the test verdict explicitly.
+exit 0
