@@ -129,10 +129,8 @@ impl Config {
             "stages" => true,
             _ => return Err("Edit-cost role differs".into()),
         };
-        // Probe captures preserve the current algorithm. The candidate is added
-        // only after these baseline diagnostics have identified its cost.
-        if policy != "baseline" {
-            return Err("Edit-cost candidate is not available in probes".into());
+        if !matches!(policy, "baseline" | "optimized") {
+            return Err("Edit-cost policy differs".into());
         }
         let number = |text: &str| -> Result<u32, String> {
             if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
@@ -149,7 +147,11 @@ impl Config {
             run_id: run.into(),
             fixture: fixture.into(),
             stages,
-            policy: "baseline",
+            policy: if policy == "baseline" {
+                "baseline"
+            } else {
+                "optimized"
+            },
             samples,
             warmups,
             measurement: MeasurementKind::compiled(),

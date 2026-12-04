@@ -59,9 +59,10 @@ function Read-Phase8EditCostRecords {
  $m=$Capture;$p=$Process;$run=[string]$m.run_id
  $fixture=Get-Phase8NativeFixture $m.fixture
  if($m.schema-ne 1-or $p.schema-ne 1-or $p.run_id-cne $run-or $p.status-cne 'completed'-or $p.exit_code-ne 0-or $p.done-isnot [bool]-or -not $p.done-or $p.error-or $m.allocation_counter-isnot [bool]-or $m.allocation_counter-ne ($m.measurement-ceq 'allocation')){throw 'Edit-cost outcome/build identity differs'}
- foreach($name in @('pid','process_creation_100ns','process_exit_100ns','observed_peak_working_set_bytes','user_100ns','kernel_100ns','stopwatch_frequency','logical_processors')){$null=ConvertTo-Phase8EditCostNumber ([string]$p[$name])}
+ foreach($name in @('pid','process_creation_100ns','process_exit_100ns','observed_peak_working_set_bytes','user_100ns','kernel_100ns','stopwatch_frequency','logical_processors','started_tick','done_tick','exit_tick')){$null=ConvertTo-Phase8EditCostNumber ([string]$p[$name])}
  $elapsed=0.0
  if(-not [double]::TryParse([string]$p.elapsed_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$elapsed)-or -not [double]::IsFinite($elapsed)-or $elapsed-le 0-or $elapsed-gt 90000-or $p.timeout_seconds-ne 90-or $p.max_working_set_bytes-ne 1500000000-or $p.shutdown_grace_seconds-ne 5-or [long]$p.observed_peak_working_set_bytes-le 0-or [long]$p.observed_peak_working_set_bytes-gt 1500000000-or [long]$p.process_exit_100ns-le [long]$p.process_creation_100ns-or [decimal]$p.process_exit_100ns-[decimal]$p.process_creation_100ns-gt 900000000-or $p.stopwatch_frequency-le 0-or $p.logical_processors-lt 1-or $p.logical_processors-gt 1024){throw 'Edit-cost process guards/lifetime differ'}
+ if([long]$p.done_tick-lt [long]$p.started_tick-or [long]$p.exit_tick-lt [long]$p.done_tick-or ([decimal]$p.exit_tick-[decimal]$p.done_tick)/[decimal]$p.stopwatch_frequency-gt 5-or ([decimal]$p.exit_tick-[decimal]$p.started_tick)/[decimal]$p.stopwatch_frequency-gt 90){throw 'Edit-cost observed shutdown/lifetime guard differs'}
  Assert-Phase8EditCostHello -Line $Lines[0] -RunId $run -ProcessId $p.pid -Fixture $m.fixture -Role $m.role -Policy $m.policy -Measurement $m.measurement -Samples $m.samples -Warmups $m.warmups -SourceBytes $fixture.source_bytes -SourceDigest $fixture.source_digest
  $expected=[Collections.Generic.List[object]]::new();$scopes=[Collections.Generic.List[object]]::new();$proofs=[Collections.Generic.List[object]]::new()
  $private=@('validation','source_text','owner_index','reveal_grouping','reveal_materialize','conceal_spans','structural_padding','builtin_candidates','extension_candidates','normalize_ownership','shadow_filter','overlap_check','map','materialize','project_blocks','project_styles','project_widgets')
@@ -99,7 +100,7 @@ function Read-Phase8EditCostRecords {
    if($c.point-cne $e.type-or $c.run_id-cne $run-or (@($c.seq,$c.parent,$c.stage,$c.kind,$c.sample)-join ',')-cne $identity){throw 'Edit-cost CPU boundary identity differs'}
    foreach($name in @('user_100ns','kernel_100ns','observer_tick','working_set_bytes')){$null=ConvertTo-Phase8EditCostNumber ([string]$c.$name)}
    $tick=[long]$c.observer_tick;$user=[long]$c.user_100ns;$kernel=[long]$c.kernel_100ns;$memory=[long]$c.working_set_bytes
-   if($tick-le $lastTick-or $user-lt $lastUser-or $kernel-lt $lastKernel-or $user-gt [long]$p.user_100ns-or $kernel-gt [long]$p.kernel_100ns-or $memory-le 0-or $memory-gt [long]$p.observed_peak_working_set_bytes){throw 'Edit-cost CPU/time/memory counters differ'}
+   if($tick-le $lastTick-or $tick-lt [long]$p.started_tick-or $tick-gt [long]$p.done_tick-or $user-lt $lastUser-or $kernel-lt $lastKernel-or $user-gt [long]$p.user_100ns-or $kernel-gt [long]$p.kernel_100ns-or $memory-le 0-or $memory-gt [long]$p.observed_peak_working_set_bytes){throw 'Edit-cost CPU/time/memory counters differ'}
    $lastTick=$tick;$lastUser=$user;$lastKernel=$kernel
    $s[$e.type]=$c
   }elseif($e.type-ceq 'ROW'){

@@ -65,6 +65,7 @@ function Get-Phase8EditCostArtifact {
  })
  if($artifacts.Count-ne 1){throw 'Edit-cost Cargo artifact membership differs'}
  $artifact=$artifacts[0]
- if(-not [IO.Path]::IsPathFullyQualified([string]$artifact.executable)-or $artifact.profile.opt_level-cne '3'-or $artifact.profile.test-isnot [bool]-or $artifact.profile.test-or $artifact.profile.debug_assertions-isnot [bool]-or $artifact.profile.debug_assertions-or (@($artifact.features|Sort-Object)-join ',')-cne (@($expected|Sort-Object)-join ',')){throw 'Edit-cost Cargo artifact recipe/features differ'}
+ $absolute=[IO.Path]::IsPathFullyQualified([string]$artifact.executable)-or [string]$artifact.executable-cmatch '^[A-Za-z]:[\\/]'
+ if(-not $absolute-or $artifact.profile.opt_level-cne '3'-or $artifact.profile.test-isnot [bool]-or $artifact.profile.test-or $artifact.profile.debug_assertions-isnot [bool]-or $artifact.profile.debug_assertions-or (@($artifact.features|Sort-Object)-join ',')-cne (@($expected|Sort-Object)-join ',')){throw 'Edit-cost Cargo artifact recipe/features differ'}
  return [string]$artifact.executable
 }

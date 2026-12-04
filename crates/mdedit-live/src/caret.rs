@@ -66,7 +66,7 @@ impl ProjectedCaretStops {
                         .map(ProjectedSize::new)
                 }),
         );
-        let stops = projection
+        let mapped = projection
             .map()
             .projected_source_boundaries(boundaries)
             .map(
@@ -75,8 +75,18 @@ impl ProjectedCaretStops {
                     source_before,
                     source_after,
                 },
-            )
-            .collect();
+            );
+        #[cfg(feature = "cost-profiling")]
+        if crate::cost_profile::is_baseline() {
+            return Self {
+                stops: mapped.collect(),
+            };
+        }
+        // The filtered map iterator cannot supply an exact size hint. Count
+        // graphemes once to request exactly one stop per end plus source zero.
+        let capacity = projection.text().graphemes(true).count().saturating_add(1);
+        let mut stops = Vec::with_capacity(capacity);
+        stops.extend(mapped);
 
         Self { stops }
     }

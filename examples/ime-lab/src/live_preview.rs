@@ -435,13 +435,15 @@ impl LivePreviewState {
         known
             .handle(EditorInput::SetSelection(session.selections().clone()))
             .map_err(|error| error.to_string())?;
-        let fresh = LivePreviewFrame::build(
-            &known,
-            &mut BlockCache::new(),
-            &self.reservations,
-            self.reservation_key.clone(),
-            Policy::current(),
-        )?;
+        let fresh = mdedit_live::cost_profile::with_baseline(true, || {
+            LivePreviewFrame::build(
+                &known,
+                &mut BlockCache::new(),
+                &self.reservations,
+                self.reservation_key.clone(),
+                Policy::current(),
+            )
+        })?;
         let a = &frame.projection;
         let b = &fresh.projection;
         if frame.display_text != fresh.display_text
@@ -751,7 +753,18 @@ impl LivePreviewFrame {
             ProjectedCaretStops::from_projection(&projection)
         );
 
-        let display_text = edit_phase!("frame_copy", projection.text().to_owned());
+        let display_text = edit_phase!("frame_copy", {
+            // update_composition_overlay starts from the projection below;
+            // its initial contents would be immediately discarded.
+            #[cfg(feature = "edit-cost-profiling")]
+            if mdedit_live::cost_profile::is_baseline() {
+                projection.text().to_owned()
+            } else {
+                String::new()
+            }
+            #[cfg(not(feature = "edit-cost-profiling"))]
+            String::new()
+        });
         let mut frame = Self {
             revision: session.document().revision(),
             selections: session.selections().clone(),

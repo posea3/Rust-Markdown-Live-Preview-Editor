@@ -48,8 +48,8 @@ Feature-only mdedit-live cost-profiling supplies a thread-local stage observer a
 
 - [x] RED core counter tests: exact bytes/chunks/calls/empty/Unicode/CRLF/multi-chunk and immutable old snapshots; default API unchanged. GREEN minimal no-allocation counters.
 - [x] RED host/reader tests for nested/total scope membership, counter build identities, source-changing/reset contract, missing/replayed/overflow/torn/failed guards. Implement windowless actual LivePreviewState driver and external query-only process CPU runner. Archive ownership/invalidation follows in Task4.
-- [ ] GREEN full default/all/native/static and old/new relevant PS checks, commit probes and freeze clean CPU/allocation builds. Capture baseline-only bounded10KB/1MB diagnostics serially with no concurrent build/test/source edits.
-- [ ] Report actual flatten counts/time/requests, projection/caret/display CPU and allocations before choosing candidate; ledger candidate choice and costs.
+- [x] GREEN full default/all/native/static and old/new relevant PS checks, commit probes and freeze clean CPU/allocation builds. Capture baseline-only bounded10KB/1MB diagnostics serially with no concurrent build/test/source edits.
+- [x] Report actual flatten counts/time/requests, projection/caret/display CPU and allocations before choosing candidate; ledger candidate choice and costs.
 
 ## Task3 — measured candidate and semantic equivalence
 
@@ -57,8 +57,8 @@ Feature-only mdedit-live cost-profiling supplies a thread-local stage observer a
 
 **Interfaces:** private baseline/optimized policy chooses the measured algorithm with a zero-sized normal policy. Fresh reference remains full and independent. Any caret baseline diagnostic API exists only behind profiling feature.
 
-- [ ] RED allocation/request regression for measured duplicate work plus literal equivalence for display/widgets/map/both affinities/stops, source edits/UndoRedo, empty/CRLF/Unicode/large multi-chunk, reveal/composition/fallback/errors/recovery.
-- [ ] Implement smallest measured change; keep current baseline for same-binary comparisons. Record capacity/retention tradeoffs rather than assuming a byte-count speedup.
+- [x] RED allocation/capacity regression for measured duplicate work plus literal equivalence for display/widgets/map/both affinities/stops, source edits/UndoRedo, empty/CRLF/Unicode/large multi-chunk, reveal/composition/fallback/errors/recovery.
+- [x] Implement smallest measured change; keep current baseline for same-binary comparisons. Record capacity/retention tradeoffs rather than assuming a byte-count speedup.
 - [ ] GREEN whole Rust/default/all/native/static/vendor/examples/docs, old/new PS compatibility; commit candidate/freeze both builds. Run bounded both-policy/kind/role diagnostics and native protocol6 mapping smokes.
 
 ## Task4 — complete experiments, audit and report

@@ -5,7 +5,7 @@ $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo scripts/phase8-native-models.ps1)
 $run='0123456789abcdef0123456789abcdef';$fixture=Get-Phase8NativeFixture mixed-10kb
 $meta=@{schema=1;run_id=$run;measurement='cpu';allocation_counter=$false;role='total';policy='baseline';fixture='mixed-10kb';samples=1;warmups=0}
-$process=@{schema=1;run_id=$run;pid=42;process_creation_100ns='100000000';process_exit_100ns='130000000';status='completed';exit_code=0;done=$true;error='';elapsed_ms=3000;observed_peak_working_set_bytes=100000000;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;user_100ns='5000000';kernel_100ns='0';stopwatch_frequency=10000000;logical_processors=4}
+$process=@{schema=1;run_id=$run;pid=42;process_creation_100ns='100000000';process_exit_100ns='130000000';status='completed';exit_code=0;done=$true;error='';elapsed_ms=3000;observed_peak_working_set_bytes=100000000;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;user_100ns='5000000';kernel_100ns='0';stopwatch_frequency=10000000;logical_processors=4;started_tick='0';done_tick='19000000';exit_tick='20000000'}
 $wire=[Collections.Generic.List[string]]::new();$cpu=[Collections.Generic.List[object]]::new()
 $wire.Add("HELLO,1,$run,42,mixed-10kb,total,baseline,cpu,10000,$($fixture.source_digest),1,0")
 $tick=0L;$user=0L
@@ -41,7 +41,7 @@ $allocationLines=$allocationLines.Replace($heapRow,$heapRow.Replace(',0,0,0,0,0,
 $allocationLines=$allocationLines.Replace($flattenRow,$flattenRow.Replace(',0,0,0,0,0,0,1,10000,',',3,2,0,10064,64,0,1,10000,'))
 $null=Read-Phase8EditCostRecords -Lines $allocationLines -Cpu $cpu.ToArray() -Capture $allocationMeta -Process $process
 $cases=2
-foreach($fault in @('hello','run','row-missing','row-duplicate','boundary-duplicate','boundary-parent','boundary-kind','boundary-index','counter-overflow','source-bytes','generation','cpu-allocation','proof-missing','proof-revision','proof-source','proof-reset','proof-capacity','proof-raw','proof-affinities','proof-extra','done-missing','post-done','cpu-missing','cpu-replay','cpu-backward','cpu-outside','qpc-backward','working-set','failed','exit','deadline','shutdown','lifetime','busy-zero','heap-digest','flatten-digest')){
+foreach($fault in @('hello','run','row-missing','row-duplicate','boundary-duplicate','boundary-parent','boundary-kind','boundary-index','counter-overflow','source-bytes','generation','cpu-allocation','proof-missing','proof-revision','proof-source','proof-reset','proof-capacity','proof-raw','proof-affinities','proof-extra','done-missing','post-done','cpu-missing','cpu-replay','cpu-backward','cpu-outside','qpc-backward','working-set','failed','exit','deadline','shutdown','shutdown-delay','lifetime','busy-zero','heap-digest','flatten-digest')){
  $lines=@($wire.ToArray());$c=($cpu|ConvertTo-Json -Depth 5)|ConvertFrom-Json -AsHashtable;$p=($process|ConvertTo-Json)|ConvertFrom-Json -AsHashtable
  $row=@($lines|Where-Object {$_-like "ROW,*edit_total,*"})[0];$proof=@($lines|Where-Object {$_-like 'PROOF,*edit,*'})[0]
  switch($fault){
@@ -55,7 +55,7 @@ foreach($fault in @('hello','run','row-missing','row-duplicate','boundary-duplic
   proof-reset{$lines[-2]=$lines[-2].Replace(',5616,15414346963753764156,',',5616,1,')}proof-capacity{$lines=$lines.Replace($proof,$proof.Replace(',5617,5617,8192,',',5617,1,8192,'))}proof-raw{$lines=$lines.Replace($proof,$proof.Replace(',projected,',',raw,'))}proof-affinities{$lines=$lines.Replace($proof,$proof.Replace(',18344,',',1,'))}proof-extra{$lines[-2]+= ',extra'}
   done-missing{$lines=$lines[0..($lines.Count-2)]}post-done{$lines+= $row}
   cpu-missing{$c=$c[0..8]}cpu-replay{$c[1].seq=2}cpu-backward{$c[9].user_100ns=0}cpu-outside{$c[9].user_100ns=6000000}qpc-backward{$c[9].observer_tick=0}working-set{$c[9].working_set_bytes=1500000001}
-  failed{$p.status='timeout'}exit{$p.exit_code=1}deadline{$p.elapsed_ms=90001}shutdown{$p.shutdown_grace_seconds=6}lifetime{$p.process_exit_100ns=$p.process_creation_100ns}
+  failed{$p.status='timeout'}exit{$p.exit_code=1}deadline{$p.elapsed_ms=90001}shutdown{$p.shutdown_grace_seconds=6}shutdown-delay{$p.exit_tick='80000000'}lifetime{$p.process_exit_100ns=$p.process_creation_100ns}
   busy-zero{$c[3].user_100ns=0}heap-digest{$lines=$lines.Replace('heap,9996269761466311461','heap,1')}flatten-digest{$lines=$lines.Replace(('flatten,'+$fixture.source_digest),'flatten,1')}
  }
  $failure=$null;try{Read-Phase8EditCostRecords -Lines $lines -Cpu $c -Capture $meta -Process $p|Out-Null}catch{$failure=$_.Exception.Message}

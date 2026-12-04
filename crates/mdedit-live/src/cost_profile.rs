@@ -4,6 +4,25 @@
 use std::cell::Cell;
 pub type Observer = fn(&'static str, bool);
 thread_local! {static OBSERVER:Cell<Option<Observer>>=const {Cell::new(None)};}
+thread_local! {static BASELINE:Cell<bool>=const {Cell::new(false)};}
+
+/// Diagnostic reference policy on this thread only. Normal builds have no
+/// policy lookup. Nested calls and unwinding restore their caller's policy.
+pub fn with_baseline<T>(baseline: bool, work: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            BASELINE.set(self.0);
+        }
+    }
+    let _restore = Restore(BASELINE.replace(baseline));
+    work()
+}
+
+#[must_use]
+pub fn is_baseline() -> bool {
+    BASELINE.get()
+}
 
 /// Replace on the current thread, outside any measured build. Return the old
 /// observer so a caller can restore it. The callback must not recurse into a

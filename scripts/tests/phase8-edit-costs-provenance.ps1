@@ -10,6 +10,8 @@ foreach($kind in @('cpu','allocation')){
  $path=[IO.Path]::GetFullPath((Join-Path $repo ('target/model-'+$kind+'.exe')))
  $row=@{reason='compiler-artifact';target=@{name='mdedit-ime-lab';kind=@('bin')};executable=$path;profile=@{opt_level='3';debug_assertions=$false;test=$false};features=$features}
  if((Get-Phase8EditCostArtifact -Lines @($row|ConvertTo-Json -Depth 6 -Compress) -Measurement $kind)-cne $path){throw 'Edit-cost artifact selection differs'};$cases++
+ $windows=($row|ConvertTo-Json -Depth 6)|ConvertFrom-Json -AsHashtable;$windows.executable='C:\frozen\host.exe'
+ if((Get-Phase8EditCostArtifact -Lines @($windows|ConvertTo-Json -Depth 6 -Compress) -Measurement $kind)-cne 'C:\frozen\host.exe'){throw 'Portable captured Windows artifact differs'};$cases++
  foreach($fault in @('missing','duplicate','relative','debug','test','feature','extra-feature')){
   $bad=($row|ConvertTo-Json -Depth 6)|ConvertFrom-Json -AsHashtable
   switch($fault){relative{$bad.executable='relative.exe'}debug{$bad.profile.opt_level='0'}test{$bad.profile.test=$true}feature{$bad.features=@('native-host-profiling')}extra-feature{$bad.features=@($bad.features)+@('projection-profiling')}}

@@ -75,7 +75,7 @@ pub(crate) fn maybe_run() -> Result<bool, Box<dyn Error>> {
         return Ok(false);
     }
     let config = Config::parse(&args)?;
-    run(config)?;
+    mdedit_live::cost_profile::with_baseline(config.policy == "baseline", || run(config))?;
     Ok(true)
 }
 

@@ -38,6 +38,7 @@ foreach($key in @($info.Environment.Keys)){if($key-like 'MDEDIT_*'){$null=$info.
 foreach($argument in @('--profile-edit-costs','--run-id',$runId,'--fixture',$Fixture,'--role',$Role,'--policy',$Policy,'--samples',[string]$Samples,'--warmups',[string]$Warmups)){$info.ArgumentList.Add($argument)}
 $child=[Diagnostics.Process]::new();$child.StartInfo=$info
 $watch=[Diagnostics.Stopwatch]::StartNew();$raw=[IO.StreamWriter]::new((Join-Path $output stdout.log),$false,[Text.UTF8Encoding]::new($false));$raw.NewLine="`n"
+$startedTick=[Diagnostics.Stopwatch]::GetTimestamp();$doneTick=0L;$exitTick=0L
 $cpu=[Collections.Generic.List[object]]::new();$state=New-Phase8EditCostScopeState
 $hello=$false;$done=$false;$doneAt=0.0;$peak=0L;$status='failed';$failure='';$creation=0L;$childPid=0;$exitCode=-1;$processExit=0L;$user=0L;$kernel=0L
 try{
@@ -67,11 +68,12 @@ try{
    $child.StandardInput.WriteLine(('ACK,'+$runId+','+$seq+','+$parts[0]));$child.StandardInput.Flush()
   }elseif($parts[0]-ceq 'DONE'){
    if($done-or $line-cne ('DONE,1,'+$runId+','+$Samples+','+$Warmups)-or $state.stack.Count-ne 0){throw 'Edit-cost completion identity/scopes differ'}
-   $done=$true;$doneAt=$watch.Elapsed.TotalSeconds
+   $done=$true;$doneAt=$watch.Elapsed.TotalSeconds;$doneTick=[Diagnostics.Stopwatch]::GetTimestamp()
   }elseif($parts[0]-cnotin @('ROW','CONTROL','PROOF')-or $done){throw 'Edit-cost unexpected wire record'}
   $lineTask=$child.StandardOutput.ReadLineAsync()
  }
  if(-not $child.WaitForExit(5000)){throw 'Edit-cost shutdown deadline (5 seconds)'}
+ $exitTick=[Diagnostics.Stopwatch]::GetTimestamp()
  $exitCode=$child.ExitCode
  if(-not $hello-or -not $done-or $exitCode-ne 0-or $state.stack.Count-ne 0){throw 'Edit-cost incomplete or unsuccessful process'}
  $status='completed'
@@ -81,13 +83,14 @@ try{
 }finally{
  if($childPid){
   if(-not $child.HasExited){$child.Kill($true);$child.WaitForExit()}
+  if(-not $exitTick){$exitTick=[Diagnostics.Stopwatch]::GetTimestamp()}
   $child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64)
   $exitCode=$child.ExitCode;$processExit=$child.ExitTime.ToUniversalTime().ToFileTimeUtc();$user=$child.UserProcessorTime.Ticks;$kernel=$child.PrivilegedProcessorTime.Ticks
   [IO.File]::WriteAllText((Join-Path $output stderr.log),$errors.GetAwaiter().GetResult(),[Text.UTF8Encoding]::new($false))
  }
  $watch.Stop()
  $raw.Dispose();$cpu|Export-Csv -LiteralPath (Join-Path $output cpu.csv) -NoTypeInformation
- @{schema=1;run_id=$runId;pid=$childPid;process_creation_100ns=[string]$creation;process_exit_100ns=[string]$processExit;status=$status;exit_code=$exitCode;done=$done;error=$failure;elapsed_ms=$watch.Elapsed.TotalMilliseconds;observed_peak_working_set_bytes=$peak;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;user_100ns=[string]$user;kernel_100ns=[string]$kernel;stopwatch_frequency=[Diagnostics.Stopwatch]::Frequency;logical_processors=[Environment]::ProcessorCount}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output process.json)
+ @{schema=1;run_id=$runId;pid=$childPid;process_creation_100ns=[string]$creation;process_exit_100ns=[string]$processExit;status=$status;exit_code=$exitCode;done=$done;error=$failure;elapsed_ms=$watch.Elapsed.TotalMilliseconds;observed_peak_working_set_bytes=$peak;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;user_100ns=[string]$user;kernel_100ns=[string]$kernel;stopwatch_frequency=[Diagnostics.Stopwatch]::Frequency;logical_processors=[Environment]::ProcessorCount;started_tick=[string]$startedTick;done_tick=[string]$doneTick;exit_tick=[string]$exitTick}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $output process.json)
  $child.Dispose()
 }
 if($status-cne 'completed'){throw ('Edit-cost capture failed: '+$failure)}

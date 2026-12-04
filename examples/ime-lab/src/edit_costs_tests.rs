@@ -29,6 +29,9 @@ fn edit_cost_identity_is_observed_and_configuration_is_strict() {
     assert_eq!(config.samples, 1);
     assert_eq!(config.warmups, 0);
     assert_eq!(config.measurement, MeasurementKind::compiled());
+    let mut optimized = args();
+    optimized[8] = "optimized".into();
+    assert_eq!(Config::parse(&optimized).unwrap().policy, "optimized");
     for (index, bad) in [
         (2, "BAD"),
         (4, "unknown"),
@@ -257,4 +260,58 @@ fn edit_cost_projection_details_nest_under_the_real_parent() {
     assert_eq!(source.parent, parent.seq);
     assert_eq!(source.source.calls, 1);
     assert_eq!(rows[0].source.calls, 1);
+}
+
+#[test]
+fn both_edit_policies_match_fresh_frames_through_unicode_undo_redo() {
+    use crate::live_preview::LivePreviewState;
+    use mdedit_core::{Affinity, Anchor, SelectionSet, TextSize};
+    use mdedit_input::{EditorInput, EditorSession};
+    let cases = [
+        String::new(),
+        "한e\u{301}🙂\r\n**bold** [[note]]".into(),
+        "a\u{301}".repeat(8000),
+        "# h\r\n\r\n- [ ] task\r\n> [!note] Title\r\n> 한글🙂\r\n".repeat(400),
+        "[malformed](\r\n$$unclosed\r\n```rust\r\n".into(),
+    ];
+    for source in cases {
+        let mut semantics = None;
+        for baseline in [true, false] {
+            mdedit_live::cost_profile::with_baseline(baseline, || {
+                let mut session = EditorSession::new(&source).unwrap();
+                let mut state = LivePreviewState::new();
+                state.refresh(&session).unwrap();
+                state.edit_cost_proof(&session, &source, 0).unwrap();
+                session.insert_text("x").unwrap();
+                state.refresh(&session).unwrap();
+                let edited = format!("x{source}");
+                let proof = state.edit_cost_proof(&session, &edited, 1).unwrap();
+                let actual = (
+                    proof.source_digest,
+                    proof.display_digest,
+                    proof.projection_digest,
+                    proof.caret_digest,
+                    proof.stops,
+                    proof.widgets,
+                );
+                if let Some(expected) = semantics {
+                    assert_eq!(actual, expected);
+                } else {
+                    semantics = Some(actual);
+                }
+                assert!(session.undo().unwrap());
+                session
+                    .handle(EditorInput::SetSelection(SelectionSet::caret(Anchor::new(
+                        TextSize::ZERO,
+                        Affinity::After,
+                    ))))
+                    .unwrap();
+                state.refresh(&session).unwrap();
+                state.edit_cost_proof(&session, &source, 0).unwrap();
+                assert!(session.redo().unwrap());
+                state.refresh(&session).unwrap();
+                state.edit_cost_proof(&session, &edited, 1).unwrap();
+            });
+        }
+    }
 }

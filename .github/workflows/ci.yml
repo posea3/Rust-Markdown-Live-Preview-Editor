@@ -125,6 +125,29 @@ jobs:
           if ((Get-FileHash ./docs/performance/2026-12-03-first-refresh-selection/environment.json).Hash -cne (Get-FileHash ./docs/performance/2026-12-03-first-refresh-edit/environment.json).Hash) { throw 'First-refresh experiments must use the same frozen producer' }
           . ./scripts/phase8-native-first-refresh-evidence.ps1
           Assert-Phase8FirstRefreshCombinedEvidence -SelectionDirectory ./docs/performance/2026-12-03-first-refresh-selection -EditDirectory ./docs/performance/2026-12-03-first-refresh-edit
+      - name: Edit source cost protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-core --features source-text-profiling
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-live --features cost-profiling
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-ime-lab --features edit-cost-profiling
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-ime-lab --features edit-cost-allocation-profiling
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --workspace --all-targets --all-features -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-edit-costs.ps1
+          ./scripts/tests/phase8-edit-costs-reader.ps1
+          ./scripts/tests/phase8-edit-costs-provenance.ps1
+      - name: Edit source cost acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-edit-costs-evidence.ps1
+      - name: Edit source cost archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-edit-costs-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-edit-source-cpu -AllocationEvidence ./docs/performance/2026-12-04-edit-source-allocation
+      - name: Edit source cost canonical evidence audit
+        run: pwsh -NoProfile -File ./docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

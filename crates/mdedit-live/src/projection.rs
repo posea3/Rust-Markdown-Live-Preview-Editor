@@ -1096,7 +1096,7 @@ impl Projection {
             &map
         ))?;
         let widgets = projection_stage!(profile, "project_widgets", || {
-            project_widgets(&widget_candidates, &map)
+            project_widgets(widget_candidates, &map)
         })?;
 
         Ok(Self {
@@ -2297,21 +2297,80 @@ fn payload_heap_capacity(payload: &WidgetPayload) -> usize {
 }
 
 fn project_widgets(
-    candidates: &[WidgetCandidate],
+    candidates: Vec<WidgetCandidate>,
     map: &ProjectionMap,
 ) -> Result<Vec<ProjectedWidget>, ProjectionBuildError> {
-    candidates
-        .iter()
-        .filter(|widget| !widget.active)
-        .map(|widget| {
-            Ok(ProjectedWidget {
-                kind: widget.kind,
-                payload: widget.payload.clone(),
-                source_range: widget.source_range,
-                projected_range: map.source_range_to_projected(widget.conceal_range)?,
+    #[cfg(feature = "cost-profiling")]
+    if crate::cost_profile::is_baseline() {
+        return candidates
+            .iter()
+            .filter(|widget| !widget.active)
+            .map(|widget| {
+                Ok(ProjectedWidget {
+                    kind: widget.kind,
+                    payload: widget.payload.clone(),
+                    source_range: widget.source_range,
+                    projected_range: map.source_range_to_projected(widget.conceal_range)?,
+                })
             })
-        })
-        .collect()
+            .collect();
+    }
+    // Do not reuse the larger candidate Vec's storage or retain slack inside
+    // nested payloads: the old deep clone kept only their logical lengths.
+    let count = candidates.iter().filter(|widget| !widget.active).count();
+    let mut projected = Vec::with_capacity(count);
+    for mut widget in candidates.into_iter().filter(|widget| !widget.active) {
+        let range = map.source_range_to_projected(widget.conceal_range)?;
+        compact_widget_payload(&mut widget.payload);
+        projected.push(ProjectedWidget {
+            kind: widget.kind,
+            payload: widget.payload,
+            source_range: widget.source_range,
+            projected_range: range,
+        });
+    }
+    Ok(projected)
+}
+
+fn compact_widget_payload(payload: &mut WidgetPayload) {
+    match payload {
+        WidgetPayload::None | WidgetPayload::TaskCheckbox { .. } => {}
+        WidgetPayload::Image(data) => {
+            data.destination.shrink_to_fit();
+            data.title.shrink_to_fit();
+            data.alt.shrink_to_fit();
+        }
+        WidgetPayload::DisplayMath(data) => data.tex.shrink_to_fit(),
+        WidgetPayload::Callout(data) => {
+            data.callout_type.shrink_to_fit();
+            data.title.shrink_to_fit();
+            data.body.shrink_to_fit();
+        }
+        WidgetPayload::CustomEmbed(data) => {
+            data.target.shrink_to_fit();
+            data.path.shrink_to_fit();
+            if let Some(text) = &mut data.fragment {
+                text.shrink_to_fit();
+            }
+            if let Some(text) = &mut data.display {
+                text.shrink_to_fit();
+            }
+        }
+        WidgetPayload::Table(data) => {
+            data.alignments.shrink_to_fit();
+            for text in &mut data.header {
+                text.shrink_to_fit();
+            }
+            data.header.shrink_to_fit();
+            for row in &mut data.rows {
+                for text in row.iter_mut() {
+                    text.shrink_to_fit();
+                }
+                row.shrink_to_fit();
+            }
+            data.rows.shrink_to_fit();
+        }
+    }
 }
 
 fn project_styles(
