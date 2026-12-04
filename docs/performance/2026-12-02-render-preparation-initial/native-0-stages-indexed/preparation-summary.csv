@@ -1,0 +1,7 @@
+"fixture","preparation","role","kind","sample","stage","calls","units","wall_ms","unit"
+"mixed-1mb","indexed","stages","sample","0","anchor_cursor","51720","930960","18.9716","line_start_comparisons"
+"mixed-1mb","indexed","stages","sample","0","anchor_map","51720","0","2014.1816","none"
+"mixed-1mb","indexed","stages","sample","0","anchor_runs","51720","0","56.6869","none"
+"mixed-1mb","indexed","stages","startup","0","anchor_cursor","47410","853380","18.176","line_start_comparisons"
+"mixed-1mb","indexed","stages","startup","0","anchor_map","47410","0","1069.7976","none"
+"mixed-1mb","indexed","stages","startup","0","anchor_runs","47410","0","39.9042","none"

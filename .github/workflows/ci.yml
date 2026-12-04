@@ -64,6 +64,18 @@ jobs:
         run: pwsh -NoProfile -File ./scripts/tests/phase8-native-audit.ps1
       - name: Native CPU corrected evidence audit regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-native-v2-audit.ps1
+      - name: Native rendering preparation protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-preparation.ps1
+      - name: Native rendering preparation acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-preparation-evidence.ps1
+      - name: Native rendering preparation archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-native-preparation-audit.ps1 -Evidence ./docs/performance/2026-12-02-render-preparation
+      - name: Native rendering preparation initial evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-02-render-preparation/audit-evidence.ps1 -Directory ./docs/performance/2026-12-02-render-preparation-initial
+          if ((Get-Content ./docs/performance/2026-12-02-render-preparation-initial/verification.json -Raw | ConvertFrom-Json).optimization_accepted -ne $false) { throw 'Initial censored experiment must remain unaccepted' }
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

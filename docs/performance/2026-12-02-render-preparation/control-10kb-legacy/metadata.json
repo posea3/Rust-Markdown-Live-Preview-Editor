@@ -1,0 +1,21 @@
+{
+  "schema": 3,
+  "preparation": "legacy",
+  "run_id": "eaf048b79a004a36ac7ad781fd482cab",
+  "fixture": "mixed-10kb",
+  "role": "total",
+  "samples": 3,
+  "warmups": 1,
+  "source_bytes": 10000,
+  "source_digest": "13394546266712931192",
+  "pid": 19028,
+  "client_pid": 19028,
+  "window_pid": 19028,
+  "thread_id": 8728,
+  "process_creation_100ns": "134406727596143964",
+  "thread_creation_100ns": "134406727596143991",
+  "stopwatch_frequency": 10000000,
+  "logical_processors": 4,
+  "binary_sha256": "7114F9B7A6FA8CD252BFB3DA2DE2D6F9DF098D211D254D9603C720155AF88EFC",
+  "source_commit": "f30f47e68621383fca302a1b72f803b8f685fd52"
+}

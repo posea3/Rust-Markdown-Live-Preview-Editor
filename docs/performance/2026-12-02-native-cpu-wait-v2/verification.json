@@ -1,14 +1,14 @@
 {
+  "accepted_samples": 16,
+  "exploratory": false,
+  "protocol": 2,
+  "cohorts": 8,
   "censored_cohorts": 0,
   "tool_pins": 18,
+  "accepted_intervals": 364,
+  "accepted_warmups": 4,
+  "source_pins": 320,
   "accepted_cohorts": 8,
   "raw_pins": 80,
-  "exploratory": false,
-  "accepted_samples": 16,
-  "fixture_identity_groups": 3,
-  "protocol": 2,
-  "source_pins": 320,
-  "accepted_warmups": 4,
-  "cohorts": 8,
-  "accepted_intervals": 364
+  "fixture_identity_groups": 3
 }

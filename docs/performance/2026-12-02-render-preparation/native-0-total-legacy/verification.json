@@ -1,0 +1,20 @@
+{
+  "display_context_digest": "8875936571003072678",
+  "mapping_proofs": 3,
+  "formal": true,
+  "display_digest": "1616823149906183972",
+  "startup": 1,
+  "warmups": 0.0,
+  "run_id": "917ff8b9737a4692a89945241e500257",
+  "intervals": 5,
+  "contexts": 4,
+  "resets": 1.0,
+  "samples": 1.0,
+  "counter_margin_ns": 31250000,
+  "controls": 3,
+  "viewport": "960|680|4607182418800017408",
+  "fixture": "mixed-1mb",
+  "protocol": 3,
+  "role": "total",
+  "preparation": "legacy"
+}
