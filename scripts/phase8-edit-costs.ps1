@@ -139,6 +139,6 @@ function Read-Phase8EditCostRecords {
   if($s.parent){$parent=$scopes[$s.parent-1];if($s.wall_ns-gt $parent.wall_ns-or $s.process_ns-gt $parent.process_ns+31250000-or $s.source_chunks-gt $parent.source_chunks){throw 'Edit-cost child exceeds inclusive parent'}}
  }
  if($scopes[0].process_ns-gt 31250000-or $scopes[1].process_ns-lt 62500000-or $scopes[1].wall_ns-lt 150000000){throw 'Edit-cost CPU calibration differs'}
- if($m.measurement-ceq 'allocation'-and ($scopes[2].allocations-lt 1-or $scopes[2].bytes_allocated-lt 4096-or $scopes[2].deallocations-lt 1-or $scopes[2].bytes_deallocated-lt 4096-or $scopes[3].allocations-ne 1-or $scopes[3].bytes_allocated-ne $fixture.source_bytes-or $scopes[3].reallocations-ne 0)){throw 'Edit-cost allocation calibration differs'}
+ if($m.measurement-ceq 'allocation'-and ($scopes[2].allocations-lt 1-or $scopes[2].bytes_allocated-lt 4096-or $scopes[2].deallocations-lt 1-or $scopes[2].bytes_deallocated-lt 4096-or $scopes[3].allocations-lt 1-or $scopes[3].bytes_allocated-lt $fixture.source_bytes)){throw 'Edit-cost allocation calibration differs'}
  [pscustomobject]@{rows=@($scopes|ForEach-Object {[pscustomobject]$_});proofs=$proofs.ToArray()}
 }

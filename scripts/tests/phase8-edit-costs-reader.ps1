@@ -31,7 +31,16 @@ $wire.Add("PROOF,1,$run,sample,0,reset,2,10000,0,$($fixture.source_digest),5616,
 $wire.Add("DONE,1,$run,1,0")
 $result=Read-Phase8EditCostRecords -Lines $wire.ToArray() -Cpu $cpu.ToArray() -Capture $meta -Process $process
 if(@($result.rows).Count-ne 5-or @($result.proofs).Count-ne 3-or $result.rows[-1].process_ns-ne 93750000){throw 'Literal edit-cost reader result differs'}
-$cases=1
+$allocationMeta=($meta|ConvertTo-Json)|ConvertFrom-Json -AsHashtable;$allocationMeta.measurement='allocation';$allocationMeta.allocation_counter=$true
+$allocationLines=@($wire.ToArray()).Replace(',baseline,cpu,',',baseline,allocation,')
+$heapRow=@($allocationLines|Where-Object {$_-like 'ROW,*control_heap,*'})[0]
+$flattenRow=@($allocationLines|Where-Object {$_-like 'ROW,*flatten,*'})[0]
+$allocationLines=$allocationLines.Replace($heapRow,$heapRow.Replace(',0,0,0,0,0,0,0,0,0,0,1,0',',1,1,0,4096,4096,0,0,0,0,0,1,0'))
+# A large rope's iterator can allocate its traversal stack in addition to the
+# exact-capacity output String. Input bytes do not predict allocator requests.
+$allocationLines=$allocationLines.Replace($flattenRow,$flattenRow.Replace(',0,0,0,0,0,0,1,10000,',',3,2,0,10064,64,0,1,10000,'))
+$null=Read-Phase8EditCostRecords -Lines $allocationLines -Cpu $cpu.ToArray() -Capture $allocationMeta -Process $process
+$cases=2
 foreach($fault in @('hello','run','row-missing','row-duplicate','boundary-duplicate','boundary-parent','boundary-kind','boundary-index','counter-overflow','source-bytes','generation','cpu-allocation','proof-missing','proof-revision','proof-source','proof-reset','proof-capacity','proof-raw','proof-affinities','proof-extra','done-missing','post-done','cpu-missing','cpu-replay','cpu-backward','cpu-outside','qpc-backward','working-set','failed','exit','deadline','shutdown','lifetime','busy-zero','heap-digest','flatten-digest')){
  $lines=@($wire.ToArray());$c=($cpu|ConvertTo-Json -Depth 5)|ConvertFrom-Json -AsHashtable;$p=($process|ConvertTo-Json)|ConvertFrom-Json -AsHashtable
  $row=@($lines|Where-Object {$_-like "ROW,*edit_total,*"})[0];$proof=@($lines|Where-Object {$_-like 'PROOF,*edit,*'})[0]
