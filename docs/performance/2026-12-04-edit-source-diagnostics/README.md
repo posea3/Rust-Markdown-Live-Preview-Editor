@@ -21,6 +21,9 @@ no warmup, twelve mapping proofs overall. They are not a matched native CPU
 comparison for the new policy.
 
 `raw.manifest.json` pins all267 retained raw/artifact files. It excludes this
-explanatory README and itself. Main CI also verifies those bytes. Earlier
-baseline attribution and the current same-binary stage breakdown have different
+explanatory README and itself. Main CI also verifies those bytes.
+The validator independently requires the exact33 attempt identities/outcomes
+and267 files from a fixed, checksum-bound inventory; an empty or trimmed supplied
+manifest cannot omit failed attempts.
+Earlier baseline attribution and the current same-binary stage breakdown have different
 ownership/destructor placement; their stage times must not be pooled.

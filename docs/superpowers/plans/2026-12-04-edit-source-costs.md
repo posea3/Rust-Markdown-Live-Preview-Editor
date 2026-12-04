@@ -73,7 +73,7 @@ Feature-only mdedit-live cost-profiling supplies a thread-local stage observer a
 
 ## Task5 — review and external delivery
 
-- [ ] One fresh read-only reviewer vs23a3e2b with spec/plan/five Review Focus lines/all rulings; sort findings/declines before edits.
-- [ ] One Critical/Important pass with each RED→GREEN and full suite; defer minors/no re-review. Runtime/reference fixes repeat full affected schedules and preserve originals.
+- [x] One fresh read-only reviewer vs23a3e2b with spec/plan/five Review Focus lines/all rulings; sort findings/declines before edits.
+- [x] One Critical/Important pass with each RED→GREEN and full suite; defer minors/no re-review. Diagnostic-only fixes reanalyze unchanged runtime/reference captures; originals preserved.
 - [ ] Commit/push Draft above36, verify exact final-head push+PR3OS6jobs/four new steps=24. Save proof in PR body without changing tested head.
 - [ ] Collect every ruling/cost and deferred minor, then delete only owned scratch after absolute/ledger/no-link checks. External completion recorded without another source commit; preserve old targets/root lock.

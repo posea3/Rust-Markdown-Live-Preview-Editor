@@ -140,21 +140,27 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./scripts/tests/phase8-edit-costs.ps1
           ./scripts/tests/phase8-edit-costs-reader.ps1
+          ./scripts/tests/phase8-edit-costs-parent-counters.ps1
           ./scripts/tests/phase8-edit-costs-provenance.ps1
+          ./scripts/tests/phase8-edit-costs-boundary.ps1
+          ./scripts/tests/phase8-edit-costs-runner.ps1
       - name: Edit source cost acceptance models
-        run: pwsh -NoProfile -File ./scripts/tests/phase8-edit-costs-evidence.ps1
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-edit-costs-evidence.ps1
+          ./scripts/tests/phase8-edit-costs-proof-states.ps1
       - name: Edit source cost archive regressions
         shell: pwsh
-        run: ./scripts/tests/phase8-edit-costs-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-edit-source-cpu -AllocationEvidence ./docs/performance/2026-12-04-edit-source-allocation
+        run: |
+          ./scripts/tests/phase8-edit-costs-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-edit-source-cpu -AllocationEvidence ./docs/performance/2026-12-04-edit-source-allocation
+          ./scripts/tests/phase8-edit-costs-publication.ps1
+          ./scripts/tests/phase8-edit-costs-diagnostics.ps1
       - name: Edit source cost canonical evidence audit
         shell: pwsh
         run: |
           ./docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1
-          $directory = './docs/performance/2026-12-04-edit-source-diagnostics'
-          $manifest = Get-Content "$directory/raw.manifest.json" -Raw | ConvertFrom-Json -AsHashtable
-          foreach ($file in $manifest.files.Keys) {
-            if ((Get-FileHash -LiteralPath (Join-Path $directory $file)).Hash -cne $manifest.files[$file]) { throw "Retained diagnostic bytes differ: $file" }
-          }
+          . ./scripts/phase8-edit-costs-diagnostics.ps1
+          Test-Phase8EditCostDiagnostics -Directory ./docs/performance/2026-12-04-edit-source-diagnostics -Repository $PWD.Path
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

@@ -37,14 +37,15 @@ $info.StandardOutputEncoding=[Text.UTF8Encoding]::new($false,$true);$info.Standa
 foreach($key in @($info.Environment.Keys)){if($key-like 'MDEDIT_*'){$null=$info.Environment.Remove($key)}}
 foreach($argument in @('--profile-edit-costs','--run-id',$runId,'--fixture',$Fixture,'--role',$Role,'--policy',$Policy,'--samples',[string]$Samples,'--warmups',[string]$Warmups)){$info.ArgumentList.Add($argument)}
 $child=[Diagnostics.Process]::new();$child.StartInfo=$info
-$watch=[Diagnostics.Stopwatch]::StartNew();$raw=[IO.StreamWriter]::new((Join-Path $output stdout.log),$false,[Text.UTF8Encoding]::new($false));$raw.NewLine="`n"
+$watch=[Diagnostics.Stopwatch]::StartNew();$raw=[IO.FileStream]::new((Join-Path $output stdout.log),[IO.FileMode]::Create,[IO.FileAccess]::Write,[IO.FileShare]::Read)
+$receive=[byte[]]::new(4096);$pendingLine=[Text.StringBuilder]::new()
 $startedTick=[Diagnostics.Stopwatch]::GetTimestamp();$doneTick=0L;$exitTick=0L
 $cpu=[Collections.Generic.List[object]]::new();$state=New-Phase8EditCostScopeState
 $hello=$false;$done=$false;$doneAt=0.0;$peak=0L;$status='failed';$failure='';$creation=0L;$childPid=0;$exitCode=-1;$processExit=0L;$user=0L;$kernel=0L
 try{
  if(-not $child.Start()){throw 'Edit-cost process failed to start'}
  $childPid=$child.Id;$creation=$child.StartTime.ToUniversalTime().ToFileTimeUtc();$errors=$child.StandardError.ReadToEndAsync()
- $lineTask=$child.StandardOutput.ReadLineAsync()
+ $lineTask=$child.StandardOutput.BaseStream.ReadAsync($receive,0,$receive.Length)
  while($true){
   $child.Refresh()
   $peak=[Math]::Max($peak,$child.PeakWorkingSet64)
@@ -52,9 +53,15 @@ try{
   if($peak-gt 1500000000){throw 'Edit-cost working-set guard'}
   if($done-and -not $child.HasExited-and $watch.Elapsed.TotalSeconds-$doneAt-ge 5){throw 'Edit-cost shutdown deadline (5 seconds)'}
   if(-not $lineTask.Wait(100)){continue}
-  $line=$lineTask.Result
-  if($null-eq $line){break}
-  $raw.WriteLine($line)
+  $count=$lineTask.Result
+  if($count-eq 0){if($pendingLine.Length){throw 'Edit-cost unterminated final wire record'};break}
+  $raw.Write($receive,0,$count)
+  $receivedLines=[Collections.Generic.List[string]]::new()
+  for($i=0;$i-lt $count;$i++){
+   $b=$receive[$i];if($b-gt 127){throw 'Edit-cost wire encoding differs'}
+   if($b-eq 10){$line=$pendingLine.ToString();$null=$pendingLine.Clear();if($line.EndsWith("`r")){$line=$line.Substring(0,$line.Length-1)};$receivedLines.Add($line)}else{$null=$pendingLine.Append([char]$b)}
+  }
+  foreach($line in $receivedLines){
   $parts=$line-split ','
   if(-not $hello){
    Assert-Phase8EditCostHello -Line $line -RunId $runId -ProcessId $childPid -Fixture $Fixture -Role $Role -Policy $Policy -Measurement $Measurement -Samples $Samples -Warmups $Warmups -SourceBytes $fixtureData.source_bytes -SourceDigest $fixtureData.source_digest
@@ -70,7 +77,8 @@ try{
    if($done-or $line-cne ('DONE,1,'+$runId+','+$Samples+','+$Warmups)-or $state.stack.Count-ne 0){throw 'Edit-cost completion identity/scopes differ'}
    $done=$true;$doneAt=$watch.Elapsed.TotalSeconds;$doneTick=[Diagnostics.Stopwatch]::GetTimestamp()
   }elseif($parts[0]-cnotin @('ROW','CONTROL','PROOF')-or $done){throw 'Edit-cost unexpected wire record'}
-  $lineTask=$child.StandardOutput.ReadLineAsync()
+  }
+  $lineTask=$child.StandardOutput.BaseStream.ReadAsync($receive,0,$receive.Length)
  }
  if(-not $child.WaitForExit(5000)){throw 'Edit-cost shutdown deadline (5 seconds)'}
  $exitTick=[Diagnostics.Stopwatch]::GetTimestamp()

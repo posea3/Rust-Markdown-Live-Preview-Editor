@@ -29,6 +29,10 @@ function Get-Phase8EditCostComparison {
   $a=$map['cpu/'+$s.cohort];$b=$map['allocation/'+$s.cohort]
   if($a.semantics-cne $b.semantics-or $a.source_chunks-ne $b.source_chunks){throw 'Edit-cost CPU/allocation semantic work differs'}
  }
+ foreach($fixture in @('mixed-10kb','mixed-100kb','mixed-1mb')){
+  $group=@($Roots|Where-Object fixture -CEQ $fixture)
+  foreach($field in @('semantics','source_calls','source_input_bytes','source_chunks')){if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost fixture semantic work differs across controls/roles/blocks'}}
+ }
  $pairs=[Collections.Generic.List[object]]::new()
  foreach($block in 0..1){foreach($role in @('total','stages')){
   $a=$map["cpu/edit-$block-$role-baseline"];$b=$map["cpu/edit-$block-$role-optimized"]
@@ -42,4 +46,18 @@ function Get-Phase8EditCostComparison {
  $baseline=([decimal]$total[0].baseline_cpu_ms+[decimal]$total[1].baseline_cpu_ms)/2;$optimized=([decimal]$total[0].optimized_cpu_ms+[decimal]$total[1].optimized_cpu_ms)/2
  $accepted=@($total|Where-Object {-not $_.cpu_non_regression-or -not $_.allocation_reduction-or -not $_.capacity_non_regression}).Count-eq 0-and $optimized-$baseline-le 31.25
  [pscustomobject]@{complete=$true;cohorts=24;optimization_accepted=$accepted;cpu_speedup_claim=($accepted-and $baseline-gt 0-and @($total|Where-Object cpu_saved_ms -LE 31.25).Count-eq 0-and ($baseline-$optimized)/$baseline-ge 0.1);median_baseline_cpu_ms=$baseline;median_optimized_cpu_ms=$optimized;total_pairs=$total;pairs=$pairs.ToArray();max_cpu_increase_ms=31.25;required_cpu_saving_ms_exclusive=31.25;required_cpu_reduction_percent=10}
+}
+function Assert-Phase8EditCostProofAgreement {
+ param([object[]]$Proofs)
+ if(-not $Proofs.Count){throw 'Edit-cost proof states missing'}
+ $states=@{}
+ foreach($proof in $Proofs){
+  if($proof.fixture-cnotin @('mixed-10kb','mixed-100kb','mixed-1mb')-or $proof.point-cnotin @('before','edit','reset')){throw 'Edit-cost logical proof identity differs'}
+  $state=if($proof.point-ceq 'edit'){'edited'}else{'original'}
+  $key=$proof.fixture+'/'+$state
+  $semantic=@(foreach($field in @('source_bytes','source_digest','display_bytes','display_digest','projection_digest','caret_digest','stops','widgets')){[string]$proof.$field})-join '|'
+  if($states.ContainsKey($key)-and $states[$key]-cne $semantic){throw 'Edit-cost logical proof state differs across all runs'}
+  $states[$key]=$semantic
+ }
+ if($states.Count-ne 6){throw 'Edit-cost complete fixture/proof-state membership differs'}
 }

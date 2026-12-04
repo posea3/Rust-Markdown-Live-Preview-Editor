@@ -20,9 +20,11 @@ function GateFixture {
 $roots=@(GateFixture);$r=Get-Phase8EditCostComparison $roots
 if(-not $r.optimization_accepted-or $r.cpu_speedup_claim-or $r.total_pairs.Count-ne 2-or $r.median_baseline_cpu_ms-ne 200-or $r.median_optimized_cpu_ms-ne 180){throw 'Literal allocation improvement/CPU non-regression verdict differs'}
 $cases=2
-foreach($fault in @('missing','duplicate','kind','cohort','policy','fixture','role','nan','negative','overflow','work','semantics','cpu-build-pooled')){
+foreach($fault in @('missing','duplicate','kind','cohort','policy','fixture','role','nan','negative','overflow','work','semantics','semantics-control-both','semantics-role-both','cpu-build-pooled')){
  $bad=($roots|ConvertTo-Json -Depth 5)|ConvertFrom-Json -AsHashtable
  switch($fault){missing{$bad=$bad[0..22]}duplicate{$bad[23]=$bad[22]}kind{$bad[0].measurement='mixed'}cohort{$bad[0].cohort='unknown'}policy{$bad[0].policy='optimized'}fixture{$bad[0].fixture='mixed-1mb'}role{$bad[0].role='stages'}nan{$bad[0].process_ns='NaN'}negative{$bad[0].requests=-1}overflow{$bad[0].bytes_allocated='9223372036854775808'}work{$bad[5].source_input_bytes=1}semantics{$bad[5].semantics='different'}cpu-build-pooled{$bad[0].measurement='allocation'}}
+ if($fault-ceq 'semantics-control-both'){foreach($i in @(1,13)){$bad[$i].semantics='different'}}
+ if($fault-ceq 'semantics-role-both'){foreach($i in @(6,7,18,19)){$bad[$i].semantics='different'}}
  $failure=$null;try{Get-Phase8EditCostComparison $bad|Out-Null}catch{$failure=$_.Exception.Message}
  if(-not $failure-or $failure-notlike '*Edit-cost*'){throw "Gate mutation accepted/unrelated error: $fault / $failure"};$cases++
 }

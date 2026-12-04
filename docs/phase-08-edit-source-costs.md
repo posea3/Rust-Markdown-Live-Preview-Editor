@@ -117,12 +117,17 @@ performance acceptance from this experiment.
 
 [CPU](performance/2026-12-04-edit-source-cpu) and
 [allocation](performance/2026-12-04-edit-source-allocation) archives bind one
-environment,326 producer sources,16 current tools and81 raw files each.
+environment,326 producer sources,24 current tools and81 raw files each.
 Readers require complete ordered scopes, source revisions/digests, fresh output
 proofs (120 overall), all24 distinct non-overlapping process lifetimes, correct build features,
-Cargo artifact recipe, binary/lock/source/raw hashes and strict schedule identity.
-Ownership and links are checked before invalidating either archive; both
-certificates publish only after whole-success validation, with rollback on error.
+terminal successful Cargo artifact recipe, binary/lock/source/raw hashes and strict schedule identity.
+Ownership and exact repository ancestry are checked before invalidation. The CPU
+archive's `pair-complete.json` is the only authoritative completion record; it
+binds both archives' raw inputs, validation metadata and derived outputs. It is
+invalidated first and published with one final atomic move. Per-side verification
+files explicitly remain non-authoritative prepared records. Caught failures roll
+back both sides; a real process interruption after the first prepared record
+leaves no pair authority.
 Archive-wide Git `-text` rules preserve captured bytes across platforms.
 
 The [diagnostic archive](performance/2026-12-04-edit-source-diagnostics/README.md)
@@ -133,9 +138,13 @@ All1,588 previous raw pins and the untracked root lock remain preserved.
 
 Local verification includes full default/all-feature/native Rust tests,
 default/all-feature Clippy, vendor SIMD/allocation tests, allocator example,
-docs/fmt;38 portable protocol cases,39 complete-record cases,28 genuine-producer
-and artifact cases,26 acceptance models and20 ownership/actual-archive cases,
-including rollback after the first certificate has already published.
+docs/fmt;38 portable protocol cases,42 complete-record cases,38 genuine-producer
+and artifact cases,28 acceptance models and24 ownership/actual-archive cases.
+Additional checks cover10 logical proof-state cases,6 actual nested allocation
+counter cases,2 Windows process framing cases, exact repository ancestry,
+publication failure/real process interruption and7 fixed diagnostic inventory
+cases. The 33 diagnostic attempts, their outcomes and all267 file identities are
+required independently of the supplied manifest.
 Four native protocol6 edit/selection × total/stages10KB smokes pass12 mapping
 proofs separately. Earlier first-refresh51 protocol and82 model cases still pass.
 Exact final-head push and PR three-OS CI is recorded externally in the Draft PR.
@@ -151,6 +160,27 @@ For a new experiment, commit clean sources, freeze both builds with
 separately for CPU and allocation using `scripts/profile-phase8-edit-costs.ps1`
 and the matching frozen manifest. Keep every outcome and analyze complete
 schedules. No executable or bit-identical rebuild claim is published.
+
+## Final independent review
+
+One fresh whole-branch review found no rendering/caret-mapping regression.
+One Critical and seven Important evidence findings were handled in one
+test-first fix pass: exact repository ancestry; preserving received bytes and
+rejecting unterminated DONE; terminal successful Cargo builds; owned-copy
+allocation minima and inclusive child bounds; all-fixture/all-logical-state
+semantic agreement; single atomic pair authority; fixed diagnostic inventories
+and outcomes; and lifetime bounds on final process CPU.
+
+The malformed runner case was reproduced with an actual synthetic Windows
+process, and publication interruption with an owned PowerShell process killed
+after its first prepared record. The timed editor implementation and independent
+reference did not change. The frozen producer emits complete newline-terminated
+records with checked flushing and successful exit. Original captures remain
+verbatim and pass the stricter reanalysis; only current validation-tool bindings
+and derived outputs change.
+
+Stable `stages.csv` column ordering and pre-delivery CI future-tense polish were
+deferred. The final remote evidence is attached to the Draft PR.
 
 ## Remaining work
 

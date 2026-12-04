@@ -9,13 +9,15 @@ foreach($kind in @('cpu','allocation')){
  $features=if($kind-ceq 'cpu'){@('edit-cost-profiling')}else{@('allocation-profiling','edit-cost-allocation-profiling','edit-cost-profiling')}
  $path=[IO.Path]::GetFullPath((Join-Path $repo ('target/model-'+$kind+'.exe')))
  $row=@{reason='compiler-artifact';target=@{name='mdedit-ime-lab';kind=@('bin')};executable=$path;profile=@{opt_level='3';debug_assertions=$false;test=$false};features=$features}
- if((Get-Phase8EditCostArtifact -Lines @($row|ConvertTo-Json -Depth 6 -Compress) -Measurement $kind)-cne $path){throw 'Edit-cost artifact selection differs'};$cases++
+ $finished=@{reason='build-finished';success=$true}|ConvertTo-Json -Compress
+ if((Get-Phase8EditCostArtifact -Lines @(($row|ConvertTo-Json -Depth 6 -Compress),$finished) -Measurement $kind)-cne $path){throw 'Edit-cost artifact selection differs'};$cases++
  $windows=($row|ConvertTo-Json -Depth 6)|ConvertFrom-Json -AsHashtable;$windows.executable='C:\frozen\host.exe'
- if((Get-Phase8EditCostArtifact -Lines @($windows|ConvertTo-Json -Depth 6 -Compress) -Measurement $kind)-cne 'C:\frozen\host.exe'){throw 'Portable captured Windows artifact differs'};$cases++
- foreach($fault in @('missing','duplicate','relative','debug','test','feature','extra-feature')){
+ if((Get-Phase8EditCostArtifact -Lines @(($windows|ConvertTo-Json -Depth 6 -Compress),$finished) -Measurement $kind)-cne 'C:\frozen\host.exe'){throw 'Portable captured Windows artifact differs'};$cases++
+ foreach($fault in @('missing','duplicate','relative','debug','test','feature','extra-feature','unfinished','failed','trailing','duplicate-finish','early-finish')){
   $bad=($row|ConvertTo-Json -Depth 6)|ConvertFrom-Json -AsHashtable
   switch($fault){relative{$bad.executable='relative.exe'}debug{$bad.profile.opt_level='0'}test{$bad.profile.test=$true}feature{$bad.features=@('native-host-profiling')}extra-feature{$bad.features=@($bad.features)+@('projection-profiling')}}
-  $lines=@($bad|ConvertTo-Json -Depth 6 -Compress);if($fault-ceq 'missing'){$lines=@()};if($fault-ceq 'duplicate'){$lines+=,$lines[0]}
+  $lines=@(($bad|ConvertTo-Json -Depth 6 -Compress),$finished);if($fault-ceq 'missing'){$lines=@($finished)};if($fault-ceq 'duplicate'){$lines=@($lines[0],$lines[0],$finished)}
+  switch($fault){unfinished{$lines=@($lines[0])}failed{$lines[1]='{"reason":"build-finished","success":false}'}trailing{$lines+= '{"reason":"compiler-message"}'}duplicate-finish{$lines+= $finished}early-finish{$lines=@($finished,$lines[0])}}
   $failure=$null;try{Get-Phase8EditCostArtifact -Lines $lines -Measurement $kind|Out-Null}catch{$failure=$_.Exception.Message}
   if(-not $failure-or $failure-notlike '*Edit-cost*'){throw "Artifact mutation accepted: $kind/$fault"};$cases++
  }

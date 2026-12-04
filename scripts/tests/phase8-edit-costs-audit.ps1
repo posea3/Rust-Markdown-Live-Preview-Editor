@@ -75,5 +75,26 @@ if($CpuEvidence-and $AllocationEvidence){
   foreach($file in $pins.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $path $file)).Hash-cne $pins.files[$file]){throw 'Publication failure touched raw bytes'}}
  }
  $cases++
+ foreach($fault in @('original-states','warmup','control-both','role-pair-both')){
+  $caseRoot=Join-Path $root $fault;New-Item -ItemType Directory $caseRoot|Out-Null
+  Copy-Item -LiteralPath $canonicalCpu -Destination (Join-Path $caseRoot cpu) -Recurse -Force;Copy-Item -LiteralPath $canonicalAllocation -Destination (Join-Path $caseRoot allocation) -Recurse -Force
+  foreach($kind in @('cpu','allocation')){
+   $dir=Join-Path $caseRoot $kind;$cohorts=if($fault-ceq 'role-pair-both'){@('edit-0-stages-baseline','edit-0-stages-optimized')}else{@('control-10kb-optimized')}
+   $pinsPath=Join-Path $dir raw.manifest.json;$pins=Get-Content $pinsPath -Raw|ConvertFrom-Json -AsHashtable
+   foreach($cohort in $cohorts){
+    $wirePath=Join-Path $dir ($cohort+'/stdout.log');$lines=@(Get-Content $wirePath)
+    for($i=0;$i-lt $lines.Count;$i++){
+     $parts=$lines[$i]-split ','
+     if($parts[0]-cne 'PROOF'){continue}
+     $change=if($fault-ceq 'original-states'){$parts[5]-cin @('before','reset')}elseif($fault-ceq 'warmup'){$parts[3]-ceq 'warmup'-and $parts[5]-ceq 'edit'}else{$parts[5]-ceq 'edit'}
+     if($change){$parts[11]='1';$lines[$i]=$parts-join ','}
+    }
+    [IO.File]::WriteAllLines($wirePath,$lines);$pins.files[$cohort+'/stdout.log']=(Get-FileHash $wirePath).Hash
+   }
+   $pins|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $pinsPath
+  }
+  $failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory (Join-Path $caseRoot cpu) -AllocationDirectory (Join-Path $caseRoot allocation) -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}
+  if(-not $failure-or $failure-notlike '*Edit-cost*'-or (Test-Path (Join-Path $caseRoot cpu/pair-complete.json))){throw "Cross-run semantic mismatch certified: $fault / $failure"};$cases++
+ }
 }
 Write-Output "PASS: $cases edit-cost ownership/actual archive regression cases"

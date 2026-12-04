@@ -39,9 +39,19 @@ $allocationLines=$allocationLines.Replace($heapRow,$heapRow.Replace(',0,0,0,0,0,
 # A large rope's iterator can allocate its traversal stack in addition to the
 # exact-capacity output String. Input bytes do not predict allocator requests.
 $allocationLines=$allocationLines.Replace($flattenRow,$flattenRow.Replace(',0,0,0,0,0,0,1,10000,',',3,2,0,10064,64,0,1,10000,'))
+$editRow=@($allocationLines|Where-Object {$_-like 'ROW,*edit_total,*'})[0]
+$allocationLines=$allocationLines.Replace($editRow,$editRow.Replace(',0,0,0,0,0,0,5,',',5,0,0,50005,0,0,5,'))
 $null=Read-Phase8EditCostRecords -Lines $allocationLines -Cpu $cpu.ToArray() -Capture $allocationMeta -Process $process
-$cases=2
-foreach($fault in @('hello','run','row-missing','row-duplicate','boundary-duplicate','boundary-parent','boundary-kind','boundary-index','counter-overflow','source-bytes','generation','cpu-allocation','proof-missing','proof-revision','proof-source','proof-reset','proof-capacity','proof-raw','proof-affinities','proof-extra','done-missing','post-done','cpu-missing','cpu-replay','cpu-backward','cpu-outside','qpc-backward','working-set','failed','exit','deadline','shutdown','shutdown-delay','lifetime','busy-zero','heap-digest','flatten-digest')){
+$rootRow=@($allocationLines|Where-Object {$_-like 'ROW,*edit_total,*'})[0]
+foreach($fault in @('source-allocations','source-allocated-bytes')){
+ $bad=$allocationLines.Clone();$badRow=$rootRow-split ','
+ if($fault-ceq 'source-allocations'){$badRow[9]='4';$badRow[12]='50005'}else{$badRow[9]='5';$badRow[12]='50004'}
+ $bad=$bad.Replace($rootRow,($badRow-join ','));$failure=$null
+ try{Read-Phase8EditCostRecords -Lines $bad -Cpu $cpu.ToArray() -Capture $allocationMeta -Process $process|Out-Null}catch{$failure=$_.Exception.Message}
+ if(-not $failure-or $failure-notlike '*Edit-cost*'){throw "Impossible owned source allocation accepted: $fault"}
+}
+$cases=4
+foreach($fault in @('hello','run','row-missing','row-duplicate','boundary-duplicate','boundary-parent','boundary-kind','boundary-index','counter-overflow','source-bytes','generation','cpu-allocation','proof-missing','proof-revision','proof-source','proof-reset','proof-capacity','proof-raw','proof-affinities','proof-extra','done-missing','post-done','cpu-missing','cpu-replay','cpu-backward','cpu-outside','qpc-backward','working-set','failed','exit','deadline','shutdown','shutdown-delay','lifetime','final-cpu','busy-zero','heap-digest','flatten-digest')){
  $lines=@($wire.ToArray());$c=($cpu|ConvertTo-Json -Depth 5)|ConvertFrom-Json -AsHashtable;$p=($process|ConvertTo-Json)|ConvertFrom-Json -AsHashtable
  $row=@($lines|Where-Object {$_-like "ROW,*edit_total,*"})[0];$proof=@($lines|Where-Object {$_-like 'PROOF,*edit,*'})[0]
  switch($fault){
@@ -55,7 +65,7 @@ foreach($fault in @('hello','run','row-missing','row-duplicate','boundary-duplic
   proof-reset{$lines[-2]=$lines[-2].Replace(',5616,15414346963753764156,',',5616,1,')}proof-capacity{$lines=$lines.Replace($proof,$proof.Replace(',5617,5617,8192,',',5617,1,8192,'))}proof-raw{$lines=$lines.Replace($proof,$proof.Replace(',projected,',',raw,'))}proof-affinities{$lines=$lines.Replace($proof,$proof.Replace(',18344,',',1,'))}proof-extra{$lines[-2]+= ',extra'}
   done-missing{$lines=$lines[0..($lines.Count-2)]}post-done{$lines+= $row}
   cpu-missing{$c=$c[0..8]}cpu-replay{$c[1].seq=2}cpu-backward{$c[9].user_100ns=0}cpu-outside{$c[9].user_100ns=6000000}qpc-backward{$c[9].observer_tick=0}working-set{$c[9].working_set_bytes=1500000001}
-  failed{$p.status='timeout'}exit{$p.exit_code=1}deadline{$p.elapsed_ms=90001}shutdown{$p.shutdown_grace_seconds=6}shutdown-delay{$p.exit_tick='80000000'}lifetime{$p.process_exit_100ns=$p.process_creation_100ns}
+  failed{$p.status='timeout'}exit{$p.exit_code=1}deadline{$p.elapsed_ms=90001}shutdown{$p.shutdown_grace_seconds=6}shutdown-delay{$p.exit_tick='80000000'}lifetime{$p.process_exit_100ns=$p.process_creation_100ns}final-cpu{$p.user_100ns='9223372036854775807'}
   busy-zero{$c[3].user_100ns=0}heap-digest{$lines=$lines.Replace('heap,9996269761466311461','heap,1')}flatten-digest{$lines=$lines.Replace(('flatten,'+$fixture.source_digest),'flatten,1')}
  }
  $failure=$null;try{Read-Phase8EditCostRecords -Lines $lines -Cpu $c -Capture $meta -Process $p|Out-Null}catch{$failure=$_.Exception.Message}

@@ -59,8 +59,10 @@ function Get-Phase8EditCostFeatures {
 function Get-Phase8EditCostArtifact {
  param([AllowEmptyCollection()][string[]]$Lines,[string]$Measurement)
  $expected=@(Get-Phase8EditCostFeatures $Measurement)
- $artifacts=@(foreach($line in $Lines){
-  $row=$line|ConvertFrom-Json
+ $records=@($Lines|ForEach-Object {$_|ConvertFrom-Json})
+ $finished=@($records|Where-Object reason -CEQ build-finished)
+ if($finished.Count-ne 1-or $records.Count-lt 2-or $records[-1].reason-cne 'build-finished'-or $finished[0].success-isnot [bool]-or -not $finished[0].success){throw 'Edit-cost Cargo build completion differs'}
+ $artifacts=@(foreach($row in $records){
   if($row.reason-ceq 'compiler-artifact'-and $row.target.name-ceq 'mdedit-ime-lab'-and 'bin'-cin $row.target.kind-and $row.executable){$row}
  })
  if($artifacts.Count-ne 1){throw 'Edit-cost Cargo artifact membership differs'}

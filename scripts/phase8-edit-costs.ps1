@@ -63,6 +63,8 @@ function Read-Phase8EditCostRecords {
  $elapsed=0.0
  if(-not [double]::TryParse([string]$p.elapsed_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$elapsed)-or -not [double]::IsFinite($elapsed)-or $elapsed-le 0-or $elapsed-gt 90000-or $p.timeout_seconds-ne 90-or $p.max_working_set_bytes-ne 1500000000-or $p.shutdown_grace_seconds-ne 5-or [long]$p.observed_peak_working_set_bytes-le 0-or [long]$p.observed_peak_working_set_bytes-gt 1500000000-or [long]$p.process_exit_100ns-le [long]$p.process_creation_100ns-or [decimal]$p.process_exit_100ns-[decimal]$p.process_creation_100ns-gt 900000000-or $p.stopwatch_frequency-le 0-or $p.logical_processors-lt 1-or $p.logical_processors-gt 1024){throw 'Edit-cost process guards/lifetime differ'}
  if([long]$p.done_tick-lt [long]$p.started_tick-or [long]$p.exit_tick-lt [long]$p.done_tick-or ([decimal]$p.exit_tick-[decimal]$p.done_tick)/[decimal]$p.stopwatch_frequency-gt 5-or ([decimal]$p.exit_tick-[decimal]$p.started_tick)/[decimal]$p.stopwatch_frequency-gt 90){throw 'Edit-cost observed shutdown/lifetime guard differs'}
+ $lifetimeNs=([decimal]$p.process_exit_100ns-[decimal]$p.process_creation_100ns)*100
+ if(([decimal]$p.user_100ns+[decimal]$p.kernel_100ns)*100-gt $lifetimeNs*[decimal]$p.logical_processors+31250000){throw 'Edit-cost final CPU exceeds process lifetime'}
  Assert-Phase8EditCostHello -Line $Lines[0] -RunId $run -ProcessId $p.pid -Fixture $m.fixture -Role $m.role -Policy $m.policy -Measurement $m.measurement -Samples $m.samples -Warmups $m.warmups -SourceBytes $fixture.source_bytes -SourceDigest $fixture.source_digest
  $expected=[Collections.Generic.List[object]]::new();$scopes=[Collections.Generic.List[object]]::new();$proofs=[Collections.Generic.List[object]]::new()
  $private=@('validation','source_text','owner_index','reveal_grouping','reveal_materialize','conceal_spans','structural_padding','builtin_candidates','extension_candidates','normalize_ownership','shadow_filter','overlap_check','map','materialize','project_blocks','project_styles','project_widgets')
@@ -121,6 +123,7 @@ function Read-Phase8EditCostRecords {
    $width=if($s.stage-ceq 'flatten'){$fixture.source_bytes}else{$fixture.source_bytes+1}
    if($s.wall_ns-gt $observer-or $s.source_wall_ns-gt $s.wall_ns-or $s.source_generation-ne 1-or $s.source_overflowed-ne 0-or $s.source_calls-ne $calls-or $s.source_input_bytes-ne $calls*$width-or ($calls-eq 0-and ($s.source_chunks-ne 0-or $s.source_wall_ns-ne 0))-or ($calls-gt 0-and ($s.source_chunks-lt $calls-or $s.source_chunks-gt $s.source_input_bytes))){throw 'Edit-cost source work/wall bounds differ'}
    if($m.measurement-ceq 'cpu'-and @($names[1..6]|Where-Object {$s[$_]-ne 0}).Count){throw 'Edit-cost allocation data in ordinary CPU build'}
+   if($m.measurement-ceq 'allocation'-and ($s.allocations-lt $s.source_calls-or $s.bytes_allocated-lt $s.source_input_bytes)){throw 'Edit-cost owned source copy allocation minimum differs'}
   }elseif($e.type-ceq 'CONTROL'){
    if($parts.Count-ne 5-or $parts[3]-cne $e.name){throw 'Edit-cost control identity differs'}
    $null=ConvertTo-Phase8EditCostDigest $parts[4]
@@ -133,11 +136,14 @@ function Read-Phase8EditCostRecords {
    if($parts[20]-cne 'projected'-or [long]$parts[18]-lt [long]$parts[17]-or [long]$parts[19]-lt [long]$parts[14]-or [long]$parts[22]-lt [long]$parts[10]-or [long]$parts[10]-ne [long]$parts[17]-or [long]$parts[14]-le 0-or [long]$parts[16]-ne 4*[long]$parts[14]){throw 'Edit-cost proof capacities/status/affinities differ'}
    if($null-eq $beforeProof){$beforeProof=$parts}
    if(-not $e.edited-and ($parts[10..17]-join ',')-cne ($beforeProof[10..17]-join ',')){throw 'Edit-cost reset semantics differ'}
-   $proofs.Add([pscustomobject]@{kind=$e.kind;sample=$e.sample;point=$e.point;revision=$e.revision;source_bytes=$bytes;source_digest=$digest;display_digest=$parts[11];projection_digest=$parts[12];caret_digest=$parts[13];stops=[long]$parts[14];widgets=[long]$parts[15];projection_capacity=[long]$parts[18];stop_capacity=[long]$parts[19];widget_heap_bytes=[long]$parts[21];display_capacity=[long]$parts[22]})
+   $proofs.Add([pscustomobject]@{kind=$e.kind;sample=$e.sample;point=$e.point;revision=$e.revision;source_bytes=$bytes;source_digest=$digest;display_bytes=[long]$parts[10];display_digest=$parts[11];projection_digest=$parts[12];caret_digest=$parts[13];stops=[long]$parts[14];widgets=[long]$parts[15];projection_capacity=[long]$parts[18];stop_capacity=[long]$parts[19];widget_heap_bytes=[long]$parts[21];display_capacity=[long]$parts[22]})
   }elseif($Lines[$i+1]-cne ('DONE,1,'+$run+','+$m.samples+','+$m.warmups)){throw 'Edit-cost completion differs'}
  }
  foreach($s in $scopes){
-  if($s.parent){$parent=$scopes[$s.parent-1];if($s.wall_ns-gt $parent.wall_ns-or $s.process_ns-gt $parent.process_ns+31250000-or $s.source_chunks-gt $parent.source_chunks){throw 'Edit-cost child exceeds inclusive parent'}}
+  if($s.parent){
+   $parent=$scopes[$s.parent-1];if($s.wall_ns-gt $parent.wall_ns-or $s.process_ns-gt $parent.process_ns+31250000-or $s.source_chunks-gt $parent.source_chunks){throw 'Edit-cost child exceeds inclusive parent'}
+   if($m.measurement-ceq 'allocation'){foreach($field in @('allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated')){if($s[$field]-gt $parent[$field]){throw 'Edit-cost child allocation exceeds inclusive parent'}}}
+  }
  }
  if($scopes[0].process_ns-gt 31250000-or $scopes[1].process_ns-lt 62500000-or $scopes[1].wall_ns-lt 150000000){throw 'Edit-cost CPU calibration differs'}
  if($m.measurement-ceq 'allocation'-and ($scopes[2].allocations-lt 1-or $scopes[2].bytes_allocated-lt 4096-or $scopes[2].deallocations-lt 1-or $scopes[2].bytes_deallocated-lt 4096-or $scopes[3].allocations-lt 1-or $scopes[3].bytes_allocated-lt $fixture.source_bytes)){throw 'Edit-cost allocation calibration differs'}
