@@ -53,12 +53,14 @@ pub(super) fn parse(snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> S
     let init = parser.mdedit_init_allocations();
     let decoded = Cell::new(Stats::default());
     let ownership = ownership::Counters::default();
+    let builder = super::builder::Counters::default();
     let before = INSTRUMENTED_SYSTEM.stats();
     let syntax = build_snapshot_impl(
         snapshot.revision(),
         &source,
         CountedEvents::new(parser.into_offset_iter(), &decoded),
         Some(&ownership),
+        Some(&builder),
     );
     // build_snapshot owns the iterator: parser teardown is included here,
     // including an early fallback. Destruction of yielded events belongs to
@@ -143,6 +145,13 @@ pub(super) fn parse(snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> S
     );
     eprintln!("init-end,{call},complete");
     ownership.emit(call);
+    super::builder::emit(
+        call,
+        &builder,
+        ownership.requests(),
+        syntax_and_parser_drop,
+        &syntax,
+    );
     eprintln!("alloc-end,{call},complete");
     syntax
 }

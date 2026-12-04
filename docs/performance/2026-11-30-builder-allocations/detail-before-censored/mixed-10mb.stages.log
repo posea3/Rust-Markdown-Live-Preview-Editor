@@ -1,0 +1,8 @@
+begin,mixed-10mb,sample,0,load,document
+alloc-outer,mixed-10mb,sample,0,load,document,10427,3,12,10527192,68144,65520
+begin,mixed-10mb,sample,0,load,snapshot
+alloc-outer,mixed-10mb,sample,0,load,snapshot,0,0,0,0,0,0
+begin,mixed-10mb,sample,0,load,parse
+alloc-begin,1,streaming
+alloc-metric,1,source_text,3,2,0,10000096,96,0
+alloc-metric,1,

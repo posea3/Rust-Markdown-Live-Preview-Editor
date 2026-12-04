@@ -168,7 +168,7 @@ fn metadata_survives_dynamic_source_drop_and_early_fallback_keeps_observer_scope
     ]
     .into_iter()
     .inspect(|_| seen.set(seen.get() + 1));
-    let syntax = build_snapshot_impl(Revision::initial(), "x", events, Some(&profile));
+    let syntax = build_snapshot_impl(Revision::initial(), "x", events, Some(&profile), None);
     assert_eq!(
         syntax.status(),
         crate::ParseStatus::RawFallback(RawFallbackReason::MismatchedEndTag)

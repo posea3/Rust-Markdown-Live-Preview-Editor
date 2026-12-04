@@ -73,6 +73,11 @@ impl Default for Counters {
     }
 }
 impl Counters {
+    pub fn requests(&self) -> Stats {
+        self.cells.iter().fold(Stats::default(), |sum, cell| {
+            super::allocation::add_counts(sum, cell.get().requests)
+        })
+    }
     #[cfg(test)]
     pub fn get(&self, field: Field, representation: Representation) -> Metric {
         self.cells[field as usize * 3 + representation as usize].get()
