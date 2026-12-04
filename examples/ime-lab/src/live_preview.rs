@@ -404,6 +404,7 @@ pub(crate) struct EditCostProof {
     pub(crate) stop_capacity: usize,
     pub(crate) widget_heap_bytes: usize,
     pub(crate) display_capacity: usize,
+    pub(crate) reveal_heap_bytes: usize,
 }
 
 #[cfg(feature = "edit-cost-profiling")]
@@ -501,6 +502,7 @@ impl LivePreviewState {
             stop_capacity: frame.stops.profile_capacity(),
             widget_heap_bytes: a.profile_widget_heap_capacity(),
             display_capacity: frame.display_text.capacity(),
+            reveal_heap_bytes: a.profile_reveal_heap_capacity(),
         })
     }
 }

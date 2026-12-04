@@ -1163,6 +1163,18 @@ impl Projection {
         self.text.capacity()
     }
 
+    /// Requested outer/group delimiter capacities; excludes unrelated projection storage.
+    #[cfg(feature = "cost-profiling")]
+    #[must_use]
+    pub fn profile_reveal_heap_capacity(&self) -> usize {
+        capacity_sum(
+            std::iter::once(capacity_bytes::<RevealGroup>(self.reveal_groups.capacity())).chain(
+                self.reveal_groups
+                    .iter()
+                    .map(|g| capacity_bytes::<DelimiterSpan>(g.delimiters.capacity())),
+            ),
+        )
+    }
     /// Requested widget Vec and recursively owned payload capacities. Excludes
     /// allocator overhead, other projection vectors and the source AST.
     #[cfg(feature = "cost-profiling")]
@@ -1299,6 +1311,8 @@ fn group_reveal_delimiters(
     owners: &OwnerLookup<'_>,
     delimiters: &DelimiterSnapshot,
 ) -> Result<BTreeMap<RevealGroupKey, PendingRevealGroup>, ProjectionFallbackReason> {
+    #[cfg(feature = "cost-profiling")]
+    let _scope = crate::cost_profile::DetailScope::new("reveal.btree");
     let mut grouped: BTreeMap<RevealGroupKey, PendingRevealGroup> = BTreeMap::new();
 
     for delimiter in delimiters.spans() {
@@ -1320,6 +1334,12 @@ fn group_reveal_delimiters(
             .push(*delimiter);
     }
 
+    #[cfg(feature = "cost-profiling")]
+    crate::cost_profile::record_grouping(
+        delimiters.spans().len(),
+        grouped.len(),
+        grouped.values().map(|g| g.2.capacity()).sum(),
+    );
     Ok(grouped)
 }
 

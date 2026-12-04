@@ -12,7 +12,7 @@ function Get-Phase8EditCostSchedule {
  }
 }
 function Get-Phase8EditCostComparison {
- param([object[]]$Roots)
+ param([object[]]$Roots,[ValidateSet(1,2)][int]$Protocol=1)
  $schedule=@(Get-Phase8EditCostSchedule);$map=@{}
  if($Roots.Count-ne 24){throw 'Edit-cost complete CPU/allocation membership differs'}
  foreach($r in $Roots){
@@ -39,7 +39,7 @@ function Get-Phase8EditCostComparison {
   $aa=$map["allocation/edit-$block-$role-baseline"];$bb=$map["allocation/edit-$block-$role-optimized"]
   foreach($two in @(@($a,$b),@($aa,$bb))){if($two[0].semantics-cne $two[1].semantics-or $two[0].source_chunks-ne $two[1].source_chunks){throw 'Edit-cost paired semantics/work differ'}}
   $saved=([decimal]$a.process_ns-[decimal]$b.process_ns)/1000000
-  $capacity=$true;foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')){$capacity=$capacity-and [long]$bb.$field-le [long]$aa.$field}
+  $capacity=$true;foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')+$(if($Protocol-eq 2){@('reveal_heap_bytes')}else{@()})){$capacity=$capacity-and [long]$bb.$field-le [long]$aa.$field}
   $pairs.Add([pscustomobject]@{block=$block;role=$role;baseline_cpu_ms=([decimal]$a.process_ns/1000000);optimized_cpu_ms=([decimal]$b.process_ns/1000000);cpu_saved_ms=$saved;cpu_non_regression=($saved-ge -31.25);baseline_requests=[long]$aa.requests;optimized_requests=[long]$bb.requests;baseline_bytes=[long]$aa.bytes_allocated;optimized_bytes=[long]$bb.bytes_allocated;allocation_reduction=([long]$bb.requests-lt [long]$aa.requests-and [long]$bb.bytes_allocated-lt [long]$aa.bytes_allocated);capacity_non_regression=$capacity;baseline_wall_ms=([decimal]$a.wall_ns/1000000);optimized_wall_ms=([decimal]$b.wall_ns/1000000)})
  }}
  $total=@($pairs|Where-Object role -CEQ total)

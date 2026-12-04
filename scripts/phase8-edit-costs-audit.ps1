@@ -2,7 +2,9 @@
 . (Join-Path $PSScriptRoot phase8-edit-costs-evidence.ps1)
 . (Join-Path $PSScriptRoot phase8-edit-costs-provenance.ps1)
 function Get-Phase8EditCostStageColumns {
+ param([ValidateSet(1,2)][int]$Protocol=1)
  'cohort','measurement','fixture','role','policy','allocation_measured','seq','parent','kind','sample','stage','wall_ns','user_ns','kernel_ns','process_ns','observer_ns','allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated','bytes_reallocated','source_calls','source_input_bytes','source_chunks','source_wall_ns','source_generation','source_overflowed'
+ if($Protocol-eq 2){'work_generation','grapheme_passes','grapheme_bytes','boundary_emits','owner_queries','reveal_groups','reveal_slots','work_overflowed'}
 }
 function Get-Phase8EditCostToolFiles {
  @('scripts/build-phase8-edit-costs.ps1','scripts/profile-phase8-edit-costs.ps1','scripts/phase8-edit-costs.ps1','scripts/phase8-edit-costs-provenance.ps1','scripts/phase8-edit-costs-evidence.ps1','scripts/phase8-edit-costs-audit.ps1','scripts/phase8-evidence-identities.ps1','scripts/phase8-native-models.ps1','scripts/phase8-native-models.cs','scripts/tests/phase8-edit-costs.ps1','scripts/tests/phase8-edit-costs-reader.ps1','scripts/tests/phase8-edit-costs-provenance.ps1','scripts/tests/phase8-edit-costs-evidence.ps1','scripts/tests/phase8-edit-costs-audit.ps1','scripts/tests/fixtures/edit-costs-source-86f84.json','docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1')
@@ -13,7 +15,7 @@ function Get-Phase8EditCostRawFiles {
  foreach($s in @(Get-Phase8EditCostSchedule)){foreach($name in @('.edit-cost-run','capture.json','process.json','cpu.csv','stdout.log','stderr.log')){$s.cohort+'/'+$name}}
 }
 function Assert-Phase8EditCostOwnedRoot {
- param([string]$Directory,[string]$Measurement,[string]$Repository)
+ param([string]$Directory,[string]$Measurement,[string]$Repository,[ValidateSet(1,2)][int]$Protocol=1)
  $root=[IO.Path]::GetFullPath($Directory)
  $boundary=[IO.Path]::GetFullPath($Repository).TrimEnd([IO.Path]::DirectorySeparatorChar)
  if(-not $root.StartsWith($boundary+[IO.Path]::DirectorySeparatorChar,[StringComparison]::Ordinal)){throw 'Edit-cost archive outside repository boundary'}
@@ -27,7 +29,7 @@ function Assert-Phase8EditCostOwnedRoot {
  if(-not $matchedAncestor){throw 'Edit-cost declared repository is not an actual archive ancestor'}
  foreach($child in @(Get-ChildItem -LiteralPath $root -Force -Recurse)){if($child.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Edit-cost linked archive child'}}
  $marker=Join-Path $root '.edit-cost-archive'
- if(-not (Test-Path -LiteralPath $marker -PathType Leaf)-or [IO.File]::ReadAllText($marker)-cne ('phase8-edit-costs-v1/'+$Measurement)){throw 'Edit-cost archive ownership differs'}
+ if(-not (Test-Path -LiteralPath $marker -PathType Leaf)-or [IO.File]::ReadAllText($marker)-cne ('phase8-edit-costs-v'+$Protocol+'/'+$Measurement)){throw 'Edit-cost archive ownership differs'}
  return $root
 }
 function Remove-Phase8EditCostCertificates {
@@ -42,7 +44,7 @@ function Remove-Phase8EditCostCertificates {
  }}
 }
 function Read-Phase8EditCostArchive {
- param([string]$Directory,[string]$Measurement,[string]$Repository)
+ param([string]$Directory,[string]$Measurement,[string]$Repository,[ValidateSet(1,2)][int]$Protocol=1)
  $raw=@(Get-Phase8EditCostRawFiles);$derived=@('verification.json','comparison.json','roots.csv','stages.csv','proofs.csv','cohorts.csv')
  $allowed=@($raw)+@('raw.manifest.json','validation.json')+$derived+@($derived|ForEach-Object {'.'+$_+'.pending'})
  if($Measurement-ceq 'cpu'){$allowed+=@('audit-evidence.ps1','pair-complete.json','.pair-complete.json.pending')}
@@ -60,8 +62,8 @@ function Read-Phase8EditCostArchive {
  $builds=@{}
  foreach($kind in @('cpu','allocation')){
   $build=Get-Content (Join-Path $Directory ($kind+'-build.json')) -Raw|ConvertFrom-Json -AsHashtable
-  if($build.schema-ne 1-or $build.protocol-ne 1-or $build.measurement-cne $kind-or $build.features-cne (@(Get-Phase8EditCostFeatures $kind)-join ',')-or $build.binary_sha256-cnotmatch '^[A-F0-9]{64}$'-or $build.source_commit-cne $env.source_commit-or $build.lock_sha256-cne 'A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87'-or $build.lock_sha256-cne (Get-FileHash (Join-Path $Directory Cargo.lock.snapshot)).Hash-or $build.lock_sha256-cne $env.lock_sha256-or $build.recipe_sha256-cne $build.source_sha256['scripts/build-phase8-edit-costs.ps1']){throw 'Edit-cost frozen build/lock/recipe differs'}
-  Assert-Phase8EditCostProducer $build $Repository
+  if($build.schema-ne 1-or $build.protocol-ne $Protocol-or $build.measurement-cne $kind-or $build.features-cne (@(Get-Phase8EditCostFeatures $kind)-join ',')-or $build.binary_sha256-cnotmatch '^[A-F0-9]{64}$'-or $build.source_commit-cne $env.source_commit-or $build.lock_sha256-cne 'A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87'-or $build.lock_sha256-cne (Get-FileHash (Join-Path $Directory Cargo.lock.snapshot)).Hash-or $build.lock_sha256-cne $env.lock_sha256-or $build.recipe_sha256-cne $build.source_sha256['scripts/build-phase8-edit-costs.ps1']){throw 'Edit-cost frozen build/lock/recipe differs'}
+  Assert-Phase8EditCostProducer $build $Repository -Protocol $Protocol
   $null=Get-Phase8EditCostArtifact -Lines ([IO.File]::ReadAllLines((Join-Path $Directory ($kind+'-cargo.jsonl')))) -Measurement $kind
   $builds[$kind]=$build
  }
@@ -77,7 +79,7 @@ function Read-Phase8EditCostArchive {
   if($m.formal-isnot [bool]-or -not $m.formal-or $m.measurement-cne $Measurement-or $m.features-cne $features-or $m.source_commit-cne $env.source_commit-or $m.binary_sha256-cne $builds[$Measurement].binary_sha256-or $p.logical_processors-ne $env.logical_processors-or [IO.File]::ReadAllText((Join-Path $dir '.edit-cost-run'))-cne $m.run_id-or (Get-Item -LiteralPath (Join-Path $dir stderr.log)).Length-ne 0){throw 'Edit-cost captured build/run identity differs'}
   $text=[Text.UTF8Encoding]::new($false,$true).GetString([IO.File]::ReadAllBytes((Join-Path $dir stdout.log)))
   if(-not $text.EndsWith("`n")){throw 'Edit-cost torn final wire record'}
-  $r=Read-Phase8EditCostRecords -Lines ([IO.File]::ReadAllLines((Join-Path $dir stdout.log))) -Cpu @(Import-Csv -LiteralPath (Join-Path $dir cpu.csv)) -Capture $m -Process $p
+  $r=Read-Phase8EditCostRecords -Lines ([IO.File]::ReadAllLines((Join-Path $dir stdout.log))) -Cpu @(Import-Csv -LiteralPath (Join-Path $dir cpu.csv)) -Capture $m -Process $p -Protocol $Protocol
   $json=[Text.Json.JsonDocument]::Parse($captureText)
   try{$started=[DateTimeOffset]::Parse($json.RootElement.GetProperty('started_utc').GetString(),[Globalization.CultureInfo]::InvariantCulture).ToFileTime()}finally{$json.Dispose()}
   if($started-gt [long]$p.process_creation_100ns){throw 'Edit-cost capture starts after process creation'}
@@ -91,20 +93,20 @@ function Read-Phase8EditCostArchive {
   $root=[ordered]@{cohort=$s.cohort;measurement=$Measurement;fixture=$s.fixture;role=$s.role;policy=$s.policy;semantics=$semantic[0];observed_peak_working_set_bytes=[long]$p.observed_peak_working_set_bytes}
   foreach($field in @('process_ns','wall_ns','bytes_allocated','source_calls','source_input_bytes','source_chunks')){$root[$field]=EditMedian @($samples|ForEach-Object {$_.$field})}
   $root.requests=EditMedian @($samples|ForEach-Object {[long]$_.allocations+[long]$_.reallocations})
-  foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')){$root[$field]=EditMedian @($edits|ForEach-Object {$_.$field})}
+  foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')+$(if($Protocol-eq 2){@('reveal_heap_bytes')}else{@()})){$root[$field]=EditMedian @($edits|ForEach-Object {$_.$field})}
   $roots.Add([pscustomobject]$root)
  }
  [pscustomobject]@{roots=$roots.ToArray();stages=$stages.ToArray();proofs=$proofs.ToArray();lifetimes=$lifetimes.ToArray();environment_sha256=(Get-FileHash (Join-Path $Directory environment.json)).Hash;builds=$builds;raw_files=$raw.Count;tools=$tools.Count}
 }
 function Invoke-Phase8EditCostAudit {
- param([string]$CpuDirectory,[string]$AllocationDirectory,[string]$Repository)
+ param([string]$CpuDirectory,[string]$AllocationDirectory,[string]$Repository,[ValidateSet(1,2)][int]$Protocol=1)
  # Validate both complete trees and ownership before invalidating either root.
- $left=Assert-Phase8EditCostOwnedRoot $CpuDirectory cpu $Repository;$right=Assert-Phase8EditCostOwnedRoot $AllocationDirectory allocation $Repository
+ $left=Assert-Phase8EditCostOwnedRoot $CpuDirectory cpu $Repository -Protocol $Protocol;$right=Assert-Phase8EditCostOwnedRoot $AllocationDirectory allocation $Repository -Protocol $Protocol
  if($left-ceq $right-or $left.StartsWith($right+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)-or $right.StartsWith($left+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Edit-cost archive roots overlap'}
  $dirs=@($left,$right)
  try{
   Remove-Phase8EditCostCertificates $dirs
-  $cpu=Read-Phase8EditCostArchive $left cpu $Repository;$allocation=Read-Phase8EditCostArchive $right allocation $Repository
+  $cpu=Read-Phase8EditCostArchive $left cpu $Repository -Protocol $Protocol;$allocation=Read-Phase8EditCostArchive $right allocation $Repository -Protocol $Protocol
   if($cpu.environment_sha256-cne $allocation.environment_sha256-or $cpu.builds.cpu.binary_sha256-cne $allocation.builds.cpu.binary_sha256-or $cpu.builds.allocation.binary_sha256-cne $allocation.builds.allocation.binary_sha256){throw 'Edit-cost experiments use different frozen producers'}
   $ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lives=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$previous=0L
   foreach($life in @($cpu.lifetimes)+@($allocation.lifetimes)){
@@ -112,15 +114,15 @@ function Invoke-Phase8EditCostAudit {
    $previous=$life.exited
   }
   Assert-Phase8EditCostProofAgreement (@($cpu.proofs)+@($allocation.proofs))
-  $comparison=Get-Phase8EditCostComparison (@($cpu.roots)+@($allocation.roots))
+  $comparison=Get-Phase8EditCostComparison (@($cpu.roots)+@($allocation.roots)) -Protocol $Protocol
   for($i=0;$i-lt 2;$i++){
    $data=@($cpu,$allocation)[$i];$dir=$dirs[$i]
    $data.roots|Export-Csv -LiteralPath (Join-Path $dir '.roots.csv.pending') -NoTypeInformation
-   $data.stages|Select-Object -Property @(Get-Phase8EditCostStageColumns)|Export-Csv -LiteralPath (Join-Path $dir '.stages.csv.pending') -NoTypeInformation
+   $data.stages|Select-Object -Property @(Get-Phase8EditCostStageColumns -Protocol $Protocol)|Export-Csv -LiteralPath (Join-Path $dir '.stages.csv.pending') -NoTypeInformation
    $data.proofs|Export-Csv -LiteralPath (Join-Path $dir '.proofs.csv.pending') -NoTypeInformation
    Get-Phase8EditCostSchedule|Export-Csv -LiteralPath (Join-Path $dir '.cohorts.csv.pending') -NoTypeInformation
    $comparison|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $dir '.comparison.json.pending')
-   @{schema=2;protocol=1;state='prepared';authoritative=$false;measurement=@('cpu','allocation')[$i];prepared_cohorts=12;raw_files=$data.raw_files;tools=$data.tools;source_commit=$data.builds.cpu.source_commit;environment_sha256=$data.environment_sha256}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $dir '.verification.json.pending')
+   @{schema=2;protocol=$Protocol;state='prepared';authoritative=$false;measurement=@('cpu','allocation')[$i];prepared_cohorts=12;raw_files=$data.raw_files;tools=$data.tools;source_commit=$data.builds.cpu.source_commit;environment_sha256=$data.environment_sha256}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $dir '.verification.json.pending')
   }
   foreach($dir in $dirs){foreach($name in @('roots.csv','stages.csv','proofs.csv','cohorts.csv','comparison.json')){Move-Item -LiteralPath (Join-Path $dir ('.'+$name+'.pending')) -Destination (Join-Path $dir $name)}}
   # Per-side records are explicitly non-authoritative. Only the final atomic

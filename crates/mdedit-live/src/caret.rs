@@ -82,12 +82,27 @@ impl ProjectedCaretStops {
                 stops: mapped.collect(),
             };
         }
-        // The filtered map iterator cannot supply an exact size hint. Count
-        // graphemes once to request exactly one stop per end plus source zero.
-        let capacity = projection.text().graphemes(true).count().saturating_add(1);
-        let mut stops = Vec::with_capacity(capacity);
-        stops.extend(mapped);
-
+        let capacity = {
+            #[cfg(feature = "cost-profiling")]
+            let _scope = crate::cost_profile::DetailScope::new("caret.prepare");
+            let capacity = projection.text().graphemes(true).count().saturating_add(1);
+            #[cfg(feature = "cost-profiling")]
+            crate::cost_profile::record_grapheme(projection.text().len(), 0);
+            capacity
+        };
+        let stops = {
+            #[cfg(feature = "cost-profiling")]
+            let _scope = crate::cost_profile::DetailScope::new("caret.materialize");
+            let mut stops = Vec::with_capacity(capacity);
+            stops.extend(mapped);
+            #[cfg(feature = "cost-profiling")]
+            crate::cost_profile::record_grapheme(projection.text().len(), stops.len());
+            stops
+        };
+        {
+            #[cfg(feature = "cost-profiling")]
+            let _scope = crate::cost_profile::DetailScope::new("caret.compact");
+        }
         Self { stops }
     }
 
