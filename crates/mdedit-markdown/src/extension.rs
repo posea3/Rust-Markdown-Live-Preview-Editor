@@ -508,7 +508,14 @@ impl ExtensionSet {
             let mode = extension.scan_mode();
 
             let candidates = profile
-                .measure("scanner", Some(scanner_index), || extension.scan(&context))
+                .measure("scanner", Some(scanner_index), || {
+                    let result = extension.scan(&context);
+                    #[cfg(feature = "cost-profiling")]
+                    if let Ok(candidates) = &result {
+                        crate::cost_profile::candidates(candidates.len());
+                    }
+                    result
+                })
                 .map_err(|error| ExtensionError::ScannerFailed {
                     extension: id,
                     error,
@@ -580,26 +587,9 @@ impl ExtensionSet {
         });
 
         let mut accepted = profile.measure("conflict_merge", None, || {
-            let mut accepted: Vec<ExtensionMatch> = Vec::new();
-            let mut conflicts = OverlapIndex::new(pending.iter().map(|candidate| candidate.range));
-            for (slot, candidate) in pending.into_iter().enumerate() {
-                let conflict = conflicts.first_matching(candidate.range, |ordinal| {
-                    !can_coexist(&accepted[ordinal], &candidate)
-                });
-
-                if let Some(ordinal) = conflict {
-                    issues.push(ExtensionIssue {
-                        kind: candidate.kind,
-                        range: candidate.range,
-                        reason: ExtensionIssueReason::Conflict {
-                            kept: accepted[ordinal].kind,
-                        },
-                    });
-                } else {
-                    conflicts.activate(slot, accepted.len());
-                    accepted.push(candidate);
-                }
-            }
+            let accepted = merge_pending(pending, &mut issues);
+            #[cfg(feature = "cost-profiling")]
+            crate::cost_profile::accepted(accepted.len(), accepted.capacity());
             accepted
         });
 
@@ -623,17 +613,107 @@ impl ExtensionSet {
     }
 }
 
-fn can_coexist(left: &ExtensionMatch, right: &ExtensionMatch) -> bool {
-    if left.range == right.range {
-        return false;
+fn merge_pending(
+    pending: Vec<ExtensionMatch>,
+    issues: &mut Vec<ExtensionIssue>,
+) -> Vec<ExtensionMatch> {
+    #[cfg(feature = "cost-profiling")]
+    if crate::cost_profile::is_baseline() {
+        return merge_pending_legacy(pending, issues);
     }
+    let mut pending = pending;
+    let mut conflicts = OverlapIndex::new(pending.iter().map(|candidate| candidate.range));
+    let mut kept = Vec::<KeptConflict>::new();
+    let mut slot = 0;
+    pending.retain(|candidate| {
+        let here = slot;
+        slot += 1;
+        let conflict = conflicts.first_matching(candidate.range, |ordinal| {
+            let prior = &kept[ordinal];
+            !coexist_ranges(
+                prior.range,
+                prior.overlap,
+                candidate.range,
+                candidate.overlap,
+            )
+        });
+        if let Some(ordinal) = conflict {
+            issues.push(ExtensionIssue {
+                kind: candidate.kind,
+                range: candidate.range,
+                reason: ExtensionIssueReason::Conflict {
+                    kept: kept[ordinal].kind,
+                },
+            });
+            false
+        } else {
+            conflicts.activate(here, kept.len());
+            kept.push(KeptConflict {
+                kind: candidate.kind,
+                range: candidate.range,
+                overlap: candidate.overlap,
+            });
+            true
+        }
+    });
+    // The input buffer can contain many rejected candidates. Keep only the
+    // accepted output capacity; never reserve by the original candidate count.
+    pending.shrink_to_fit();
+    pending
+}
+struct KeptConflict {
+    kind: ExtensionKind,
+    range: TextRange,
+    overlap: ExtensionOverlapPolicy,
+}
 
-    let contained =
-        range_contains(left.range, right.range) || range_contains(right.range, left.range);
+#[cfg(feature = "cost-profiling")]
+fn merge_pending_legacy(
+    pending: Vec<ExtensionMatch>,
+    issues: &mut Vec<ExtensionIssue>,
+) -> Vec<ExtensionMatch> {
+    let mut accepted: Vec<ExtensionMatch> = Vec::new();
+    let mut conflicts = OverlapIndex::new(pending.iter().map(|candidate| candidate.range));
+    for (slot, candidate) in pending.into_iter().enumerate() {
+        let conflict = conflicts.first_matching(candidate.range, |ordinal| {
+            !can_coexist(&accepted[ordinal], &candidate)
+        });
 
-    contained
-        && left.overlap == ExtensionOverlapPolicy::AllowContained
-        && right.overlap == ExtensionOverlapPolicy::AllowContained
+        if let Some(ordinal) = conflict {
+            issues.push(ExtensionIssue {
+                kind: candidate.kind,
+                range: candidate.range,
+                reason: ExtensionIssueReason::Conflict {
+                    kept: accepted[ordinal].kind,
+                },
+            });
+        } else {
+            conflicts.activate(slot, accepted.len());
+            accepted.push(candidate);
+        }
+    }
+    accepted
+}
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn kept_conflict_metadata_has_compact_layout() {
+    assert_eq!(size_of::<KeptConflict>(), 48);
+}
+#[cfg(any(test, feature = "cost-profiling"))]
+fn can_coexist(left: &ExtensionMatch, right: &ExtensionMatch) -> bool {
+    coexist_ranges(left.range, left.overlap, right.range, right.overlap)
+}
+fn coexist_ranges(
+    left: TextRange,
+    left_policy: ExtensionOverlapPolicy,
+    right: TextRange,
+    right_policy: ExtensionOverlapPolicy,
+) -> bool {
+    left != right
+        && (range_contains(left, right) || range_contains(right, left))
+        && left_policy == ExtensionOverlapPolicy::AllowContained
+        && right_policy == ExtensionOverlapPolicy::AllowContained
 }
 
 fn ranges_overlap(left: TextRange, right: TextRange) -> bool {
@@ -684,6 +764,24 @@ pub struct ExtensionSnapshot {
 }
 
 impl ExtensionSnapshot {
+    /// Requested owned heap capacity, including unused attribute/string space.
+    #[cfg(feature = "cost-profiling")]
+    #[must_use]
+    pub fn profile_heap_capacity(&self) -> usize {
+        self.matches.capacity() * size_of::<ExtensionMatch>()
+            + self.issues.capacity() * size_of::<ExtensionIssue>()
+            + self
+                .matches
+                .iter()
+                .map(|m| {
+                    m.attributes.capacity() * size_of::<ExtensionAttribute>()
+                        + m.attributes
+                            .iter()
+                            .map(|a| a.value.capacity())
+                            .sum::<usize>()
+                })
+                .sum::<usize>()
+    }
     /// Configuration provenance captured when this snapshot was scanned.
     #[must_use]
     pub const fn configuration_id(&self) -> ExtensionConfigId {

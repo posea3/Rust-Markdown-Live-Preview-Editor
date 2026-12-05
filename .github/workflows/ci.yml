@@ -177,6 +177,24 @@ jobs:
       - name: Grapheme reveal canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1
+      - name: Group parse scan protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-markdown --features cost-profiling --test cost_profile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-group-parse-scan-protocol.ps1
+      - name: Group parse scan acceptance models
+        shell: pwsh
+        run: ./scripts/tests/phase8-group-parse-scan-evidence.ps1
+      - name: Group parse scan archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-group-parse-scan-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-group-parse-scan-cpu -AllocationEvidence ./docs/performance/2026-12-04-group-parse-scan-allocation
+          ./scripts/tests/phase8-group-parse-scan-review.ps1
+          ./scripts/tests/phase8-group-parse-scan-diagnostics.ps1
+      - name: Group parse scan canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-04-group-parse-scan-cpu/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

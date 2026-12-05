@@ -1,13 +1,14 @@
 #Requires -Version 7.3
-param([string]$CpuEvidence,[string]$AllocationEvidence,[ValidateSet(1,2)][int]$Protocol=1,[string]$ScratchRoot)
+param([string]$CpuEvidence,[string]$AllocationEvidence,[ValidateSet(1,2,3)][int]$Protocol=1,[string]$ScratchRoot,[switch]$ExpectedCpuSpeedup)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $helper=Join-Path $repo scripts/phase8-edit-costs-audit.ps1
 if(Test-Path -LiteralPath $helper){. $helper}
 $expectedColumns='cohort,measurement,fixture,role,policy,allocation_measured,seq,parent,kind,sample,stage,wall_ns,user_ns,kernel_ns,process_ns,observer_ns,allocations,deallocations,reallocations,bytes_allocated,bytes_deallocated,bytes_reallocated,source_calls,source_input_bytes,source_chunks,source_wall_ns,source_generation,source_overflowed'
-if($Protocol-eq 2){$expectedColumns+=',work_generation,grapheme_passes,grapheme_bytes,boundary_emits,owner_queries,reveal_groups,reveal_slots,work_overflowed'}
+if($Protocol-ge 2){$expectedColumns+=',work_generation,grapheme_passes,grapheme_bytes,boundary_emits,owner_queries,reveal_groups,reveal_slots,work_overflowed'}
+if($Protocol-eq 3){$expectedColumns+=',inline_groups,markdown_generation,parse_events,parse_nodes,scan_candidates,scan_accepted,scan_match_slots,markdown_overflowed'}
 if((@(Get-Phase8EditCostStageColumns -Protocol $Protocol)-join ',')-cne $expectedColumns){throw 'Edit-cost stable stage column contract differs'}
-if(-not $ScratchRoot){$ScratchRoot=if($Protocol-eq 2){'target/phase-08-grapheme-reveal-costs'}else{'target/phase-08-edit-source-costs'}}
+if(-not $ScratchRoot){$ScratchRoot=if($Protocol-eq 3){'target/phase-08-group-parse-scan-costs'}elseif($Protocol-eq 2){'target/phase-08-grapheme-reveal-costs'}else{'target/phase-08-edit-source-costs'}}
 $testBoundary=if([IO.Path]::IsPathRooted($ScratchRoot)){[IO.Path]::GetFullPath($ScratchRoot)}else{[IO.Path]::GetFullPath((Join-Path $repo $ScratchRoot))}
 if(-not $testBoundary.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::Ordinal)){throw 'Edit-cost test scratch outside repository'}
 $root=Join-Path $testBoundary ('audit-model-'+[guid]::NewGuid().ToString('N'))
@@ -33,9 +34,10 @@ if($CpuEvidence-and $AllocationEvidence){
  Copy-Item -LiteralPath $canonicalCpu -Destination (Join-Path $copyRoot cpu) -Recurse -Force;Copy-Item -LiteralPath $canonicalAllocation -Destination (Join-Path $copyRoot allocation) -Recurse -Force
  $cc=Join-Path $copyRoot cpu;$aa=Join-Path $copyRoot allocation
  $verified=Invoke-Phase8EditCostAudit -CpuDirectory $cc -AllocationDirectory $aa -Repository $repo -Protocol $Protocol
- if($Protocol-eq 2){Assert-Phase8TraversalPublishedVerdict $verified}
+ if($Protocol-ge 2){Assert-Phase8TraversalPublishedVerdict $verified -ExpectedSpeedup ([bool]$ExpectedCpuSpeedup)}
  if($verified.cohorts-ne 24){throw 'Verbatim positive archive membership differs'};$cases++
  foreach($dir in @($cc,$aa)){
+  if($Protocol-lt 3-and (Get-Content (Join-Path $dir proofs.csv) -TotalCount 1)-like '*extension_heap_bytes*'){throw 'Edit-cost old protocol exported an unmeasured extension metric'}
   if($Protocol-eq 1-and (Get-Content (Join-Path $dir proofs.csv) -TotalCount 1)-like '*reveal_heap_bytes*'){throw 'Edit-cost V1 exported an unmeasured retained metric'}
   if(((Get-Content (Join-Path $dir stages.csv) -TotalCount 1)-replace '"','')-cne $expectedColumns){throw 'Edit-cost actual stage CSV column order differs'}
  }

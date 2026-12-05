@@ -177,7 +177,7 @@ fn build_reveal_groups(
                 id,
                 owner,
                 source_range,
-                delimiters,
+                delimiters: delimiters.into(),
                 revealed: policy == RevealPolicy::SourceVisible,
             })
         })

@@ -113,6 +113,37 @@ PowerShell7.3/.NET7+, full Git history and the pinned root lock are required:
 pwsh -NoProfile -File docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1
 ```
 
+For a **new protocol2 experiment**, use a clean checkout of PR38 commit
+`0b98cc3fa9d50a79c6bcf4e38efad7db0d802d92`, its pinned root lock and its build
+recipe. Later producers may emit a newer protocol; their binaries/manifests
+cannot be relabeled as protocol2. The generic runner retains protocol1 as its
+historical default, so pass `-Protocol 2` explicitly for both measurements:
+
+```powershell
+# Run from the clean PR38 checkout above with PowerShell7.3+ on Windows.
+$experiment = 'target/protocol2-example-' + [guid]::NewGuid().ToString('N')
+$frozen = Join-Path $experiment frozen
+& ./scripts/build-phase8-edit-costs.ps1 -Directory $frozen
+. ./scripts/phase8-edit-costs-evidence.ps1
+foreach ($measurement in @('cpu', 'allocation')) {
+    foreach ($cohort in @(Get-Phase8EditCostSchedule)) {
+        $capture = Join-Path (Join-Path $experiment $measurement) $cohort.cohort
+        & ./scripts/profile-phase8-edit-costs.ps1 `
+            -Protocol 2 `
+            -Binary (Join-Path $frozen ($measurement + '.exe')) `
+            -BuildManifest (Join-Path $frozen ($measurement + '-build.json')) `
+            -Directory $capture -Measurement $measurement `
+            -Fixture $cohort.fixture -Role $cohort.role -Policy $cohort.policy `
+            -Samples $cohort.samples -Warmups $cohort.warmups
+    }
+}
+```
+
+The fresh GUID prevents overwriting an earlier attempt. Keep every output and
+frozen metadata file; these commands capture both complete schedules but do not
+create an audited archive or certify a new verdict. Package source/build/raw
+identities and run the matching pair auditor before making performance claims.
+
 The [CPU](performance/2026-12-04-grapheme-reveal-cpu) and
 [allocation](performance/2026-12-04-grapheme-reveal-allocation) archives retain
 the complete fixed12-process schedules each, reversed1MB role/policy blocks,
@@ -148,9 +179,9 @@ accepted=true/speedup=false/24-cohort verdict in delivery checks; and routed V2
 and task-invoked shared test output into this plan's scratch root. General audit
 still permits recording rejected experiments. Current tool bindings and derived
 outputs were regenerated; runtime/reference code and original captures did not
-change. No second review was run. Minor (deferred): document the explicit
-`-Protocol 2` option for fresh captures; the generic runner still defaults toV1
-for historical/synthetic compatibility.
+change. No second review was run. The group/parse/scan follow-up documented the
+deferred explicit `-Protocol 2` fresh-capture example above, while preserving the
+generic runner's V1 default for historical/synthetic compatibility.
 
 ## Remaining work
 

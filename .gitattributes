@@ -26,3 +26,6 @@ docs/performance/2026-12-04-edit-source-diagnostics/** -text whitespace=cr-at-eo
 docs/performance/2026-12-04-grapheme-reveal-cpu/** -text whitespace=cr-at-eol
 docs/performance/2026-12-04-grapheme-reveal-allocation/** -text whitespace=cr-at-eol
 docs/performance/2026-12-04-grapheme-reveal-diagnostics/** -text whitespace=cr-at-eol
+docs/performance/2026-12-04-group-parse-scan-cpu/** -text whitespace=cr-at-eol
+docs/performance/2026-12-04-group-parse-scan-allocation/** -text whitespace=cr-at-eol
+docs/performance/2026-12-04-group-parse-scan-diagnostics/** -text whitespace=cr-at-eol
