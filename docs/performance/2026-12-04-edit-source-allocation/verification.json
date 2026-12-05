@@ -1,12 +1,12 @@
 {
-  "source_commit": "ee849d91b9a9b0e65071fd3e3a135a02dffdea74",
-  "tools": 24,
-  "measurement": "allocation",
-  "environment_sha256": "182E907988E5335207FA4E8C934924ABC190AA241E30CBBAE1C5914889A7E147",
   "authoritative": false,
+  "measurement": "allocation",
+  "source_commit": "ee849d91b9a9b0e65071fd3e3a135a02dffdea74",
   "state": "prepared",
-  "raw_files": 81,
-  "protocol": 1,
   "schema": 2,
-  "prepared_cohorts": 12
+  "prepared_cohorts": 12,
+  "protocol": 1,
+  "environment_sha256": "182E907988E5335207FA4E8C934924ABC190AA241E30CBBAE1C5914889A7E147",
+  "raw_files": 81,
+  "tools": 24
 }

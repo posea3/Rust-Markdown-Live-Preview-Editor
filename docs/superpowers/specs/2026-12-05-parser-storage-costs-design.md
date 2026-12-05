@@ -35,7 +35,9 @@ in open frames before materializing their unchanged owned Vec. Keep an exact
 legacy baseline path. Preserve SyntaxNode layout/const metadata/Debug/Eq/Clone,
 metadata values/ownership, all event/range/dialect/fallback semantics and the
 independent references. Fixed inline buffering can enlarge transient builder
-frames; midpoint growth adds reallocations/copy work. These costs must be
+scratch; midpoint growth adds reallocations/copy work. Buffer only the first
+eight open depths with fixed stack scratch and keep the original56-byte frame
+Vec; deeper frames retain the original child path. These costs must be
 measured rather than presented as universal improvements. Do not broaden to
 shared metadata/arena representations if their public API/layout costs are
 unsupported by evidence.

@@ -132,6 +132,12 @@ impl SyntaxNode {
         self
     }
 
+    pub(crate) fn with_children(mut self, children: Vec<Self>) -> Self {
+        debug_assert!(self.children.is_empty());
+        self.children = children;
+        self
+    }
+
     pub(crate) fn push_child(&mut self, child: SyntaxNode) {
         if self.children.capacity() == 0 {
             // Most inline and leaf-block containers have one child. Keep wide

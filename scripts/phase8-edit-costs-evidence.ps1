@@ -44,6 +44,9 @@ function Get-Phase8EditCostComparison {
    $samePolicy=@($group|Where-Object policy -CEQ $policy)
    foreach($field in @('inline_groups','reveal_slots','scan_match_slots')){if(@($samePolicy|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost equivalent output storage differs across roles/blocks/kinds'}}
   }}
+  if($Protocol-eq 4){foreach($field in @('inline_groups','reveal_slots','scan_match_slots','reveal_heap_bytes','extension_heap_bytes')){
+   if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost PR39 group/scan baseline differs across parser policies'}
+  }}
  }
  $pairs=[Collections.Generic.List[object]]::new()
  foreach($block in 0..1){foreach($role in @('total','stages')){
@@ -89,6 +92,7 @@ function Assert-Phase8EditCostProofAgreement {
   $a=$retentionRows[$key+'/baseline'];$b=$retentionRows[$key+'/optimized']
   if($null-eq $a-or $null-eq $b){throw 'Edit-cost retained proof policy membership differs'}
   foreach($field in $retainedFields){if([long]$b.$field-gt [long]$a.$field){throw "Edit-cost paired original/edited retained budget regressed: $field"}}
+  if($Protocol-eq 4){foreach($field in @('reveal_heap_bytes','extension_heap_bytes')){if([long]$a.$field-ne [long]$b.$field){throw 'Edit-cost PR39 original/edited group/scan proof differs across parser policies'}}}
  }}
 }
 

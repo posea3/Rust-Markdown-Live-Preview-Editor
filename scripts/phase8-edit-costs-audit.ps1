@@ -13,7 +13,7 @@ function Get-Phase8EditCostToolFiles {
  @('scripts/tests/phase8-edit-costs-boundary.ps1','scripts/tests/phase8-edit-costs-runner.ps1','scripts/tests/phase8-edit-costs-proof-states.ps1','scripts/tests/phase8-edit-costs-publication.ps1','scripts/tests/phase8-edit-costs-parent-counters.ps1','scripts/phase8-edit-costs-diagnostics.ps1','scripts/phase8-edit-costs-diagnostics-inventory.json','scripts/tests/phase8-edit-costs-diagnostics.ps1')
  if($Protocol-ge 3){'scripts/tests/phase8-group-parse-scan-protocol.ps1','scripts/tests/phase8-group-parse-scan-evidence.ps1','scripts/tests/phase8-group-parse-scan-audit.ps1','docs/performance/2026-12-04-group-parse-scan-cpu/audit-evidence.ps1','scripts/phase8-group-parse-scan-diagnostics.ps1','scripts/phase8-group-parse-scan-diagnostics-inventory.json','scripts/tests/phase8-group-parse-scan-diagnostics.ps1'}
  if($Protocol-ge 3){'scripts/tests/phase8-group-parse-scan-review.ps1'}
- if($Protocol-eq 4){'scripts/tests/phase8-parser-storage-protocol.ps1'}
+ if($Protocol-eq 4){'scripts/tests/phase8-parser-storage-protocol.ps1','scripts/tests/phase8-parser-storage-evidence.ps1','scripts/phase8-parser-storage-evidence.ps1','scripts/build-phase8-parser-storage-diagnostics.ps1'}
  if($Protocol-ge 2){'scripts/tests/phase8-grapheme-reveal-protocol.ps1','scripts/tests/phase8-grapheme-reveal-evidence.ps1','scripts/tests/phase8-grapheme-reveal-audit.ps1','docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1'}
  if($Protocol-ge 2){'scripts/tests/phase8-grapheme-reveal-review.ps1'}
  if($Protocol-ge 2){'scripts/phase8-grapheme-reveal-diagnostics.ps1','scripts/phase8-grapheme-reveal-diagnostics-inventory.json','scripts/tests/phase8-grapheme-reveal-diagnostics.ps1'}
@@ -123,6 +123,10 @@ function Invoke-Phase8EditCostAudit {
    $previous=$life.exited
   }
   Assert-Phase8EditCostProofAgreement (@($cpu.proofs)+@($allocation.proofs)) -Protocol $Protocol
+  if($Protocol-eq 4){
+   . (Join-Path $PSScriptRoot phase8-parser-storage-evidence.ps1)
+   Assert-Phase8ParserStorageBaseline (@($cpu.roots)+@($allocation.roots))
+  }
   $comparison=Get-Phase8EditCostComparison (@($cpu.roots)+@($allocation.roots)) -Protocol $Protocol
   for($i=0;$i-lt 2;$i++){
    $data=@($cpu,$allocation)[$i];$dir=$dirs[$i]
