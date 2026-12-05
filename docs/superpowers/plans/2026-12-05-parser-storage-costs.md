@@ -29,25 +29,25 @@
 
 Files: scripts/phase8-edit-costs-evidence.ps1; edit-cost host driver/capture/tests; vendor optional storage policy; shared PS provenance/reader/auditor; new parser-storage protocol/model tests.
 Interfaces: dynamic ExpectedSpeedup message; protocol4 handshake with V3 field counts/graph, PR39 baseline, parser-only policy scope; old versions untouched.
-- [ ] Correct the diagnostic directly; exercise both expected values through existing verdict behavior (no artificial prose unit test).
-- [ ] RED→GREEN V4 wire/graph/baseline/storage-policy tests and old-positive checks. Commit instrumentation only after full appropriate checks.
-- [ ] Freeze ordinary/allocation host and existing detailed parser binaries; capture baseline attribution across six parser fixtures and bounded host probes. Ledger measured selection before optimization.
+- [x] Correct the diagnostic directly; exercise both expected values through existing verdict behavior (no artificial prose unit test).
+- [x] RED→GREEN V4 wire/graph/baseline/storage-policy tests and old-positive checks. Commit instrumentation only after full appropriate checks.
+- [x] Freeze ordinary/allocation host and existing detailed parser binaries; capture baseline attribution across six parser fixtures and bounded host probes. Ledger measured selection before optimization.
 
 ## Task2 — measured parser storage changes
 
 Files: vendor/pulldown-cmark/src/tree.rs and private growth tests; crates/mdedit-markdown/src/pulldown.rs/new private buffered builder and tests; profiling adapters.
 Interfaces: legacy midpoint switch and builder switch, identical node/event APIs, original allocation-only instrumentation intervals.
-- [ ] RED midpoint capacity/request bounds at growth/overflow and sparse/dense boundaries; implement measured growth and GREEN vendor/reference suites.
-- [ ] RED small-child buffering allocation-call bound; test0/1/2/3/4/5/257 children, deep/malformed/Unicode/CRLF/metadata/fallback and independent references. Implement with legacy unchanged; GREEN full12 Rust checks and compatible PS.
-- [ ] Commit/freeze candidate; six-fixture detailed allocation profiles and ordinary controls plus bounded native6 edit/selection total/stages smokes. Retain every attempt.
+- [x] RED midpoint capacity/request bounds at growth/overflow and sparse/dense boundaries; implement measured growth and GREEN vendor/reference suites.
+- [x] RED small-child buffering allocation-call bound; test0/1/2/3/4/5/257 children, deep/malformed/Unicode/CRLF/metadata/fallback and independent references. Implement with legacy unchanged; GREEN full12 Rust checks and compatible PS.
+- [x] Commit/freeze candidate; six-fixture detailed allocation profiles and ordinary controls plus bounded native6 edit/selection total/stages smokes. Retain every attempt.
 
 ## Task3 — actual-host matched evidence
 
 Files: new dated parser-storage CPU/allocation/diagnostic archives, inventory/audit/model tests, report/README/roadmap/.gitattributes/CI.
 Interfaces: strict V4 source/build/feature/work/capacity proofs, exact PR39 baseline budgets; fixed diagnostic inventories and constructor/builder/string partitions; four CI step names Parser storage protocol regressions / acceptance models / archive regressions / canonical evidence audit.
-- [ ] RED→GREEN malformed version/policy/feature/occurrence/heap/source/lifetime/prefix/inventory cases and all old positives.
-- [ ] Complete serial24process schedule from matched clean producer; compare against fixed gates, preserve all data and current tools without altering originals.
-- [ ] Publish all measured regressions and remaining metadata/string limitations, independent diagnostic membership/partitions and actual verdict; commit.
+- [x] RED→GREEN malformed version/policy/feature/occurrence/heap/source/lifetime/prefix/inventory cases and all old positives.
+- [x] Complete serial24process schedule from matched clean producer; compare against fixed gates, preserve all data and current tools without altering originals.
+- [x] Publish all measured regressions and remaining metadata/string limitations, independent diagnostic membership/partitions and actual verdict; commit.
 
 ## Task4 — final review and delivery
 

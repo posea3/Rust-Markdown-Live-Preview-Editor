@@ -1,0 +1,22 @@
+Completed edit-cost process: d0e5a232f4e44c01a0e473315f9dd276 / 55 scopes (formal=True)
+Completed edit-cost process: 338d2fd702f644f38398065ca31eb80c / 55 scopes (formal=True)
+Completed edit-cost process: d9abf376a3c541a19d9f30c6149e2d3d / 55 scopes (formal=True)
+Completed edit-cost process: e8efb797d53a452783cae0e5c8e80db7 / 55 scopes (formal=True)
+mixed-10kb: completed, 0.99s, peak 5.8 MiB
+mixed-100kb: completed, 0.92s, peak 9.2 MiB
+mixed-1mb: completed, 1.4s, peak 42.4 MiB
+mixed-10mb: completed, 6.94s, peak 358.7 MiB
+single-line: completed, 1.86s, peak 24.8 MiB
+metadata-dense: completed, 1.38s, peak 86.3 MiB
+mixed-10kb: completed, 1.41s, peak 5.8 MiB
+mixed-100kb: completed, 1.5s, peak 9.3 MiB
+mixed-1mb: completed, 2.09s, peak 42.4 MiB
+mixed-10mb: completed, 7.73s, peak 358.7 MiB
+single-line: completed, 1.95s, peak 24.8 MiB
+metadata-dense: completed, 1.8s, peak 86.5 MiB
+{"outer_rows":90,"parse_rows":72,"shapes":12,"censored":0,"unidentified_tails":0}
+Constructor allocation extraction: 60 metrics, 12 shapes, 0 censored calls
+Ownership extraction: 44 cells, 0 censored calls
+Builder allocation extraction: 72 metrics, 12 shapes, 0 censored calls
+Storage extraction: 60 metadata/40 child rows, 0 censored calls
+Completed baseline attribution probes:4host+6normal+6detail
