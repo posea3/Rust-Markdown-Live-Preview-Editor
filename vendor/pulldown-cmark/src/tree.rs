@@ -11,6 +11,8 @@ use std::ops::{Add, Sub};
 
 use crate::parse::{Item, ItemBody};
 
+#[cfg(all(test, feature = "mdedit-copy-profiling"))]
+mod copy_tests;
 #[cfg(test)]
 mod storage_tests;
 
@@ -59,6 +61,8 @@ pub(crate) struct Tree<T> {
     spine: Vec<TreeIndex>, // indices of nodes on path to current node
     cur: Option<TreeIndex>,
     midpoint_growth: bool,
+    #[cfg(feature = "mdedit-copy-profiling")]
+    growth: crate::GrowthProfile,
     #[cfg(feature = "mdedit-allocation-profiling")]
     node_requests: stats_alloc::Stats,
     #[cfg(feature = "mdedit-allocation-profiling")]
@@ -70,6 +74,8 @@ impl<T: Default> Tree<T> {
     // The alternative would be subtracting one from every TreeIndex
     // every time we convert it to usize to index our nodes.
     pub(crate) fn with_capacity(cap: usize) -> Tree<T> {
+        #[cfg(feature = "mdedit-copy-profiling")]
+        let growth_start = std::time::Instant::now();
         #[cfg(feature = "mdedit-allocation-profiling")]
         let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
         let mut nodes = Vec::with_capacity(cap);
@@ -79,6 +85,12 @@ impl<T: Default> Tree<T> {
             item: <T as Default>::default(),
         });
         Tree {
+            #[cfg(feature = "mdedit-copy-profiling")]
+            growth: crate::GrowthProfile::initial(
+                nodes.capacity(),
+                size_of::<Node<T>>(),
+                growth_start.elapsed().as_nanos(),
+            ),
             nodes,
             spine: Vec::new(),
             cur: None,
@@ -121,6 +133,9 @@ impl<T: Default> Tree<T> {
     /// Create an isolated node.
     pub(crate) fn create_node(&mut self, item: T) -> TreeIndex {
         let this = self.nodes.len();
+        #[cfg(feature = "mdedit-copy-profiling")]
+        let growth_start = (this == self.nodes.capacity())
+            .then(|| (self.nodes.as_ptr(), std::time::Instant::now()));
         let node = Node {
             child: None,
             next: None,
@@ -144,7 +159,25 @@ impl<T: Default> Tree<T> {
         crate::mdedit_allocations::push(&mut self.nodes, node, &mut self.node_requests);
         #[cfg(not(feature = "mdedit-allocation-profiling"))]
         self.nodes.push(node);
+        #[cfg(feature = "mdedit-copy-profiling")]
+        if let Some((before, start)) = growth_start {
+            self.growth.growth(
+                this,
+                self.nodes.capacity(),
+                before != self.nodes.as_ptr(),
+                start.elapsed().as_nanos(),
+            );
+        }
         TreeIndex::new(this)
+    }
+
+    #[cfg(feature = "mdedit-copy-profiling")]
+    pub(crate) fn growth_profile(&self) -> crate::GrowthProfile {
+        crate::GrowthProfile {
+            nodes: self.nodes.len() as u64,
+            final_capacity: self.nodes.capacity() as u64,
+            ..self.growth
+        }
     }
 
     /// Push down one level, so that new items become children of the current node.

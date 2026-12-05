@@ -622,7 +622,7 @@ const fn heading_level(level: HeadingLevel) -> u8 {
     }
 }
 
-fn options_for(dialect: MarkdownDialect) -> Options {
+pub(crate) fn options_for(dialect: MarkdownDialect) -> Options {
     let mut options = Options::empty();
 
     if dialect.tables() {

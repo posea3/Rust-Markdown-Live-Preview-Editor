@@ -88,11 +88,15 @@ pub mod utils;
 mod entities;
 mod firstpass;
 mod linklabel;
+#[cfg(feature = "mdedit-copy-profiling")]
+mod mdedit_copy;
 #[cfg(feature = "mdedit-profiling")]
 mod mdedit_profile;
 #[cfg(feature = "mdedit-storage-profiling")]
 #[doc(hidden)]
 pub mod mdedit_storage;
+#[cfg(feature = "mdedit-copy-profiling")]
+pub use mdedit_copy::GrowthProfile;
 
 #[cfg(feature = "mdedit-allocation-profiling")]
 mod mdedit_allocations;

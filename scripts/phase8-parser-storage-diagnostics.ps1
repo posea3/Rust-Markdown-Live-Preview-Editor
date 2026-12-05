@@ -63,7 +63,7 @@ function Assert-Phase8ParserStorageSemantics {
   $key=$capture.variant+'/'+$capture.mode+'/'+$capture.fixture
   if($capture.variant-cnotin @('baseline','candidate')-or $capture.mode-cnotin @('normal','detail')-or $capture.fixture-cnotin $fixtures-or -not $seen.Add($key)){throw 'Parser storage semantic capture identity differs'}
   $setup=@($capture.rows|Where-Object {$_.kind-ceq 'meta-setup'-and $_.stage-cin @('allocation_counter','allocation_detail')})
-  if($setup.Count-ne 2-or @($setup|Where-Object {[string]$_.items-cne $(if($capture.mode-ceq 'detail'){'1'}else{'0'})}).Count){throw 'Parser storage ordinary/profiled mode differs'}
+  if($setup.Count-ne 2-or (Compare-Object -CaseSensitive @($setup.stage|Sort-Object) @('allocation_counter','allocation_detail'))-or @($setup|Where-Object {[string]$_.items-cne $(if($capture.mode-ceq 'detail'){'1'}else{'0'})}).Count){throw 'Parser storage ordinary/profiled mode differs'}
   foreach($phase in 'load','edit'){
    $expected=$stages+$(if($phase-ceq 'edit'){@('caret_count')}else{@()})
    $rows=@($capture.rows|Where-Object {$_.kind-ceq 'meta-sample'-and $_.phase-ceq $phase})
