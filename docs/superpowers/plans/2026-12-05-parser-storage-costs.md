@@ -51,7 +51,7 @@ Interfaces: strict V4 source/build/feature/work/capacity proofs, exact PR39 base
 
 ## Task4 — final review and delivery
 
-- [ ] Fresh strongest-model read-only whole branch review vs5015832 with focus/spec/plan/rulings. Grade all findings/declines before edits.
-- [ ] One Critical/Important RED→GREEN/full-suite pass; defer minors, no re-review; repeat affected full captures after runtime/reference fixes.
+- [x] Fresh strongest-model read-only whole branch review vs5015832 with focus/spec/plan/rulings. Grade all findings/declines before edits.
+- [x] One Critical/Important RED→GREEN/full-suite pass; defer minors, no re-review; repeat affected full captures after runtime/reference fixes.
 - [ ] Push Draft above39; verify exact-head push+PR threeOS sixjobs/all24 named steps. Save external proof without head changes.
 - [ ] Collect every Ruling/cost and deferred minor; remove only owned scratch after absolute/plan/no-link guards; preserve siblings/rootlock.

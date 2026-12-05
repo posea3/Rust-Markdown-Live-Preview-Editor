@@ -213,6 +213,8 @@ jobs:
         run: |
           ./scripts/tests/phase8-parser-storage-audit.ps1 -CpuEvidence ./docs/performance/2026-12-06-parser-storage-cpu -AllocationEvidence ./docs/performance/2026-12-06-parser-storage-allocation
           ./scripts/tests/phase8-parser-storage-diagnostics.ps1
+          ./scripts/tests/phase8-parser-storage-review.ps1
+          ./scripts/tests/phase8-parser-storage-build.ps1
       - name: Parser storage canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-06-parser-storage-cpu/audit-evidence.ps1

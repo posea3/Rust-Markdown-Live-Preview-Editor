@@ -1,5 +1,58 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-edit-costs-audit.ps1)
+function Assert-Phase8ParserStoragePrimaryIdentity {
+ param([string]$CpuDirectory,[string]$AllocationDirectory,[string]$DiagnosticDirectory)
+ $frozen=Join-Path $DiagnosticDirectory builds/candidate
+ foreach($side in @($CpuDirectory,$AllocationDirectory)){
+  foreach($file in @('environment.json','Cargo.lock.snapshot','cpu-build.json','cpu-cargo.jsonl','cpu-build.log','allocation-build.json','allocation-cargo.jsonl','allocation-build.log')){
+   if((Get-FileHash -LiteralPath (Join-Path $side $file)).Hash-cne (Get-FileHash -LiteralPath (Join-Path $frozen $file)).Hash){throw 'Parser storage canonical frozen candidate identity differs'}
+  }
+ }
+ $log=[IO.File]::ReadAllLines((Join-Path $DiagnosticDirectory primary-capture.log))
+ $schedule=@(Get-Phase8EditCostSchedule)
+ if($log.Count-ne 49-or $log[-1]-cne 'Completed full24process parser storage schedules'){throw 'Parser storage canonical capture log membership differs'}
+ $index=0
+ foreach($kind in 'cpu','allocation'){
+  $side=if($kind-ceq 'cpu'){$CpuDirectory}else{$AllocationDirectory}
+  foreach($entry in $schedule){
+   $completed=[regex]::Match($log[$index*2],'^Completed edit-cost process: ([a-f0-9]{32}) / ([0-9]+) scopes \(formal=True\)$')
+   $captured=$log[$index*2+1];$dir=Join-Path $side $entry.cohort
+   $capture=Get-Content -LiteralPath (Join-Path $dir capture.json) -Raw|ConvertFrom-Json
+   $scopes=@([IO.File]::ReadAllLines((Join-Path $dir stdout.log))|Where-Object {$_.StartsWith('ROW,',[StringComparison]::Ordinal)}).Count
+   if(-not $completed.Success-or $captured-cne ('Captured '+$kind+'/'+$entry.cohort)-or $capture.run_id-cne $completed.Groups[1].Value-or $scopes-ne [int]$completed.Groups[2].Value){throw 'Parser storage canonical ordered capture/run identity differs'}
+   $index++
+  }
+ }
+}
+function Get-Phase8ParserStorageStandaloneComparison {
+ param([string]$Directory)
+ foreach($mode in 'normal','detail'){
+  $before=Join-Path $Directory ('baseline-parse-'+$mode);$after=Join-Path $Directory ('candidate-parse-'+$mode)
+  $old=@{};foreach($r in Import-Csv (Join-Path $before summary.csv)){$old[$r.fixture+'/'+$r.phase+'/'+$r.stage]=$r}
+  $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+  foreach($r in Import-Csv (Join-Path $after summary.csv)){
+   $key=$r.fixture+'/'+$r.phase+'/'+$r.stage
+   if(-not $old.ContainsKey($key)-or -not $seen.Add($key)-or $r.completed_samples-ne '1'-or $old[$key].completed_samples-ne '1'){throw 'Parser storage standalone paired stage membership differs'}
+   $a=[decimal]::Parse($old[$key].median_ms,[Globalization.CultureInfo]::InvariantCulture);$b=[decimal]::Parse($r.median_ms,[Globalization.CultureInfo]::InvariantCulture)
+   [pscustomobject][ordered]@{mode=$mode;fixture=$r.fixture;phase=$r.phase;stage=$r.stage;metric='wall_ms';baseline=$a;optimized=$b;delta=$b-$a}
+  }
+  if($seen.Count-ne $old.Count){throw 'Parser storage standalone stage omitted'}
+  $old=@{};foreach($r in Import-Csv (Join-Path $before processes.csv)){$old[$r.fixture]=$r}
+  $seen.Clear()
+  foreach($r in Import-Csv (Join-Path $after processes.csv)){
+   if(-not $old.ContainsKey($r.fixture)-or -not $seen.Add($r.fixture)){throw 'Parser storage standalone paired process membership differs'}
+   $a=[long]$old[$r.fixture].observed_peak_working_set_bytes;$b=[long]$r.observed_peak_working_set_bytes
+   [pscustomobject][ordered]@{mode=$mode;fixture=$r.fixture;phase='process';stage='whole_process';metric='observed_peak_working_set_bytes';baseline=$a;optimized=$b;delta=$b-$a}
+  }
+  if($seen.Count-ne 6-or $old.Count-ne 6){throw 'Parser storage standalone process omitted'}
+ }
+}
+function Assert-Phase8ParserStorageStandalone {
+ param([string]$Directory,[string]$Table)
+ $expected=@(Get-Phase8ParserStorageStandaloneComparison $Directory|ConvertTo-Csv -NoTypeInformation)
+ $actual=@(Import-Csv -LiteralPath $Table|ConvertTo-Csv -NoTypeInformation)
+ if($actual.Count-ne $expected.Count-or (Compare-Object -CaseSensitive $actual $expected)){throw 'Parser storage standalone published observations differ'}
+}
 function Assert-Phase8ParserStorageSemantics {
  param([object[]]$Captures)
  $fixtures=@('mixed-10kb','mixed-100kb','mixed-1mb','mixed-10mb','single-line','metadata-dense')

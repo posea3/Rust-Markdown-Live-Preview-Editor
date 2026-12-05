@@ -9,6 +9,8 @@ $dirs=@($left,$right)
 try{
  Remove-Phase8EditCostCertificates $dirs
  $null=Test-Phase8ParserStorageDiagnostics $DiagnosticDirectory $repo
+ Assert-Phase8ParserStoragePrimaryIdentity $left $right $DiagnosticDirectory
+ Assert-Phase8ParserStorageStandalone $DiagnosticDirectory (Join-Path $repo docs/performance/2026-12-06-parser-storage-standalone.csv)
  $r=Invoke-Phase8EditCostAudit $left $right $repo -Protocol 4
  Assert-Phase8TraversalPublishedVerdict $r
  Write-Output "Parser storage audit: $($r.cohorts) cohorts; accepted=$($r.optimization_accepted); CPU speedup claim=$($r.cpu_speedup_claim)"

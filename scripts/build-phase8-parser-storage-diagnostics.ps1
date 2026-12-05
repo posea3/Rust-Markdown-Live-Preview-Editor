@@ -16,10 +16,13 @@ Assert-Phase8Identity $recipeHash ([IO.File]::ReadAllBytes($PSCommandPath)) 'Par
 Copy-Item -LiteralPath (Join-Path $repo Cargo.lock) -Destination (Join-Path $output Cargo.lock.snapshot)
 @{schema=1;source_commit=$head;source_sha256=$sources;recipe_path=$recipe;recipe_sha256=$recipeHash;lock_sha256=$lock;rustc=(& rustc -Vv)-join "`n";os=[Environment]::OSVersion.VersionString;cpu=(Get-ItemPropertyValue -LiteralPath 'HKLM:/HARDWARE/DESCRIPTION/System/CentralProcessor/0' -Name ProcessorNameString);logical_processors=[Environment]::ProcessorCount;created_utc=[DateTimeOffset]::UtcNow.ToString('o')}|ConvertTo-Json -Depth 8|Set-Content (Join-Path $output environment.json)
 foreach($mode in 'normal','detail'){
- $arguments=@('build','--offline','--locked','--release','--message-format=json-render-diagnostics','-p','mdedit-ime-lab','--example','phase8_profile')
+ $arguments=@('build','--manifest-path',(Join-Path $repo Cargo.toml),'--offline','--locked','--release','--message-format=json-render-diagnostics','-p','mdedit-ime-lab','--example','phase8_profile')
  if($mode-ceq 'detail'){$arguments+=@('--features','parse-allocation-profiling')}
- & cargo @arguments 1>(Join-Path $output ($mode+'-cargo.jsonl')) 2>(Join-Path $output ($mode+'-build.log'))
- if($LASTEXITCODE-ne 0){throw "Parser storage diagnostic $mode build failed"}
+ Push-Location -LiteralPath $repo
+ try{
+  & cargo @arguments 1>(Join-Path $output ($mode+'-cargo.jsonl')) 2>(Join-Path $output ($mode+'-build.log'))
+  if($LASTEXITCODE-ne 0){throw "Parser storage diagnostic $mode build failed"}
+ }finally{Pop-Location}
  $rows=@([IO.File]::ReadAllLines((Join-Path $output ($mode+'-cargo.jsonl')))|ForEach-Object {$_|ConvertFrom-Json})
  $done=@($rows|Where-Object reason -CEQ build-finished)
  if($done.Count-ne 1-or $rows[-1].reason-cne 'build-finished'-or $done[0].success-isnot [bool]-or -not $done[0].success){throw 'Parser storage diagnostic Cargo completion differs'}

@@ -21,3 +21,7 @@ frame enumeration. Recomputed headers and row multisets verify every value.
 See the [report](../../phase-08-parser-storage-costs.md) for gates, regressions,
 remaining allocations and reproduction. The primary CPU audit validates this
 fixed diagnostic inventory and its source/feature/counter/semantic bindings.
+It also binds the matched runs to the frozen candidate and ordered capture IDs.
+The separate [standalone comparison](../2026-12-06-parser-storage-standalone.csv)
+pairs all192 load/edit stage-wall and process-peak observations, labels normal
+and detailed builds separately, and is recomputed by the canonical audit.
