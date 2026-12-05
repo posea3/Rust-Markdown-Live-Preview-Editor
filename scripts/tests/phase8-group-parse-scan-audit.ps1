@@ -1,10 +1,10 @@
 #Requires -Version 7.3
-param([string]$CpuEvidence,[string]$AllocationEvidence)
+param([string]$CpuEvidence,[string]$AllocationEvidence,[ValidateSet(3,4)][int]$Protocol=3,[string]$ScratchRoot='target/phase-08-group-parse-scan-costs')
 $ErrorActionPreference='Stop'
 if(-not $CpuEvidence-or -not $AllocationEvidence){throw 'Group parse scan real evidence required'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$own=Join-Path $repo target/phase-08-group-parse-scan-costs
-& (Join-Path $PSScriptRoot phase8-edit-costs-audit.ps1) -CpuEvidence $CpuEvidence -AllocationEvidence $AllocationEvidence -Protocol 3 -ScratchRoot $own
+$own=Join-Path $repo $ScratchRoot
+& (Join-Path $PSScriptRoot phase8-edit-costs-audit.ps1) -CpuEvidence $CpuEvidence -AllocationEvidence $AllocationEvidence -Protocol $Protocol -ScratchRoot $own
 . (Join-Path $repo scripts/phase8-edit-costs-audit.ps1)
 $root=Join-Path $own ('archive-faults-'+[guid]::NewGuid().ToString('N'));$cases=0
 foreach($fault in @('version','inline','parse-events','parse-nodes','scan-candidates','scan-accepted','scan-slots','md-epoch','md-overflow','extension-heap','extension-digest','parse-leaf','scan-leaf','cpu-cargo-truncated','allocation-cargo-feature')){
@@ -48,7 +48,7 @@ foreach($fault in @('version','inline','parse-events','parse-nodes','scan-candid
   [IO.File]::WriteAllLines($cargo,$cargoLines);$m.files[$file]=(Get-FileHash $cargo).Hash
  }
  $m|ConvertTo-Json -Depth 6|Set-Content $manifest
- $failed=$false;try{Invoke-Phase8EditCostAudit $left $right $repo -Protocol 3|Out-Null}catch{if($_.Exception.Message-notlike '*Edit-cost*'){throw};$failed=$true}
+ $failed=$false;try{Invoke-Phase8EditCostAudit $left $right $repo -Protocol $Protocol|Out-Null}catch{if($_.Exception.Message-notlike '*Edit-cost*'){throw};$failed=$true}
  if(-not $failed-or (Test-Path (Join-Path $left pair-complete.json))){throw "Group parse scan malformed archive certified: $fault"};$cases++
 }
 Write-Output "PASS: $cases group parse scan real graph/work/retention/semantic mutations"

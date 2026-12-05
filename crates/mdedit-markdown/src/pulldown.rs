@@ -91,6 +91,8 @@ macro_rules! metadata_string {
     }};
 }
 
+mod buffered;
+
 impl MarkdownParser for PulldownCmarkParser {
     fn parse(&self, snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> SyntaxSnapshot {
         #[cfg(feature = "parse-allocation-profiling")]
@@ -180,6 +182,40 @@ fn build_snapshot<'a>(
 }
 
 fn build_snapshot_impl<'a>(
+    revision: Revision,
+    source: &'a str,
+    events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
+    #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
+    #[cfg(feature = "parse-allocation-profiling")] builder_profile: Option<&builder::Counters>,
+) -> SyntaxSnapshot {
+    #[cfg(feature = "cost-profiling")]
+    let baseline = crate::cost_profile::is_parser_baseline();
+    #[cfg(not(feature = "cost-profiling"))]
+    let baseline = false;
+    if baseline {
+        build_snapshot_legacy(
+            revision,
+            source,
+            events,
+            #[cfg(feature = "parse-allocation-profiling")]
+            profile,
+            #[cfg(feature = "parse-allocation-profiling")]
+            builder_profile,
+        )
+    } else {
+        buffered::build(
+            revision,
+            source,
+            events,
+            #[cfg(feature = "parse-allocation-profiling")]
+            profile,
+            #[cfg(feature = "parse-allocation-profiling")]
+            builder_profile,
+        )
+    }
+}
+
+fn build_snapshot_legacy<'a>(
     revision: Revision,
     source: &'a str,
     events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,

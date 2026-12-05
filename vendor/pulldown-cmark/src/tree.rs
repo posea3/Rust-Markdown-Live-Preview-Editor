@@ -11,6 +11,9 @@ use std::ops::{Add, Sub};
 
 use crate::parse::{Item, ItemBody};
 
+#[cfg(test)]
+mod storage_tests;
+
 #[derive(Debug, Eq, PartialEq, Copy, Clone, PartialOrd)]
 pub(crate) struct TreeIndex(NonZeroUsize);
 
@@ -55,6 +58,7 @@ pub(crate) struct Tree<T> {
     nodes: Vec<Node<T>>,
     spine: Vec<TreeIndex>, // indices of nodes on path to current node
     cur: Option<TreeIndex>,
+    midpoint_growth: bool,
     #[cfg(feature = "mdedit-allocation-profiling")]
     node_requests: stats_alloc::Stats,
     #[cfg(feature = "mdedit-allocation-profiling")]
@@ -78,6 +82,16 @@ impl<T: Default> Tree<T> {
             nodes,
             spine: Vec::new(),
             cur: None,
+            midpoint_growth: {
+                #[cfg(feature = "mdedit-storage-profiling")]
+                {
+                    !crate::mdedit_storage::is_baseline()
+                }
+                #[cfg(not(feature = "mdedit-storage-profiling"))]
+                {
+                    true
+                }
+            },
             #[cfg(feature = "mdedit-allocation-profiling")]
             node_requests: stats_alloc::INSTRUMENTED_SYSTEM.stats() - before,
             #[cfg(feature = "mdedit-allocation-profiling")]
@@ -112,6 +126,20 @@ impl<T: Default> Tree<T> {
             next: None,
             item,
         };
+        if self.midpoint_growth && self.nodes.len() == self.nodes.capacity() {
+            if let Some(target) = midpoint_capacity(self.nodes.len()) {
+                #[cfg(feature = "mdedit-allocation-profiling")]
+                let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
+                self.nodes.reserve_exact(target - self.nodes.len());
+                #[cfg(feature = "mdedit-allocation-profiling")]
+                {
+                    self.node_requests = crate::mdedit_allocations::add(
+                        self.node_requests,
+                        stats_alloc::INSTRUMENTED_SYSTEM.stats() - before,
+                    );
+                }
+            }
+        }
         #[cfg(feature = "mdedit-allocation-profiling")]
         crate::mdedit_allocations::push(&mut self.nodes, node, &mut self.node_requests);
         #[cfg(not(feature = "mdedit-allocation-profiling"))]
@@ -218,6 +246,19 @@ impl<T: Default> Tree<T> {
             self.cur = next;
         }
     }
+}
+
+// Add one midpoint between powers of two. Unlike an input-density guess, this
+// never requests more slots than the original geometric ceiling at a growth.
+fn midpoint_capacity(full: usize) -> Option<usize> {
+    let required = full.checked_add(1)?;
+    let ceiling = required.checked_next_power_of_two()?;
+    let midpoint = ceiling / 2 + ceiling / 4;
+    Some(if midpoint >= required {
+        midpoint
+    } else {
+        ceiling
+    })
 }
 
 impl Tree<Item> {
