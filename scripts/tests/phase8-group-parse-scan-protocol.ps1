@@ -26,7 +26,7 @@ foreach($row in @(@(1,0,'edit_total'),@(2,1,'parse'),@(3,2,'parse.stream_build')
  if($row[0]-in @(1,5,7)){$s.scan_accepted=1;$s.scan_match_slots=4}
  $md.Add($s)
 }
-Assert-Phase8MarkdownWork $md @($proof) @{};$cases++
+Assert-Phase8MarkdownWork $md @($proof) @{policy='baseline'};$cases++
 foreach($fault in @('parse-leaf','candidate-leaf','accepted-leaf','epoch','overflow','sum','heap')){
  $bad=($md|ConvertTo-Json -Depth 5)|ConvertFrom-Json -AsHashtable
  $p=$proof.PSObject.Copy()
@@ -36,7 +36,7 @@ foreach($fault in @('parse-leaf','candidate-leaf','accepted-leaf','epoch','overf
   accepted-leaf{$bad[5].scan_accepted=1;$bad[5].scan_match_slots=4;$bad[6].scan_accepted=0;$bad[6].scan_match_slots=0}
   epoch{$bad[0].markdown_generation=2}overflow{$bad[0].markdown_overflowed=1}sum{$bad[0].parse_events=6}heap{$p.extension_heap_bytes=0}
  }
- $failed=$false;try{Assert-Phase8MarkdownWork $bad @($p) @{}}catch{if($_.Exception.Message-notlike '*Edit-cost*'){throw};$failed=$true}
+ $failed=$false;try{Assert-Phase8MarkdownWork $bad @($p) @{policy='baseline'}}catch{if($_.Exception.Message-notlike '*Edit-cost*'){throw};$failed=$true}
  if(-not $failed){throw "Markdown work mutation accepted: $fault"};$cases++
 }
 Write-Output "PASS: $cases group parse scan identity/detail version cases"

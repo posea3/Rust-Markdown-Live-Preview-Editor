@@ -26,6 +26,7 @@ function Get-Phase8EditCostComparison {
   if($r.source_calls-ne 5-or $r.source_input_bytes-ne 5*($bytes+1)-or $r.source_chunks-lt 5-or -not $r.semantics){throw 'Edit-cost comparison source work differs'}
   if($Protocol-eq 3){
    if($r.parse_events-le 0-or $r.parse_nodes-le 1-or $r.parse_nodes-gt [decimal]$r.parse_events+1-or $r.scan_accepted-le 0-or $r.scan_accepted-gt $r.scan_candidates-or $r.scan_match_slots-lt $r.scan_accepted){throw 'Edit-cost root parse/scan work bounds differ'}
+   if($r.scan_match_slots-ne (Get-Phase8EditCostScanSlots $r.scan_accepted $r.policy)){throw 'Edit-cost root scan storage policy differs'}
    if($r.inline_groups-gt $r.reveal_groups-or ($r.policy-ceq 'baseline'-and $r.inline_groups-ne 0)-or [decimal]$r.reveal_slots+$r.inline_groups-ne $r.owner_queries-or [decimal]$r.reveal_heap_bytes-ne [decimal]$r.reveal_groups*40+[decimal]$r.reveal_slots*12-or [decimal]$r.extension_heap_bytes-lt [decimal]$r.scan_match_slots*72){throw 'Edit-cost root retained proof disagrees with work/layout'}
   }
   $map[$key]=$r
@@ -39,6 +40,10 @@ function Get-Phase8EditCostComparison {
   $group=@($Roots|Where-Object fixture -CEQ $fixture)
   foreach($field in @('semantics','source_calls','source_input_bytes','source_chunks')){if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost fixture semantic work differs across controls/roles/blocks'}}
   if($Protocol-ge 2){foreach($field in @('owner_queries','reveal_groups')+$(if($Protocol-eq 3){@('parse_events','parse_nodes','scan_candidates','scan_accepted')}else{@()})){if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost traversal work differs across policies/roles/kinds'}}}
+  if($Protocol-eq 3){foreach($policy in @('baseline','optimized')){
+   $samePolicy=@($group|Where-Object policy -CEQ $policy)
+   foreach($field in @('inline_groups','reveal_slots','scan_match_slots')){if(@($samePolicy|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost equivalent output storage differs across roles/blocks/kinds'}}
+  }}
  }
  $pairs=[Collections.Generic.List[object]]::new()
  foreach($block in 0..1){foreach($role in @('total','stages')){
@@ -46,7 +51,7 @@ function Get-Phase8EditCostComparison {
   $aa=$map["allocation/edit-$block-$role-baseline"];$bb=$map["allocation/edit-$block-$role-optimized"]
   foreach($two in @(@($a,$b),@($aa,$bb))){if($two[0].semantics-cne $two[1].semantics-or $two[0].source_chunks-ne $two[1].source_chunks){throw 'Edit-cost paired semantics/work differ'}}
   $saved=([decimal]$a.process_ns-[decimal]$b.process_ns)/1000000
-  $capacity=$true;foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')+$(if($Protocol-ge 2){@('reveal_heap_bytes')+$(if($Protocol-eq 3){@('extension_heap_bytes')}else{@()})}else{@()})){$capacity=$capacity-and [long]$bb.$field-le [long]$aa.$field}
+  $capacity=$true;foreach($field in @('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity')+$(if($Protocol-ge 2){@('reveal_heap_bytes')+$(if($Protocol-eq 3){@('extension_heap_bytes','scan_match_slots')}else{@()})}else{@()})){$capacity=$capacity-and [long]$bb.$field-le [long]$aa.$field}
   $pairs.Add([pscustomobject]@{block=$block;role=$role;baseline_cpu_ms=([decimal]$a.process_ns/1000000);optimized_cpu_ms=([decimal]$b.process_ns/1000000);cpu_saved_ms=$saved;cpu_non_regression=($saved-ge -31.25);baseline_requests=[long]$aa.requests;optimized_requests=[long]$bb.requests;baseline_bytes=[long]$aa.bytes_allocated;optimized_bytes=[long]$bb.bytes_allocated;allocation_reduction=([long]$bb.requests-lt [long]$aa.requests-and [long]$bb.bytes_allocated-lt [long]$aa.bytes_allocated);capacity_non_regression=$capacity;baseline_wall_ms=([decimal]$a.wall_ns/1000000);optimized_wall_ms=([decimal]$b.wall_ns/1000000)})
  }}
  $total=@($pairs|Where-Object role -CEQ total)
@@ -57,7 +62,8 @@ function Get-Phase8EditCostComparison {
 function Assert-Phase8EditCostProofAgreement {
  param([object[]]$Proofs,[ValidateSet(1,2,3)][int]$Protocol=1)
  if(-not $Proofs.Count){throw 'Edit-cost proof states missing'}
- $states=@{};$retained=@{}
+ $states=@{};$retained=@{};$retentionRows=@{}
+ $retainedFields=@('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity','reveal_heap_bytes')+$(if($Protocol-eq 3){@('extension_heap_bytes')}else{@()})
  foreach($proof in $Proofs){
   if($proof.fixture-cnotin @('mixed-10kb','mixed-100kb','mixed-1mb')-or $proof.point-cnotin @('before','edit','reset')){throw 'Edit-cost logical proof identity differs'}
   $state=if($proof.point-ceq 'edit'){'edited'}else{'original'}
@@ -71,9 +77,19 @@ function Assert-Phase8EditCostProofAgreement {
    $retentionKey=$key+'/'+$proof.policy
    if($retained.ContainsKey($retentionKey)-and $retained[$retentionKey]-cne $retention){throw 'Edit-cost equivalent retained proofs differ across roles/kinds'}
    $retained[$retentionKey]=$retention
+   if($Protocol-eq 3){
+    foreach($field in $retainedFields){$null=ConvertTo-Phase8EditCostNumber ([string]$proof.$field)}
+    if([long]$proof.extension_heap_bytes-lt (Get-Phase8EditCostExtensionMinimum $proof.fixture)){throw 'Edit-cost retained proof below fixture output storage'}
+    $retentionRows[$retentionKey]=$proof
+   }
   }
  }
  if($states.Count-ne 6){throw 'Edit-cost complete fixture/proof-state membership differs'}
+ if($Protocol-eq 3){foreach($key in $states.Keys){
+  $a=$retentionRows[$key+'/baseline'];$b=$retentionRows[$key+'/optimized']
+  if($null-eq $a-or $null-eq $b){throw 'Edit-cost retained proof policy membership differs'}
+  foreach($field in $retainedFields){if([long]$b.$field-gt [long]$a.$field){throw "Edit-cost paired original/edited retained budget regressed: $field"}}
+ }}
 }
 
 function Assert-Phase8TraversalPublishedVerdict {

@@ -7,7 +7,7 @@ $own=Join-Path $repo target/phase-08-group-parse-scan-costs
 & (Join-Path $PSScriptRoot phase8-edit-costs-audit.ps1) -CpuEvidence $CpuEvidence -AllocationEvidence $AllocationEvidence -Protocol 3 -ScratchRoot $own
 . (Join-Path $repo scripts/phase8-edit-costs-audit.ps1)
 $root=Join-Path $own ('archive-faults-'+[guid]::NewGuid().ToString('N'));$cases=0
-foreach($fault in @('version','inline','parse-events','parse-nodes','scan-candidates','scan-accepted','scan-slots','md-epoch','md-overflow','extension-heap','extension-digest','parse-leaf','scan-leaf')){
+foreach($fault in @('version','inline','parse-events','parse-nodes','scan-candidates','scan-accepted','scan-slots','md-epoch','md-overflow','extension-heap','extension-digest','parse-leaf','scan-leaf','cpu-cargo-truncated','allocation-cargo-feature')){
  $dir=Join-Path $root $fault;New-Item -ItemType Directory $dir -Force|Out-Null
  Copy-Item -LiteralPath (Resolve-Path $CpuEvidence).ProviderPath -Destination (Join-Path $dir cpu) -Recurse
  Copy-Item -LiteralPath (Resolve-Path $AllocationEvidence).ProviderPath -Destination (Join-Path $dir allocation) -Recurse
@@ -38,7 +38,16 @@ foreach($fault in @('version','inline','parse-events','parse-nodes','scan-candid
  }
  [IO.File]::WriteAllLines($path,$lines)
  $manifest=Join-Path $left raw.manifest.json;$m=Get-Content $manifest -Raw|ConvertFrom-Json -AsHashtable
- $m.files[$cohort+'/stdout.log']=(Get-FileHash $path).Hash;$m|ConvertTo-Json -Depth 6|Set-Content $manifest
+ $m.files[$cohort+'/stdout.log']=(Get-FileHash $path).Hash
+ if($fault-like '*-cargo-*'){
+  $kind=if($fault-ceq 'cpu-cargo-truncated'){'cpu'}else{'allocation'};$file=$kind+'-cargo.jsonl';$cargo=Join-Path $left $file
+  $cargoLines=[IO.File]::ReadAllLines($cargo)
+  if($fault-ceq 'cpu-cargo-truncated'){$cargoLines=$cargoLines[($cargoLines.Count-2)..($cargoLines.Count-1)]}else{
+   $cargoLines=@(foreach($line in $cargoLines){$r=$line|ConvertFrom-Json -AsHashtable;if($r.reason-ceq 'compiler-artifact'-and $r.target.name-ceq 'mdedit_markdown'){$r.features+=@('streaming-parse-profiling');$line=$r|ConvertTo-Json -Depth 20 -Compress};$line})
+  }
+  [IO.File]::WriteAllLines($cargo,$cargoLines);$m.files[$file]=(Get-FileHash $cargo).Hash
+ }
+ $m|ConvertTo-Json -Depth 6|Set-Content $manifest
  $failed=$false;try{Invoke-Phase8EditCostAudit $left $right $repo -Protocol 3|Out-Null}catch{if($_.Exception.Message-notlike '*Edit-cost*'){throw};$failed=$true}
  if(-not $failed-or (Test-Path (Join-Path $left pair-complete.json))){throw "Group parse scan malformed archive certified: $fault"};$cases++
 }

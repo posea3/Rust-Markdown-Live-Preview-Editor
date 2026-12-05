@@ -58,7 +58,7 @@ function Get-Phase8EditCostFeatures {
 }
 function Get-Phase8EditCostArtifact {
  param([AllowEmptyCollection()][string[]]$Lines,[string]$Measurement,[ValidateSet(1,2,3)][int]$Protocol=1)
- $expected=@(Get-Phase8EditCostFeatures $Measurement)
+ $expected=@(Get-Phase8EditCostFeatures $Measurement -Protocol $Protocol)
  $records=@($Lines|ForEach-Object {$_|ConvertFrom-Json})
  $finished=@($records|Where-Object reason -CEQ build-finished)
  if($finished.Count-ne 1-or $records.Count-lt 2-or $records[-1].reason-cne 'build-finished'-or $finished[0].success-isnot [bool]-or -not $finished[0].success){throw 'Edit-cost Cargo build completion differs'}
@@ -69,5 +69,15 @@ function Get-Phase8EditCostArtifact {
  $artifact=$artifacts[0]
  $absolute=[IO.Path]::IsPathFullyQualified([string]$artifact.executable)-or [string]$artifact.executable-cmatch '^[A-Za-z]:[\\/]'
  if(-not $absolute-or $artifact.profile.opt_level-cne '3'-or $artifact.profile.test-isnot [bool]-or $artifact.profile.test-or $artifact.profile.debug_assertions-isnot [bool]-or $artifact.profile.debug_assertions-or (@($artifact.features|Sort-Object)-join ',')-cne (@($expected|Sort-Object)-join ',')){throw 'Edit-cost Cargo artifact recipe/features differ'}
+ if($Protocol-eq 3){
+  # The bin feature list alone does not identify the streaming parser path.
+  $dependencies=@{mdedit_core=@('source-text-profiling');mdedit_markdown=@('cost-profiling');mdedit_live=@('cost-profiling');pulldown_cmark=@()}
+  foreach($name in $dependencies.Keys){
+   $matches=@($records|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq $name})
+   if($matches.Count-ne 1){throw "Edit-cost Cargo dependency membership differs: $name"}
+   $dependency=$matches[0]
+   if((@($dependency.target.kind)-join ',')-cne 'lib'-or $dependency.profile.opt_level-cne '3'-or $dependency.profile.test-isnot [bool]-or $dependency.profile.test-or $dependency.profile.debug_assertions-isnot [bool]-or $dependency.profile.debug_assertions-or (@($dependency.features|Sort-Object)-join ',')-cne (@($dependencies[$name]|Sort-Object)-join ',')){throw "Edit-cost Cargo dependency recipe/features differ: $name"}
+  }
+ }
  return [string]$artifact.executable
 }

@@ -12,6 +12,22 @@ function ConvertTo-Phase8EditCostDigest {
  if($Value-cnotmatch '^(0|[1-9][0-9]*)$'-or -not [ulong]::TryParse($Value,[ref]$number)){throw 'Edit-cost digest differs or overflows'}
  return $number
 }
+function Get-Phase8EditCostScanSlots {
+ param([long]$Accepted,[string]$Policy)
+ if($Accepted-le 0-or $Policy-cnotin @('baseline','optimized')){throw 'Edit-cost frozen scan storage policy differs'}
+ if($Policy-ceq 'optimized'){return $Accepted}
+ # Frozen x64 Rust1.90 Vec<72-byte match>: four slots, then doubling.
+ [decimal]$slots=4;while($slots-lt $Accepted){$slots*=2}
+ if($slots-gt [long]::MaxValue){throw 'Edit-cost frozen scan capacity overflows'}
+ return [long]$slots
+}
+function Get-Phase8EditCostExtensionMinimum {
+ param([string]$Fixture)
+ # Each complete232-byte corpus stanza has one wikilink and one callout.
+ # Prefixing x leaves these two matches intact. Nested attributes add storage.
+ $matches=switch($Fixture){'mixed-10kb'{86}'mixed-100kb'{862}'mixed-1mb'{8620}default{throw 'Edit-cost extension fixture differs'}}
+ return [long]$matches*72
+}
 function Assert-Phase8EditCostHello {
  param([string]$Line,[string]$RunId,[long]$ProcessId,[string]$Fixture,[string]$Role,[string]$Policy,[string]$Measurement,[int]$Samples,[int]$Warmups,[long]$SourceBytes,[string]$SourceDigest,[ValidateSet(1,2,3)][int]$Protocol=1)
  if($RunId-cnotmatch '^[a-f0-9]{32}$'-or $ProcessId-le 0-or $Fixture-cnotin @('mixed-10kb','mixed-100kb','mixed-1mb')-or $Role-cnotin @('total','stages')-or $Policy-cnotin @('baseline','optimized')-or $Measurement-cnotin @('cpu','allocation')-or $Samples-lt 1-or $Samples-gt 10-or $Warmups-lt 0-or $Warmups-gt 3){throw 'Edit-cost expected identity differs'}
@@ -144,7 +160,7 @@ function Read-Phase8EditCostRecords {
    if($parts.Count-ne $(if($Protocol-eq 3){26}elseif($Protocol-eq 2){24}else{23})-or ($parts[3..9]-join ',')-cne (@($e.kind,$e.sample,$e.point,$e.revision,$bytes,$caret,$digest)-join ',')){throw 'Edit-cost source/revision/selection proof differs'}
    foreach($j in @(10,14,15,16,17,18,19,21,22)){$null=ConvertTo-Phase8EditCostNumber $parts[$j]}
    if($Protocol-ge 2){$capacity=ConvertTo-Phase8EditCostNumber $parts[23];if($capacity-le 0){throw 'Edit-cost reveal proof capacity is impossible for these nonempty fixtures'}}
-   if($Protocol-eq 3){$null=ConvertTo-Phase8EditCostNumber $parts[24];$null=ConvertTo-Phase8EditCostDigest $parts[25]}
+   if($Protocol-eq 3){$extensionHeap=ConvertTo-Phase8EditCostNumber $parts[24];if($extensionHeap-lt (Get-Phase8EditCostExtensionMinimum $m.fixture)){throw 'Edit-cost extension proof below fixture output storage'};$null=ConvertTo-Phase8EditCostDigest $parts[25]}
    foreach($j in 11..13){$null=ConvertTo-Phase8EditCostDigest $parts[$j]}
    if($parts[20]-cne 'projected'-or [long]$parts[18]-lt [long]$parts[17]-or [long]$parts[19]-lt [long]$parts[14]-or [long]$parts[22]-lt [long]$parts[10]-or [long]$parts[10]-ne [long]$parts[17]-or [long]$parts[14]-le 0-or [long]$parts[16]-ne 4*[long]$parts[14]){throw 'Edit-cost proof capacities/status/affinities differ'}
    if($null-eq $beforeProof){$beforeProof=$parts}
@@ -221,10 +237,17 @@ function Assert-Phase8MarkdownWork {
   if($s.stage-cnotin @('edit_total','scan','scan.conflict_merge')-and ($s.scan_accepted-or $s.scan_match_slots)){throw 'Edit-cost unexpected accepted leaf work'}
   if($s.stage-cin @('edit_total','parse','parse.stream_build')-and ($s.parse_events-le 0-or $s.parse_nodes-le 1-or $s.parse_nodes-gt $s.parse_events+1)){throw 'Edit-cost parse work bounds differ'}
   if($s.stage-cin @('edit_total','scan')-and ($s.scan_accepted-gt $s.scan_candidates-or $s.scan_match_slots-lt $s.scan_accepted)){throw 'Edit-cost scanner work/capacity bounds differ'}
+  if($s.stage-cin @('edit_total','scan','scan.conflict_merge')-and $s.scan_match_slots-ne (Get-Phase8EditCostScanSlots $s.scan_accepted $Capture.policy)){throw 'Edit-cost scanner output differs from frozen storage policy'}
   if($s.stage-ceq 'edit_total'){
    $proof=@($Proofs|Where-Object {$_.point-ceq 'edit'-and $_.kind-ceq $s.kind-and $_.sample-eq $s.sample})
    # Frozen64-bit ExtensionMatch occupies72bytes; nested owned storage adds bytes.
    if($proof.Count-ne 1-or [decimal]$proof[0].extension_heap_bytes-lt [decimal]$s.scan_match_slots*72){throw 'Edit-cost extension heap proof below measured output storage'}
   }
+ }
+ # Work is deterministic for every edit, including warmups. A median must not
+ # hide one malformed occurrence before cross-process agreement is checked.
+ $roots=@($Scopes|Where-Object stage -CEQ edit_total)
+ foreach($field in @('source_calls','source_input_bytes','source_chunks','owner_queries','reveal_groups','reveal_slots','inline_groups')+$fields){
+  if(@($roots|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw "Edit-cost occurrence work differs before aggregation: $field"}
  }
 }

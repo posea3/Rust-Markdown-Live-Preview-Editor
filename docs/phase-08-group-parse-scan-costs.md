@@ -129,7 +129,7 @@ The clean matched producer is`ada7bd61db8a2b9e4ed58196ca97a06c62a47774`.
 Two complete12-process schedules use the previous fixed ordering, reversed1MB
 total/stages blocks,10KB/100KB controls and90s/1.5GB/5s guards. No process was
 replaced or dropped. There are162 primary raw payloads,329 Git-source pins per
-build and39 current tools. One atomic pair authority binds both archives.
+build and40 current tools. One atomic pair authority binds both archives.
 The [diagnostic archive](performance/2026-12-04-group-parse-scan-diagnostics)
 retains13 attempts /131 independently pinned files: eight probes, four native6
 edit/selection × total/stages smokes (12 mapping proofs), and one logical census.
@@ -144,6 +144,14 @@ heap is bounded by the72-byte match layout and checked across equivalent proofs.
 Fresh legacy reference frames verify extension semantics after timed END.
 General audit can preserve rejected experiments; delivery CI binds this actual
 accepted=true/speedup=false/24-cohort result.
+
+Final review found four validator gaps, with no discrepancy in the captured
+results or runtime semantics. A70-case regression suite first reproduced64
+incorrect acceptances, then passed after requiring V3 dependency artifacts and
+exact streaming feature sets, deterministic work in every sample and warmup,
+frozen scan output capacity and its retained budget, and fixture-supported
+original-state extension storage with paired original/edited budgets. These
+validator changes preserve the frozen producers and original payloads.
 
 PowerShell7.3/.NET7+, full Git history and the pinned lock are required:
 
