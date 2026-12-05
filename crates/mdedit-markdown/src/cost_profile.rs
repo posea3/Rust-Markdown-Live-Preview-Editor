@@ -19,6 +19,13 @@ pub fn with_baseline<T>(baseline: bool, work: impl FnOnce() -> T) -> T {
     let _restore = Restore(BASELINE.replace(baseline));
     work()
 }
+#[must_use]
+pub fn is_parser_baseline() -> bool {
+    pulldown_cmark::mdedit_storage::is_baseline()
+}
+pub fn with_parser_baseline<T>(baseline: bool, work: impl FnOnce() -> T) -> T {
+    pulldown_cmark::mdedit_storage::with_baseline(baseline, work)
+}
 pub(crate) struct Scope {
     observer: Option<Observer>,
     stage: &'static str,

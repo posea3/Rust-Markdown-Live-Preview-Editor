@@ -42,6 +42,7 @@ repository = "https://github.com/raphlinus/pulldown-cmark"
 
 [features]
 mdedit-profiling = []
+mdedit-storage-profiling = []
 mdedit-allocation-profiling = ["dep:stats_alloc"]
 default = [
     "getopts",
