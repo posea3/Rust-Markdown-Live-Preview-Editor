@@ -44,3 +44,6 @@ Files: new dated owned-payload archive/inventory/report, README/roadmap/.gitattr
 - [ ] One Important/Critical RED→GREEN/full-suite fix pass; defer new Minors, no re-review; preserve/repeat affected runtime captures if changed.
 - [ ] Push Draft above41; verify final head push+PR threeOS/six distinct jobs and24newsteps success; put proof externally in PR body.
 - [ ] Collect exhaustive rulings/costs/minors, then verify absolute/ledger/link boundaries and delete only owned scratch; preserve root lock/siblings.
+
+## Adjudicated measurement extension
+See spec extension and ledger: first42candidate rejected by unchanged deep-wide byte gate. Keep all original84processes; execute full42finalcandidate prospectively after bounded deep midpoint, for126 archived timed processes. Task3/4 complete-schedule checks must use126 and explicitly assert rejectedA remains rejected. No gate relaxation or pooling.

@@ -16,8 +16,22 @@ struct Children {
     spilled: Vec<SyntaxNode>,
 }
 impl Children {
-    fn push(&mut self, child: SyntaxNode) {
+    fn push(&mut self, child: SyntaxNode, midpoint: bool) {
         if self.spilled.capacity() != 0 {
+            // Newly buffered depths formerly used 4/8/16 Vec slots. Skip the
+            // first four-slot request, insert one 12-slot midpoint, then return
+            // to the original 16/32/... ladder. Capacity never exceeds that
+            // ladder, and wide frames avoid unbounded small-step growth.
+            if midpoint && self.spilled.len() == self.spilled.capacity() {
+                let target = match self.spilled.capacity() {
+                    8 => Some(12),
+                    12 => Some(16),
+                    _ => None,
+                };
+                if let Some(target) = target {
+                    self.spilled.reserve_exact(target - self.spilled.len());
+                }
+            }
             self.spilled.push(child);
         } else if self.len < INLINE {
             self.inline[self.len] = Some(child);
@@ -187,7 +201,7 @@ pub(super) fn build<'a>(
         let depth = stack.len() - 1;
         builder_work!(builder_profile, Children, {
             if depth < DEPTH {
-                children[depth].push(child);
+                children[depth].push(child, depth >= 8);
             } else {
                 stack
                     .last_mut()
@@ -232,7 +246,7 @@ mod tests {
                     },
                 );
                 expected.push(node.clone());
-                values.push(node);
+                values.push(node, false);
             }
             let actual = values.finish();
             assert_eq!(actual, expected);
@@ -303,6 +317,7 @@ mod tests {
                             content: i.to_string(),
                         },
                     ),
+                    false,
                 );
             }
             let values = buffer.finish();
@@ -325,7 +340,7 @@ mod tests {
     #[test]
     fn sixteen_frame_window_has_exact_small_children_and_legacy_deep_fallback() {
         for depth in [8, 14, 15, 16, 17, 257] {
-            for count in [0, 1, 4, 5, 33] {
+            for count in [0, 1, 4, 5, 8, 9, 10, 12, 13, 16, 17, 33] {
                 let mut events = vec![(Event::Start(Tag::Paragraph), 0..1); depth];
                 for _ in 0..count {
                     events.push((Event::Text("x".into()), 0..1));
@@ -358,6 +373,12 @@ mod tests {
                 assert_eq!(node.children().len(), count);
                 if depth < 16 && count <= 4 {
                     assert_eq!(node.child_capacity(), count, "depth={depth},count={count}");
+                } else if depth < 16 && (9..=12).contains(&count) {
+                    assert_eq!(
+                        node.child_capacity(),
+                        12,
+                        "deep midpoint depth={depth},count={count}"
+                    );
                 } else if depth >= 16 {
                     let mut legacy = old.root();
                     for _ in 0..depth {
@@ -373,5 +394,39 @@ mod tests {
             assert_eq!(size_of::<[Children; DEPTH]>(), 3584);
         }
         assert!(size_of::<[Children; DEPTH]>() <= 4096);
+    }
+
+    #[test]
+    fn deep_midpoint_returns_to_geometric_growth_and_preserves_owned_order() {
+        let range = TextRange::empty(TextSize::ZERO);
+        for count in [0_usize, 1, 4, 5, 8, 9, 10, 12, 13, 16, 17, 33, 257] {
+            let mut buffer = Children::default();
+            for index in 0..count {
+                buffer.push(
+                    SyntaxNode::new(SyntaxKind::InlineCode, range).with_metadata(
+                        SyntaxMetadata::InlineCode {
+                            content: format!("한🙂-{index}"),
+                        },
+                    ),
+                    true,
+                );
+            }
+            let values = buffer.finish();
+            assert_eq!(values.len(), count);
+            assert!(values.capacity() <= count.max(1).next_power_of_two());
+            if (9..=12).contains(&count) {
+                assert_eq!(values.capacity(), 12);
+            }
+            for (index, value) in values.iter().enumerate() {
+                assert_eq!(
+                    value.metadata(),
+                    &SyntaxMetadata::InlineCode {
+                        content: format!("한🙂-{index}")
+                    }
+                );
+            }
+            assert!(buffer.spilled.is_empty());
+            assert!(buffer.inline.iter().all(Option::is_none));
+        }
     }
 }
