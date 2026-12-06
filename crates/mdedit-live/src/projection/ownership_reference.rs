@@ -27,7 +27,7 @@ pub(super) fn build_reference(
         );
     }
 
-    let reveal_groups = match build_reveal_groups(syntax.root(), delimiters, policy, context) {
+    let reveal_groups = match build_reveal_groups(&source, syntax.root(), delimiters, policy, context) {
         Ok(groups) => groups,
         Err(ProjectionFallbackReason::UnownedDelimiter) => {
             return Projection::raw(
@@ -123,6 +123,7 @@ pub(super) fn build_reference(
 }
 
 fn build_reveal_groups(
+    source: &str,
     root: &SyntaxNode,
     delimiters: &DelimiterSnapshot,
     policy: RevealPolicy,
@@ -172,7 +173,7 @@ fn build_reveal_groups(
         .collect::<Result<Vec<_>, ProjectionFallbackReason>>()?;
 
     if policy == RevealPolicy::ConcealInactive {
-        apply_reveal_context(&mut groups, context);
+        apply_reveal_context(source, &mut groups, context);
     }
 
     Ok(groups)
@@ -238,7 +239,7 @@ fn build_extension_widget_candidates(
                 };
                 let source_range = extend_range_to_line_ending(source, blockquote.range())?;
                 let active = policy == RevealPolicy::SourceVisible
-                    || context_touches_range(context, source_range);
+                    || context_touches_range(source, context, source_range);
                 let callout_type = extension.attribute("type").unwrap_or("note").to_owned();
                 let title = extension.attribute("title").unwrap_or("").to_owned();
                 let fold = extension
@@ -262,7 +263,7 @@ fn build_extension_widget_candidates(
             OBSIDIAN_EMBED if image_is_standalone(source, extension.range()) => {
                 let source_range = extension.range();
                 let active = policy == RevealPolicy::SourceVisible
-                    || context_touches_range(context, source_range);
+                    || context_touches_range(source, context, source_range);
                 widgets.push(WidgetCandidate {
                     kind: WidgetKind::CustomEmbed,
                     payload: WidgetPayload::CustomEmbed(CustomEmbedWidgetData {

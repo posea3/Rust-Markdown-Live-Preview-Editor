@@ -992,7 +992,7 @@ impl Projection {
             ))
             .and_then(|grouped| {
                 projection_stage!(profile, "reveal_materialize", || materialize_reveal_groups(
-                    grouped, policy, context
+                    &source, grouped, policy, context
                 ))
             }) {
                 Ok(groups) => groups,
@@ -1301,6 +1301,7 @@ fn group_reveal_delimiters(
 }
 
 fn materialize_reveal_groups(
+    source: &str,
     grouped: BTreeMap<RevealGroupKey, PendingRevealGroup>,
     policy: RevealPolicy,
     context: &RevealContext,
@@ -1330,31 +1331,33 @@ fn materialize_reveal_groups(
         .collect::<Result<Vec<_>, ProjectionFallbackReason>>()?;
 
     if policy == RevealPolicy::ConcealInactive {
-        apply_reveal_context(&mut groups, context);
+        apply_reveal_context(source, &mut groups, context);
     }
 
     Ok(groups)
 }
 
-fn apply_reveal_context(groups: &mut [RevealGroup], context: &RevealContext) {
+fn apply_reveal_context(source: &str, groups: &mut [RevealGroup], context: &RevealContext) {
     for caret in context.carets() {
-        reveal_point(groups, *caret);
+        reveal_point(source, groups, *caret);
     }
     for selection in context.selections() {
-        reveal_interaction_range(groups, *selection);
+        reveal_interaction_range(source, groups, *selection);
     }
     for composition in context.compositions() {
-        reveal_interaction_range(groups, *composition);
+        reveal_interaction_range(source, groups, *composition);
     }
 }
 
-fn reveal_point(groups: &mut [RevealGroup], point: TextSize) {
-    let candidates = groups
+fn reveal_point(source: &str, groups: &mut [RevealGroup], point: TextSize) {
+    let ranges = groups
+        .iter()
+        .map(|group| trim_trailing_line_break(source, group.source_range))
+        .collect::<Vec<_>>();
+    let candidates = ranges
         .iter()
         .enumerate()
-        .filter_map(|(index, group)| {
-            range_contains_point(group.source_range, point).then_some(index)
-        })
+        .filter_map(|(index, range)| range_contains_point(*range, point).then_some(index))
         .collect::<Vec<_>>();
 
     let reveal = candidates
@@ -1363,11 +1366,8 @@ fn reveal_point(groups: &mut [RevealGroup], point: TextSize) {
         .filter(|candidate| {
             !candidates.iter().copied().any(|other| {
                 other != *candidate
-                    && strictly_contains(
-                        groups[*candidate].source_range,
-                        groups[other].source_range,
-                    )
-                    && range_contains_point(groups[other].source_range, point)
+                    && strictly_contains(ranges[*candidate], ranges[other])
+                    && range_contains_point(ranges[other], point)
             })
         })
         .collect::<Vec<_>>();
@@ -1377,17 +1377,21 @@ fn reveal_point(groups: &mut [RevealGroup], point: TextSize) {
     }
 }
 
-fn reveal_interaction_range(groups: &mut [RevealGroup], interaction: TextRange) {
+fn reveal_interaction_range(source: &str, groups: &mut [RevealGroup], interaction: TextRange) {
     if interaction.is_empty() {
-        reveal_point(groups, interaction.start());
+        reveal_point(source, groups, interaction.start());
         return;
     }
 
-    let candidates = groups
+    let ranges = groups
+        .iter()
+        .map(|group| trim_trailing_line_break(source, group.source_range))
+        .collect::<Vec<_>>();
+    let candidates = ranges
         .iter()
         .enumerate()
-        .filter_map(|(index, group)| {
-            ranges_overlap_nonempty(group.source_range, interaction).then_some(index)
+        .filter_map(|(index, range)| {
+            ranges_overlap_nonempty(*range, interaction).then_some(index)
         })
         .collect::<Vec<_>>();
 
@@ -1397,11 +1401,8 @@ fn reveal_interaction_range(groups: &mut [RevealGroup], interaction: TextRange) 
         .filter(|candidate| {
             !candidates.iter().copied().any(|other| {
                 other != *candidate
-                    && strictly_contains(
-                        groups[*candidate].source_range,
-                        groups[other].source_range,
-                    )
-                    && range_contains(groups[other].source_range, interaction)
+                    && strictly_contains(ranges[*candidate], ranges[other])
+                    && range_contains(ranges[other], interaction)
             })
         })
         .collect::<Vec<_>>();
@@ -1409,6 +1410,24 @@ fn reveal_interaction_range(groups: &mut [RevealGroup], interaction: TextRange) 
     for index in reveal {
         groups[index].revealed = true;
     }
+}
+
+fn trim_trailing_line_break(source: &str, range: TextRange) -> TextRange {
+    let bytes = source.as_bytes();
+    let start = range.start().to_usize();
+    let mut end = range.end().to_usize().min(bytes.len());
+    if end > start && bytes[end - 1] == b'\n' {
+        end -= 1;
+        if end > start && bytes[end - 1] == b'\r' {
+            end -= 1;
+        }
+    } else if end > start && bytes[end - 1] == b'\r' {
+        end -= 1;
+    }
+    TextSize::try_from_usize(end)
+        .ok()
+        .and_then(|trimmed_end| TextRange::new(range.start(), trimmed_end).ok())
+        .unwrap_or(range)
 }
 
 const fn range_contains_point(range: TextRange, point: TextSize) -> bool {
@@ -1747,7 +1766,7 @@ fn collect_widget_candidates(
             let source_range = node.range();
             let conceal_range = horizontal_rule_conceal_range(source, source_range)?;
             let active = policy == RevealPolicy::SourceVisible
-                || context_touches_range(context, conceal_range);
+                || context_touches_range(source, context, conceal_range);
             output.push(WidgetCandidate {
                 kind: WidgetKind::HorizontalRule,
                 payload: WidgetPayload::None,
@@ -1759,7 +1778,7 @@ fn collect_widget_candidates(
         SyntaxKind::TaskListMarker { checked } => {
             let source_range = node.range();
             let active = policy == RevealPolicy::SourceVisible
-                || context_touches_range(context, source_range);
+                || context_touches_range(source, context, source_range);
             output.push(WidgetCandidate {
                 kind: WidgetKind::TaskCheckbox,
                 payload: WidgetPayload::TaskCheckbox { checked },
@@ -1771,7 +1790,7 @@ fn collect_widget_candidates(
         SyntaxKind::Table => {
             let source_range = node.range();
             let active = policy == RevealPolicy::SourceVisible
-                || context_touches_range(context, source_range);
+                || context_touches_range(source, context, source_range);
             if let Some(table) = table_widget_data(source, node) {
                 output.push(WidgetCandidate {
                     kind: WidgetKind::Table,
@@ -1788,7 +1807,7 @@ fn collect_widget_candidates(
         SyntaxKind::Image if image_is_standalone(source, node.range()) => {
             let source_range = node.range();
             let active = policy == RevealPolicy::SourceVisible
-                || context_touches_range(context, source_range);
+                || context_touches_range(source, context, source_range);
             if let Some(image) = image_widget_data(source, node) {
                 output.push(WidgetCandidate {
                     kind: WidgetKind::Image,
@@ -1802,7 +1821,7 @@ fn collect_widget_candidates(
         SyntaxKind::DisplayMath => {
             let source_range = node.range();
             let active = policy == RevealPolicy::SourceVisible
-                || context_touches_range(context, source_range);
+                || context_touches_range(source, context, source_range);
             if let SyntaxMetadata::DisplayMath { content } = node.metadata() {
                 output.push(WidgetCandidate {
                     kind: WidgetKind::DisplayMath,
@@ -1847,7 +1866,7 @@ fn build_extension_widget_candidates(
                 };
                 let source_range = extend_range_to_line_ending(source, blockquote.range())?;
                 let active = policy == RevealPolicy::SourceVisible
-                    || context_touches_range(context, source_range);
+                    || context_touches_range(source, context, source_range);
                 let callout_type = extension.attribute("type").unwrap_or("note").to_owned();
                 let title = extension.attribute("title").unwrap_or("").to_owned();
                 let fold = extension
@@ -1871,7 +1890,7 @@ fn build_extension_widget_candidates(
             OBSIDIAN_EMBED if image_is_standalone(source, extension.range()) => {
                 let source_range = extension.range();
                 let active = policy == RevealPolicy::SourceVisible
-                    || context_touches_range(context, source_range);
+                    || context_touches_range(source, context, source_range);
                 widgets.push(WidgetCandidate {
                     kind: WidgetKind::CustomEmbed,
                     payload: WidgetPayload::CustomEmbed(CustomEmbedWidgetData {
@@ -2197,23 +2216,24 @@ fn horizontal_rule_conceal_range(
     })
 }
 
-fn context_touches_range(context: &RevealContext, range: TextRange) -> bool {
+fn context_touches_range(source: &str, context: &RevealContext, range: TextRange) -> bool {
+    let active_range = trim_trailing_line_break(source, range);
     context
         .carets()
         .iter()
-        .any(|caret| range_contains_point(range, *caret))
+        .any(|caret| range_contains_point(active_range, *caret))
         || context.selections().iter().any(|selection| {
             if selection.is_empty() {
-                range_contains_point(range, selection.start())
+                range_contains_point(active_range, selection.start())
             } else {
-                ranges_overlap_nonempty(range, *selection)
+                ranges_overlap_nonempty(active_range, *selection)
             }
         })
         || context.compositions().iter().any(|composition| {
             if composition.is_empty() {
-                range_contains_point(range, composition.start())
+                range_contains_point(active_range, composition.start())
             } else {
-                ranges_overlap_nonempty(range, *composition)
+                ranges_overlap_nonempty(active_range, *composition)
             }
         })
 }
@@ -3446,5 +3466,65 @@ mod tests {
             ProjectedSize::ZERO
         );
         assert!(projection.blocks()[1].projected_range().start() > ProjectedSize::ZERO);
+    }
+
+    #[test]
+    fn heading_stays_concealed_when_caret_is_on_next_line() {
+        let source = "# 개요\n\n본문";
+        let end_of_heading = "# 개요".len();
+        let start_of_next_line = "# 개요\n".len();
+
+        // Caret at end of heading line (before `\n`) still reveals `# `
+        let on_heading = build(
+            source,
+            RevealPolicy::ConcealInactive,
+            &RevealContext::new().with_caret(TextSize::try_from_usize(end_of_heading).unwrap()),
+        );
+        assert_eq!(on_heading.text(), "# 개요\n\n본문");
+
+        // Caret at column 0 of the line right below `# 개요\n` must NOT reveal `# `
+        let below_heading = build(
+            source,
+            RevealPolicy::ConcealInactive,
+            &RevealContext::new().with_caret(TextSize::try_from_usize(start_of_next_line).unwrap()),
+        );
+        assert_eq!(below_heading.text(), "개요\n\n본문");
+
+        // Adjacent headings: caret at column 0 of line 2 reveals only line 2
+        let adjacent = "# 개요\n## 가나\n";
+        let line2_start = "# 개요\n".len();
+        let proj_adj = build(
+            adjacent,
+            RevealPolicy::ConcealInactive,
+            &RevealContext::new().with_caret(TextSize::try_from_usize(line2_start).unwrap()),
+        );
+        assert_eq!(proj_adj.text(), "개요\n## 가나\n");
+
+        // CRLF line ending behaves identically
+        let crlf = "# 개요\r\n본문";
+        let crlf_next = "# 개요\r\n".len();
+        let proj_crlf = build(
+            crlf,
+            RevealPolicy::ConcealInactive,
+            &RevealContext::new().with_caret(TextSize::try_from_usize(crlf_next).unwrap()),
+        );
+        assert_eq!(proj_crlf.text(), "개요\r\n본문");
+    }
+
+    #[test]
+    fn callout_and_blockquote_stay_concealed_on_following_line() {
+        let callout = "> [!note] Title\n> Body\n\nAfter";
+        let after_callout = "> [!note] Title\n> Body\n".len();
+        let proj = build_with_obsidian_extensions(
+            callout,
+            RevealPolicy::ConcealInactive,
+            &RevealContext::new().with_caret(TextSize::try_from_usize(after_callout).unwrap()),
+        );
+        assert!(
+            proj.widgets()
+                .iter()
+                .any(|w| w.kind() == WidgetKind::Callout),
+            "callout should remain rendered when caret is on the line below it"
+        );
     }
 }
