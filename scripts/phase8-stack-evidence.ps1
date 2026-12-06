@@ -32,7 +32,7 @@ function Assert-Phase8StackInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Stack archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Stack archive ancestor differs'}
  $file=Join-Path $PSScriptRoot phase8-stack-inventory.json
- if((Get-FileHash $file).Hash-cne 'AF8DD39ECFCA818FC657EFD5E1DFAED841585B2BD39CF004A38CCC34F6E8672A'){throw 'Stack fixed policy differs'}
+ if((Get-FileHash $file).Hash-cne '709A5A1D96F2D80419EF91EBB51E949DC4808964B8FAEBB644185149C76F007C'){throw 'Stack fixed policy differs'}
  $p=Get-Content $file -Raw|ConvertFrom-Json -AsHashtable
  $m=Get-Content (Join-Path $root raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@()

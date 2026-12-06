@@ -40,5 +40,5 @@ Files: only stack-supported runtime hot path(s), meaningful allocation/value/res
 ## Task4 — evidence, review and delivery
 Files: dated stack CPU archive/inventory/report, README/roadmap/.gitattributes/CI and mutation tests.
 - [x] Publish every source/attempt/stack identity, paired CPU components/wall/elapsed/peak, allocations and positive changes; RED substitutions/rehash/coverage/gates, GREEN complete new and historical audits.
-- [ ] One final strongest read-only review versus057ca429, all findings/declines graded before one Important/Critical TDD/full-suite pass; defer new Minors/no re-review.
+- [x] One final strongest read-only review versus057ca429, all findings/declines graded before one Important/Critical TDD/full-suite pass; defer new Minors/no re-review.
 - [ ] Draft above42 and exact final-head6jobs/24newsteps externally attested; collect exhaustive rulings/costs then delete only verified owned scratch, preserve original data/lock/siblings.

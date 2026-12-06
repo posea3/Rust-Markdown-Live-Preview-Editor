@@ -187,3 +187,6 @@ regressions, scanner strings/final-sort buffers, incremental/background preparat
 viewport/layout caches, giant-line/full native/IME/accessibility acceptance,
 integration of the proposed PR stack and the Phase9 library gate. This slice
 does not finish those acceptance gates or establish a whole-editor CPU speedup.
+
+The [final review record](phase-08-stack-cpu-review.md) preserves every ruling,
+cost, corrected Important finding and deferred minor from the single final review.

@@ -1,0 +1,8 @@
+{
+  "controller_commit": "7193ee4ebcc16960596c1613be5f8dfba78e2d22",
+  "schema": 1,
+  "normal_schema": 2,
+  "symbol_schema": 2,
+  "pdb_identity": "39282321DDB442D5B2137EF5B6E194B6-1",
+  "purpose": "compiler/recipe build verification only; no additional parse workload observation"
+}
