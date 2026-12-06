@@ -1,5 +1,17 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-owned-payload.ps1)
+function Get-Phase8StackArtifact {
+ param([string[]]$Lines,[ValidateSet('parse-cpu','parse-allocation','constructor-cpu','symbol-parse','symbol-constructor')][string]$Kind)
+ $symbol=$Kind.StartsWith('symbol-',[StringComparison]::Ordinal)
+ $mapped=if($Kind-ceq 'symbol-parse'){'parse-cpu'}elseif($Kind-ceq 'symbol-constructor'){'constructor-cpu'}else{$Kind}
+ $example=if($symbol){'stack_cpu_profile'}else{'owned_payload_profile'}
+ $rows=@($Lines|ForEach-Object {$_|ConvertFrom-Json -AsHashtable})
+ foreach($r in $rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-cin @($example,'mdedit_markdown','mdedit_core','pulldown_cmark')}){
+  if($null-eq $r.profile.debuginfo-or $r.profile.debuginfo-is [bool]-or [string]$r.profile.debuginfo-cne [string][int]$symbol){throw 'Stack producer debug recipe differs'}
+  if($r.target.name-ceq $example){$r.target.name='owned_payload_profile'}
+ }
+ Get-Phase8OwnedPayloadArtifact @($rows|ForEach-Object {$_|ConvertTo-Json -Depth 20 -Compress}) $mapped
+}
 function Get-Phase8StackSourceArchive {
  param([string]$Repository,[string]$Commit)
  $roots=@(git -C $Repository ls-tree --name-only $Commit -- Cargo.toml rust-toolchain.toml .cargo crates examples vendor)
@@ -66,7 +78,7 @@ function Read-Phase8StackSamples {
  $work=0D;$other=0D;$growth=0D;$heap=0D;$copy=0D;$unknown=0D;$stackSum=0D;$byIp=@{};$rows=@()
  $tag='mdedit_stack_'+$(if($Route-ceq 'parse'){'parse'}else{'constructor'})+'_work'
  foreach($line in $Stacks){
-  $p=$line-split ' ';if($p.Count-lt 2){throw 'Stack row framing invalid'};$w=ConvertTo-Phase8StackWeight $p[0];if($w-le 0){throw 'Stack row weight is empty'};$frames=@()
+  $p=$line-split ' ';if($p.Count-lt 2){throw 'Stack row framing invalid'};$w=ConvertTo-Phase8StackWeight $p[0];$frames=@()
   foreach($a0 in $p[1..($p.Count-1)]){$a=$a0.ToLowerInvariant();if(-not $map.ContainsKey($a)){throw 'Unknown stack address'};$frames+=@($map[$a])}
   $ip=$frames[0].address;if(-not $ips.ContainsKey($ip)){throw 'Stack top IP missing'};if(-not $byIp.ContainsKey($ip)){$byIp[$ip]=0D};$byIp[$ip]+=$w;$stackSum+=$w
   $tagged=@($frames|Where-Object {$_.module-ceq $Module-and $_.name.Contains($tag)}).Count-gt 0
@@ -74,8 +86,8 @@ function Read-Phase8StackSamples {
    $work+=$w;$names=($frames.name-join '|')
    if($names-cmatch 'raw_vec|RawVec|reserve(_|::|$)|grow_(one|amortized|exact)'){$growth+=$w}
    if($names-cmatch 'Rtl[^|]*Heap|HeapAlloc|HeapFree'){$heap+=$w}
-   if($names-cmatch 'memcpy|memmove|copy_nonoverlapping|copy_to_nonoverlapping|clone|to_vec'){$copy+=$w}
-   if(@($frames|Where-Object {$_.module-ceq $Module-and $_.name-cmatch '^(0x|\?|unknown|<unknown)'}).Count){$unknown+=$w}
+   if($names-cmatch 'memcpy|memmove|RtlMoveMemory|RtlCopyMemory|copy_nonoverlapping|copy_to_nonoverlapping|clone|to_vec'){$copy+=$w}
+   if(@($frames|Where-Object {$_.module-ceq $Module-and $_.name-cmatch '^(0x|\?|unknown|<unknown|\[?[0-9A-Fa-f]{8,}\]?)'}).Count){$unknown+=$w}
   }else{$other+=$w}
   $rows+=[pscustomobject]@{weight=$w;tagged=$tagged;top_module=$frames[0].module;top_name=$frames[0].name;frames=($frames.name-join ' -> ')}
  }
@@ -83,4 +95,32 @@ function Read-Phase8StackSamples {
  foreach($ip in $ips.Keys){if(-not $byIp.ContainsKey($ip)-or [Math]::Abs($byIp[$ip]-$ips[$ip])-gt $tolerance){throw 'Stack/IP weight differs'}}
  if($work-le 0){throw 'No tagged workload stack'}
  [pscustomobject]@{total_weight=$total;work_weight=$work;other_weight=$other;growth_weight=$growth;heap_weight=$heap;copy_weight=$copy;unresolved_weight=$unknown;rows=$rows;symbols=$map;tolerance=$tolerance}
+}
+function Get-Phase8StackCpuComparison {
+ param([object[]]$Schedule,[hashtable]$Results,[string]$Baseline='pre42',[string]$Candidate='pr42')
+ $expected=@(Get-Phase8StackCpuSchedule);$seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ if($Schedule.Count-ne 24-or $Results.Count-ne 24){throw 'CPU comparison coverage differs'}
+ for($i=0;$i-lt 24;$i++){
+  $s=$Schedule[$i];$e=$expected[$i];$v=if($e.variant-ceq 'pre42'){$Baseline}else{$Candidate}
+  if([int]$s.sequence-ne $i+1-or $s.fixture-cne $e.fixture-or [int]$s.cycle-ne $e.cycle-or $s.variant-cne $v-or [int]$s.iterations-ne 16-or [int]$s.warmups-ne 1-or -not $seen.Add([string]$s.directory)-or -not $Results.ContainsKey([string]$s.directory)){throw 'CPU comparison schedule/order differs'}
+  $r=$Results[[string]$s.directory];if($r.fixture-cne $s.fixture-or $r.mode-cne 'cpu'-or $r.route-cne 'parse'-or $r.iterations-ne 16-or $r.warmups-ne 1){throw 'CPU comparison workload differs'}
+  foreach($m in 'user_ns','kernel_ns','process_ns','work_wall_ns','collector_elapsed_ns','observed_peak_working_set_bytes'){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$m)}
+  if($r.process_ns-le 0-or $r.process_ns-ne $r.user_ns+$r.kernel_ns){throw 'CPU comparison total differs'}
+ }
+ $deltas=@();$gates=@()
+ foreach($f in 'mixed-1mb','mixed-10mb'){
+  $proofs=@($Schedule|Where-Object fixture -CEQ $f|ForEach-Object {$Results[[string]$_.directory].syntax_digest}|Sort-Object -Unique)
+  if($proofs.Count-ne 1){throw 'CPU syntax proof differs'}
+  $improvements=@()
+  foreach($c in 1..3){foreach($m in 'user_ns','kernel_ns','process_ns','work_wall_ns','collector_elapsed_ns','observed_peak_working_set_bytes'){
+   $a=@($Schedule|Where-Object {$_.fixture-ceq $f-and [int]$_.cycle-eq $c-and $_.variant-ceq $Baseline}|ForEach-Object {[decimal]$Results[[string]$_.directory].$m})
+   $b=@($Schedule|Where-Object {$_.fixture-ceq $f-and [int]$_.cycle-eq $c-and $_.variant-ceq $Candidate}|ForEach-Object {[decimal]$Results[[string]$_.directory].$m})
+   if($a.Count-ne 2-or $b.Count-ne 2){throw 'CPU pair occurrence differs'};$av=($a[0]+$a[1])/2D;$bv=($b[0]+$b[1])/2D
+   $deltas+=@([pscustomobject]@{fixture=$f;cycle=$c;metric=$m;baseline=$av;candidate=$bv;delta=$bv-$av;percent=$(if($av){100D*($bv/$av-1D)}else{$null})})
+   if($m-ceq 'process_ns'){$improvements+=@(100D*(1D-$bv/$av))}
+  }}
+  $median=@($improvements|Sort-Object)[1];$wins=@($improvements|Where-Object {$_-gt 0}).Count
+  $gates+=@([pscustomobject]@{fixture=$f;median_paired_cpu_reduction_percent=$median;favorable_cycles=$wins;accepted=($median-ge 3D-and $wins-ge 2)})
+ }
+ [pscustomobject]@{cpu_accepted=(@($gates|Where-Object {-not $_.accepted}).Count-eq 0);gates=$gates;deltas=$deltas;increases=@($deltas|Where-Object delta -GT 0)}
 }

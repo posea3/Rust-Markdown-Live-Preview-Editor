@@ -1,5 +1,5 @@
 #Requires -Version 7.3
-param([Parameter(Mandatory)][string]$BuildDirectory,[Parameter(Mandatory)][string]$Profiler,[Parameter(Mandatory)][string]$Directory)
+param([Parameter(Mandatory)][string]$BuildDirectory,[Parameter(Mandatory)][string]$Profiler,[Parameter(Mandatory)][string]$Directory,[ValidateRange(1,8)][int]$StartSequence=1)
 $ErrorActionPreference='Stop';$rows=@();$sequence=0
 if(Test-Path -LiteralPath $Directory){throw 'Native stack schedule needs fresh directory'}
 New-Item -ItemType Directory $Directory|Out-Null
@@ -8,7 +8,8 @@ $schedule=@(foreach($fixture in 'mixed-1mb','mixed-10mb'){foreach($route in 'par
 }}})
 $schedule|Export-Csv (Join-Path $Directory schedule.csv) -NoTypeInformation
 foreach($s in $schedule){
+ if($s.sequence-lt $StartSequence){continue}
  $row=[ordered]@{sequence=$s.sequence;fixture=$s.fixture;route=$s.route;variant=$s.variant;directory=$s.directory;started_utc=[DateTimeOffset]::UtcNow.ToString('o');status='started';error=''};$rows+=@([pscustomobject]$row);$rows|Export-Csv (Join-Path $Directory catalog.csv) -NoTypeInformation
  try{& (Join-Path $PSScriptRoot profile-phase8-native-stack.ps1) -BuildManifest (Join-Path $BuildDirectory ($s.variant+'/symbol-'+$s.route+'-build.json')) -Profiler $Profiler -Directory (Join-Path $Directory $s.directory) -Fixture $s.fixture -Route $s.route;$rows[-1].status='completed'}catch{$rows[-1].status='failed';$rows[-1].error=$_.Exception.Message;throw}finally{$rows|Export-Csv (Join-Path $Directory catalog.csv) -NoTypeInformation}
 }
-"Completed 8 native stack profiles"
+"Completed $($rows.Count) native stack profiles (schedule $StartSequence..8)"

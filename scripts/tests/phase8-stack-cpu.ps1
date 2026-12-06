@@ -13,3 +13,12 @@ foreach($fault in 'duplicate-symbol','unknown-ip','negative','weight','untagged'
  $failed=$false;try{Read-Phase8StackSamples $s $c $k parse bench|Out-Null}catch{$failed=$true};if(-not $failed){throw "Stack reader accepted $fault"};$cases++
 }
 "PASS: $cases stack CPU schedule/partition/identity cases"
+$r=Read-Phase8StackSamples $symbols $counts (@($stacks)+@('0 0x20 0x10')) parse bench
+if($r.work_weight-ne 1.5){throw 'Zero-interval sample changed weight'}
+$unresolved=@($symbols);$unresolved[1]='0x20 "bench" "[0000000000000020]" "" 0'
+$r=Read-Phase8StackSamples $unresolved $counts $stacks parse bench
+if($r.unresolved_weight-ne 1.0){throw 'Bracketed unresolved application frame was missed'}
+'PASS: zero initial interval and bracketed unresolved frame cases'
+$copy=@($symbols);$copy[1]='0x20 "ntdll" "RtlMoveMemory" "" 0'
+$r=Read-Phase8StackSamples $copy $counts $stacks parse bench
+if($r.copy_weight-ne 1.0){throw 'Windows copy stack was missed'}

@@ -9,6 +9,7 @@ $build=Get-Content -LiteralPath $BuildManifest -Raw|ConvertFrom-Json -AsHashtabl
 $kind='symbol-'+$Route;$base=Split-Path $BuildManifest -Parent;$binary=Join-Path $base ($kind+'.exe');$pdb=Join-Path $base ($kind+'.pdb')
 $expected=if($build.variant-ceq 'pre42'){'f0d77895f7180d4babab8b58004e70ea565a90c8'}elseif($build.variant-ceq 'pr42'){'5fc1d2781f4ec4de957caa97497dd0b3caba33d8'}else{throw 'Native stack variant differs'}
 if($build.schema-ne 1-or $build.kind-cne $kind-or $build.runtime_commit-cne $expected-or $build.debug-ne 1-or $build.features-cne $(if($Route-ceq 'constructor'){'constructor-profiling'}else{''})-or (Get-FileHash $binary).Hash-cne $build.binary_sha256-or (Get-FileHash $pdb).Hash-cne $build.pdb_sha256-or (Get-FileHash (Join-Path $repo crates/mdedit-markdown/examples/stack_cpu_profile.rs)).Hash-cne $build.stack_overlay_sha256){throw 'Native stack frozen producer differs'}
+$null=Get-Phase8StackArtifact ([IO.File]::ReadAllLines((Join-Path $base ($kind+'-cargo.jsonl')))) $kind
 $pins=Get-Phase8StackRuntimePins $repo $expected
 if((Compare-Object -CaseSensitive @($pins.Keys|Sort-Object) @($build.source_sha256.Keys|Sort-Object))){throw 'Native stack source inventory differs'}
 foreach($key in $pins.Keys){if($pins[$key]-cne $build.source_sha256[$key]){throw 'Native stack source pin differs'}}

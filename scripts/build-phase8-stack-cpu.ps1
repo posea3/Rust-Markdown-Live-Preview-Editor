@@ -37,11 +37,9 @@ foreach($variant in 'pre42','pr42'){
   if($features.Count){$arguments+=@('--features',($features-join ','))}
   $oldDebug=$env:CARGO_PROFILE_RELEASE_DEBUG;$env:CARGO_PROFILE_RELEASE_DEBUG=if($symbol){'1'}else{'0'}
   try{& cargo @arguments 1>(Join-Path $dest ($kind+'-cargo.jsonl')) 2>(Join-Path $dest ($kind+'-build.log'));if($LASTEXITCODE){throw "Stack build failed $variant/$kind"}}finally{$env:CARGO_PROFILE_RELEASE_DEBUG=$oldDebug}
-  $rows=@([IO.File]::ReadAllLines((Join-Path $dest ($kind+'-cargo.jsonl')))|ForEach-Object {$_|ConvertFrom-Json})
-  $artifact=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq $example})
-  if($artifact.Count-ne 1-or $rows[-1].reason-cne 'build-finished'-or -not $rows[-1].success-or $artifact[0].profile.opt_level-cne '3'-or $artifact[0].profile.test-or $artifact[0].profile.debug_assertions-or [int]$artifact[0].profile.debuginfo-ne [int]$symbol){throw 'Stack Cargo artifact membership/profile differs'}
-  $binary=Join-Path $dest ($kind+'.exe');Copy-Item -LiteralPath $artifact[0].executable -Destination $binary
-  $pdb=Join-Path (Split-Path $artifact[0].executable -Parent) ($example+'.pdb')
+  $executable=Get-Phase8StackArtifact ([IO.File]::ReadAllLines((Join-Path $dest ($kind+'-cargo.jsonl')))) $kind
+  $binary=Join-Path $dest ($kind+'.exe');Copy-Item -LiteralPath $executable -Destination $binary
+  $pdb=Join-Path (Split-Path $executable -Parent) ($example+'.pdb')
   if($symbol){Copy-Item -LiteralPath $pdb -Destination (Join-Path $dest ($kind+'.pdb'))}
   @{schema=1;variant=$variant;kind=$kind;controller_commit=$controller;runtime_commit=$commit;features=($features-join ',');debug=$(if($symbol){1}else{0});source_sha256=$pins;lock_sha256=(Get-FileHash $lock).Hash;binary_sha256=(Get-FileHash $binary).Hash;pdb_sha256=$(if($symbol){(Get-FileHash (Join-Path $dest ($kind+'.pdb'))).Hash}else{''});stack_overlay_sha256=$(if($symbol){(Get-FileHash (Join-Path $repo crates/mdedit-markdown/examples/stack_cpu_profile.rs)).Hash}else{''})}|ConvertTo-Json -Depth 6|Set-Content (Join-Path $dest ($kind+'-build.json'))
   "Built $variant/$kind"

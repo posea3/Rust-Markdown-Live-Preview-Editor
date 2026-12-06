@@ -12,7 +12,7 @@ if($build.kind-cnotin @('parse-cpu','parse-allocation','constructor-cpu')){throw
 $expectedRuntime=if($build.variant-ceq 'pre42'){'f0d77895f7180d4babab8b58004e70ea565a90c8'}elseif($build.variant-ceq 'pr42'){'5fc1d2781f4ec4de957caa97497dd0b3caba33d8'}else{throw 'Comparison variant differs'}
 $expectedRoute=if($build.kind-ceq 'constructor-cpu'){'constructor'}else{'parse'}
 if(@(git -C $repo status --porcelain -uno).Count-or $build.schema-ne 1-or $build.controller_commit-cne $head-or $build.runtime_commit-cne $expectedRuntime-or $build.binary_sha256-cne (Get-FileHash $binaryPath).Hash-or $build.lock_sha256-cne (Get-FileHash (Join-Path $repo Cargo.lock)).Hash-or $build.debug-ne 0-or $build.features-cne (@(Get-Phase8OwnedPayloadFeatures $build.kind)-join ',')-or $Route-cne $expectedRoute-or $Policy-cne $(if($build.variant-ceq 'pre42'){'baseline'}else{'optimized'})){throw 'Stack CPU frozen producer differs'}
-$null=Get-Phase8OwnedPayloadArtifact ([IO.File]::ReadAllLines((Join-Path (Split-Path $BuildManifest -Parent) ($build.kind+'-cargo.jsonl')))) $build.kind
+$null=Get-Phase8StackArtifact ([IO.File]::ReadAllLines((Join-Path (Split-Path $BuildManifest -Parent) ($build.kind+'-cargo.jsonl')))) $build.kind
 $pins=Get-Phase8StackRuntimePins $repo $build.runtime_commit
 if((Compare-Object -CaseSensitive @($pins.Keys|Sort-Object) @($build.source_sha256.Keys|Sort-Object))){throw 'Stack CPU source inventory differs'}
 foreach($key in $pins.Keys){if($pins[$key]-cne $build.source_sha256[$key]){throw 'Stack CPU source pin differs'}}
