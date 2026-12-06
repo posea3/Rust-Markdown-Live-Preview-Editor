@@ -20,7 +20,7 @@ history contains all three producers. No bit-identical rebuild is asserted.
 
 `observations.csv` contains all three experiments, `deltas.csv` compares both
 candidates separately with baseline, and `regressions.csv` retains every
-positive CPU/wall/observed-peak/request/byte cost delta without thresholds.
+positive user/kernel/total CPU, collector elapsed, work-wall/observed-peak/request/byte cost delta without thresholds.
 `verdict.json` records final allocation acceptance and no CPU speedup claim.
 CandidateA remains rejected by the unchanged deep-wide byte gate. Live Strings,
 metadata boxes/vectors and four depth bins are separate from inclusive detailed

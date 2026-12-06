@@ -178,7 +178,7 @@ inferred by summing them. Detail timings include atomic counters and logging.
 |deep-single|588.3261→518.9182|265.8118→238.8235|106.621→101.762|
 |deep-wide|663.7527→480.6045|286.6625→270.4911|88.367→86.445|
 
-All observed cost increases are listed without thresholds: **245 final and 203 rejected-A positive deltas** in [regressions.csv](performance/2026-12-06-owned-payload/regressions.csv). [deltas.csv](performance/2026-12-06-owned-payload/deltas.csv) preserves every paired value, including unchanged/decreased values and every noncost field; [observations.csv](performance/2026-12-06-owned-payload/observations.csv) preserves each source separately. Canonical audit re-extracts27detailed processes and verifies all126attempts, fixed raw identities, source/build/feature/recipe/collector pins, unchanged String census, rejected-A verdict and every published CSV row.
+All observed cost increases are listed without thresholds: **301 final and 244 rejected-A positive deltas** in [regressions.csv](performance/2026-12-06-owned-payload/regressions.csv). [deltas.csv](performance/2026-12-06-owned-payload/deltas.csv) preserves every paired value, including unchanged/decreased values and every noncost field; [observations.csv](performance/2026-12-06-owned-payload/observations.csv) preserves each source separately. Canonical audit re-extracts27detailed processes and verifies all126attempts, fixed raw identities, source/build/feature/recipe/collector pins, unchanged String census, rejected-A verdict and every published CSV row.
 
 ## Compatibility, limits and verification
 
@@ -235,3 +235,79 @@ sort buffers, incremental/background preparation, viewport/layout caches,
 giant-line and full native/IME/accessibility acceptance, stack integration and
 the Phase9 library gate. This slice establishes bounded allocation savings;
 it does not close Phase8 or establish CPU acceleration.
+
+## Final review corrections: CPU components and collector elapsed
+
+User and kernel CPU are now published separately for all72kernel captures;
+collector elapsed is published for all126captures. For ordinary10MB parse,
+kernel CPU increases1640.625→2078.125ms. A total that stays flat can still hide
+a component increase, so every positive user/kernel delta is included.
+
+The added fields account for21final/13rejected-A positive CPU-component deltas
+and35final/28rejected-A positive collector-elapsed deltas. The exhaustive cost
+lists therefore contain301final and244rejected-A increases, replacing the
+earlier245/203subset. Original raw files, IDs and intervals are unchanged.
+
+Below, CPU columns are the existing READY→END window. Allocation/growth modes
+are instrumented and are not ordinary CPU latency. Collector elapsed uses the
+exact historical process.json/processes.csv values, scaled to nanoseconds;
+it includes startup/preparation/warmup/proof/polling/exit outside work intervals.
+Legacy elapsed has0.1ms recorded precision. It is distinct from timed work and
+does not isolate exclusive parse or allocator CPU.
+
+| Kind | Fixture | User CPU ms baseline→final | Kernel CPU ms baseline→final | Collector elapsed ms baseline→final |
+|---|---|---:|---:|---:|
+|parse-cpu|mixed-10kb|15.6250→15.6250|0.0000→0.0000|650.8227→890.9799|
+|parse-cpu|mixed-100kb|62.5000→78.1250|46.8750→31.2500|619.6080→791.5610|
+|parse-cpu|mixed-1mb|703.1250→843.7500|296.8750→187.5000|1662.4120→1879.7349|
+|parse-cpu|mixed-10mb|7609.3750→7781.2500|1640.6250→2078.1250|12361.0327→12569.8994|
+|parse-cpu|single-line|31.2500→15.6250|0.0000→31.2500|542.3940→666.7725|
+|parse-cpu|metadata-dense|2015.6250→2015.6250|546.8750→593.7500|3489.5933→3760.3339|
+|parse-cpu|metadata-scalars|859.3750→687.5000|125.0000→187.5000|1640.0813→1703.4198|
+|parse-cpu|deep-single|1453.1250→1578.1250|390.6250→296.8750|2656.5430→2904.1659|
+|parse-cpu|deep-wide|1546.8750→1468.7500|312.5000→390.6250|2706.2030→2902.3559|
+|parse-allocation|mixed-10kb|0.0000→0.0000|0.0000→0.0000|602.9425→719.6578|
+|parse-allocation|mixed-100kb|0.0000→0.0000|0.0000→0.0000|535.2803→665.6646|
+|parse-allocation|mixed-1mb|31.2500→62.5000|31.2500→0.0000|775.6082→938.8808|
+|parse-allocation|mixed-10mb|531.2500→375.0000|109.3750→171.8750|3121.4113→5435.4893|
+|parse-allocation|single-line|0.0000→15.6250|0.0000→0.0000|521.8637→595.0791|
+|parse-allocation|metadata-dense|140.6250→156.2500|31.2500→31.2500|1117.6719→1255.6993|
+|parse-allocation|metadata-scalars|46.8750→62.5000|15.6250→0.0000|737.9113→853.7333|
+|parse-allocation|deep-single|125.0000→109.3750|0.0000→15.6250|991.4091→1050.0893|
+|parse-allocation|deep-wide|31.2500→78.1250|62.5000→31.2500|974.8625→1067.4633|
+|constructor-cpu|mixed-1mb|625.0000→703.1250|218.7500→218.7500|1607.6551→1779.9838|
+|constructor-cpu|metadata-dense|750.0000→843.7500|453.1250→390.6250|2034.6421→2158.3718|
+|constructor-cpu|single-line|31.2500→31.2500|15.6250→15.6250|545.8160→676.4384|
+|constructor-growth|mixed-1mb|31.2500→15.6250|0.0000→15.6250|741.5587→803.4473|
+|constructor-growth|metadata-dense|15.6250→46.8750|31.2500→0.0000|781.8236→907.1449|
+|constructor-growth|single-line|0.0000→15.6250|0.0000→0.0000|579.5215→672.3390|
+|legacy-normal|mixed-10kb|n/a|n/a|866.0000→856.2000|
+|legacy-normal|mixed-100kb|n/a|n/a|1026.9000→839.6000|
+|legacy-normal|mixed-1mb|n/a|n/a|1334.4000→1520.2000|
+|legacy-normal|mixed-10mb|n/a|n/a|6665.8000→7517.2000|
+|legacy-normal|single-line|n/a|n/a|1602.0000→1785.4000|
+|legacy-normal|metadata-dense|n/a|n/a|1398.9000→1242.4000|
+|legacy-normal|metadata-scalars|n/a|n/a|1320.7000→1286.3000|
+|legacy-normal|deep-single|n/a|n/a|2741.6000→2877.9000|
+|legacy-normal|deep-wide|n/a|n/a|2491.0000→2590.7000|
+|legacy-detail|mixed-10kb|n/a|n/a|1647.1000→1236.5000|
+|legacy-detail|mixed-100kb|n/a|n/a|1217.3000→1332.4000|
+|legacy-detail|mixed-1mb|n/a|n/a|1728.4000→1789.7000|
+|legacy-detail|mixed-10mb|n/a|n/a|7837.1000→7878.2000|
+|legacy-detail|single-line|n/a|n/a|2018.1000→1943.0000|
+|legacy-detail|metadata-dense|n/a|n/a|1765.8000→1779.2000|
+|legacy-detail|metadata-scalars|n/a|n/a|1766.6000→1858.7000|
+|legacy-detail|deep-single|n/a|n/a|3314.4000→3343.4000|
+|legacy-detail|deep-wide|n/a|n/a|3144.3000→2997.8000|
+
+Future kernel capture streams stderr directly to its retained raw file. One
+shared five-second deadline covers exit and stream draining, for successful
+and failed shutdowns. The original failure is retained separately from cleanup
+errors; unavailable exit data is null with exit_available=false, and incomplete
+stderr is flagged rather than awaited indefinitely. Tests cover delayed exit,
+an inherited/open stderr handle, kill failure, normal-exit waiting, completed
+streams, a missing copy task and a real child/byte-stream copy. No original capture was relabeled or
+rerun for these diagnostic fixes.
+
+The single final review and all decisions/costs, including four newly deferred
+Minors, are recorded in [the review record](phase-08-owned-payload-review.md).

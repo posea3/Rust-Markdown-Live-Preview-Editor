@@ -106,6 +106,9 @@ function Read-Phase8OwnedPayloadArchive {
      Assert-Phase8OwnedPayloadLegacySamples $sample $fixture
      foreach($t in $sample){$observations.Add([pscustomobject][ordered]@{policy=$side;kind=$kind;fixture=$fixture;scope=($t.phase+'/'+$t.stage);metric='wall_ns';value=[long]$t.ns})}
      $observations.Add([pscustomobject][ordered]@{policy=$side;kind=$kind;fixture=$fixture;scope='process';metric='observed_peak_working_set_bytes';value=[long]$p[0].observed_peak_working_set_bytes})
+     $legacyElapsed=[decimal]::Parse($p[0].elapsed_ms,[Globalization.CultureInfo]::InvariantCulture)
+     if($legacyElapsed-le 0){throw 'Owned payload legacy collector elapsed differs'}
+     $observations.Add([pscustomobject][ordered]@{policy=$side;kind=$kind;fixture=$fixture;scope='collector';metric='collector_elapsed_ns';value=[long]($legacyElapsed*1000000)})
      if($mode-ceq 'detail'){
       Invoke-Phase8DiagnosticScratch $Repository (Join-Path $Repository target/phase8-audit-scratch/owned-payload) {param($scratch)
        foreach($file in 'processes.csv',($fixture+'.csv'),($fixture+'.stages.log')){Copy-Item -LiteralPath (Join-Path $dir $file) -Destination $scratch}
@@ -130,7 +133,8 @@ function Read-Phase8OwnedPayloadArchive {
      if([long]$p.process_creation_100ns-lt $lastExit-or $captureStarted-gt [long]$p.process_creation_100ns){throw 'Owned payload reused/overlapping lifetime'};$lastExit=[long]$p.process_exit_100ns
      if($digests.ContainsKey($fixture)-and $digests[$fixture]-cne $r.syntax_digest){throw 'Owned payload cross-mode/policy syntax differs'};$digests[$fixture]=$r.syntax_digest
      $r|Add-Member kind $kind;$r|Add-Member experiment $side;$results.Add($r)
-     foreach($metric in 'work_wall_ns','process_ns','requests','bytes_allocated','observed_peak_working_set_bytes'){$observations.Add([pscustomobject][ordered]@{policy=$side;kind=$kind;fixture=$fixture;scope=('batch'+$n);metric=$metric;value=[long]$r.$metric})}
+     foreach($metric in 'work_wall_ns','user_ns','kernel_ns','process_ns','requests','bytes_allocated','observed_peak_working_set_bytes'){$observations.Add([pscustomobject][ordered]@{policy=$side;kind=$kind;fixture=$fixture;scope=('batch'+$n);metric=$metric;value=[long]$r.$metric})}
+     $observations.Add([pscustomobject][ordered]@{policy=$side;kind=$kind;fixture=$fixture;scope='collector';metric='collector_elapsed_ns';value=[long]$r.collector_elapsed_ns})
      if($r.census){
       $h=$r.census.head;$fields=@('nodes','metadata_boxes','metadata_bytes','node_bytes','enum_bytes','max_depth','metadata_vector_bytes','private_inline_fields','private_heap_fields','private_inline_bytes','private_heap_bytes')
       for($j=0;$j-lt $fields.Count;$j++){$observations.Add([pscustomobject][ordered]@{policy=$side;kind=$kind;fixture=$fixture;scope='live-census';metric=$fields[$j];value=[long]$h[3+$j]})}
@@ -169,7 +173,7 @@ function Assert-Phase8OwnedPayloadTable {
 }
 function Get-Phase8OwnedPayloadRegressions {
  param([object[]]$Deltas)
- $costs=@('process_ns','work_wall_ns','wall_ns','observed_peak_working_set_bytes','initial_wall_ns','growth_operation_wall_ns','reserve_call_wall_ns','push_call_wall_ns','allocations','reallocations','requests','bytes_allocated')
+ $costs=@('user_ns','kernel_ns','process_ns','collector_elapsed_ns','work_wall_ns','wall_ns','observed_peak_working_set_bytes','initial_wall_ns','growth_operation_wall_ns','reserve_call_wall_ns','push_call_wall_ns','allocations','reallocations','requests','bytes_allocated')
  $Deltas|Where-Object {$_.metric-cin $costs-and $_.delta-gt 0}
 }
 function Test-Phase8OwnedPayloadPublication {

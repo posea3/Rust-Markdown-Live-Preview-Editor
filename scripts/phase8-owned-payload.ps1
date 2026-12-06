@@ -15,6 +15,35 @@ function Get-Phase8OwnedPayloadFeatures {
  param([ValidateSet('parse-cpu','parse-allocation','constructor-cpu','constructor-growth')][string]$Kind)
  switch($Kind){parse-cpu{@()}parse-allocation{@('payload-diagnostics','request-profiling')}constructor-cpu{@('constructor-profiling')}constructor-growth{@('copy-diagnostics','cost-profiling')}}
 }
+function Complete-Phase8OwnedPayloadChild {
+ param($Process,[Threading.Tasks.Task]$StderrTask,[string]$OriginalFailure='',
+  [bool]$StopRequested=$true,[ValidateRange(1,5000)][int]$GraceMilliseconds=5000)
+ $clock=[Diagnostics.Stopwatch]::StartNew();$problems=[Collections.Generic.List[string]]::new()
+ $available=$false;$code=$null;$exit=$null;$peak=0L;$drained=$false
+ try{
+  if(-not $Process.HasExited-and $StopRequested){try{$Process.Kill($true)}catch{$problems.Add('kill failed: '+$_.Exception.Message)}}
+  if(-not $Process.HasExited){
+   $remaining=[Math]::Max(0,$GraceMilliseconds-[int][Math]::Ceiling($clock.Elapsed.TotalMilliseconds))
+   $null=$Process.WaitForExit($remaining)
+  }
+  if(-not $Process.HasExited){
+   if(-not $StopRequested){try{$Process.Kill($true)}catch{$problems.Add('kill failed: '+$_.Exception.Message)}}
+   $problems.Add('process exit unavailable after cleanup deadline')
+  }else{
+   $Process.Refresh();$code=$Process.ExitCode;$exit=$Process.ExitTime.ToUniversalTime().ToFileTimeUtc();$available=$true
+  }
+  $peak=$Process.PeakWorkingSet64
+ }catch{$problems.Add('process cleanup failed: '+$_.Exception.Message)}
+ if($null-ne $StderrTask){
+  try{
+   $remaining=[Math]::Max(0,$GraceMilliseconds-[int][Math]::Ceiling($clock.Elapsed.TotalMilliseconds))
+   $drained=$StderrTask.Wait($remaining)
+   if(-not $drained){$problems.Add('stderr drain unavailable after cleanup deadline')}
+  }catch{$drained=$false;$problems.Add('stderr drain failed: '+$_.Exception.Message)}
+ }else{$problems.Add('stderr drain unavailable: copy task not started')}
+ $clock.Stop()
+ [pscustomobject]@{original_error=$OriginalFailure;cleanup_error=($problems-join '; ');exit_available=$available;exit_code=$code;exit_100ns=$exit;stderr_complete=$drained;peak=$peak}
+}
 function Get-Phase8OwnedPayloadArtifact {
  param([string[]]$Lines,[string]$Kind)
  $rows=@($Lines|ForEach-Object {$_|ConvertFrom-Json});$end=@($rows|Where-Object reason -CEQ build-finished)
@@ -82,6 +111,6 @@ function Read-Phase8OwnedPayload {
   if($life-gt $elapsed*1000000+31250000-or $observer-le 0-or $observer-gt $elapsed*1000000+31250000-or $wall-gt $observer+1000-or $wall-gt $life+31250000){throw 'batch/process/observer wall envelope differs'}
   $delta=Get-Phase8EditCostCpuDelta $Cpu[0] $Cpu[1] $observer ([int]$Process.logical_processors)
   $null=Get-Phase8EditCostCpuDelta $Cpu[0] $Cpu[1] $life ([int]$Process.logical_processors)
-  [pscustomobject]@{fixture=$Capture.fixture;route=$route;policy=$policy;mode=$mode;iterations=$Capture.iterations;warmups=$warmups;work_wall_ns=$wall;process_ns=$delta.process_ns;observed_peak_working_set_bytes=$Process.observed_peak_working_set_bytes;requests=([long]$end[5]+[long]$end[7]);bytes_allocated=[long]$end[8];syntax_digest=$proof[4];growth=$census;census=$payloadCensus}
+  [pscustomobject]@{fixture=$Capture.fixture;route=$route;policy=$policy;mode=$mode;iterations=$Capture.iterations;warmups=$warmups;work_wall_ns=$wall;user_ns=$delta.user_ns;kernel_ns=$delta.kernel_ns;process_ns=$delta.process_ns;collector_elapsed_ns=[long]($elapsed*1000000);observed_peak_working_set_bytes=$Process.observed_peak_working_set_bytes;requests=([long]$end[5]+[long]$end[7]);bytes_allocated=[long]$end[8];syntax_digest=$proof[4];growth=$census;census=$payloadCensus}
  }catch{throw "Owned payload invalid: $($_.Exception.Message)"}
 }

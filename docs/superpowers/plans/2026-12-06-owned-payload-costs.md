@@ -40,10 +40,12 @@ Files: new dated owned-payload archive/inventory/report, README/roadmap/.gitattr
 - [x] RED rehash/foreign IDs/source/feature/census/CPU/derived mutations; GREEN all new and historical canonical suites. Add four named CI steps and commit.
 
 ## Task4 — final review and delivery
-- [ ] One fresh strongest read-only whole-branch review versus5528920 with spec/plan/focus/ledger; grade all findings/declines before edits.
-- [ ] One Important/Critical RED→GREEN/full-suite fix pass; defer new Minors, no re-review; preserve/repeat affected runtime captures if changed.
+- [x] One fresh strongest read-only whole-branch review versus5528920 with spec/plan/focus/ledger; grade all findings/declines before edits.
+- [x] One Important/Critical RED→GREEN/full-suite fix pass; defer new Minors, no re-review; preserve/repeat affected runtime captures if changed.
 - [ ] Push Draft above41; verify final head push+PR threeOS/six distinct jobs and24newsteps success; put proof externally in PR body.
 - [ ] Collect exhaustive rulings/costs/minors, then verify absolute/ledger/link boundaries and delete only owned scratch; preserve root lock/siblings.
 
 ## Adjudicated measurement extension
 See spec extension and ledger: first42candidate rejected by unchanged deep-wide byte gate. Keep all original84processes; execute full42finalcandidate prospectively after bounded deep midpoint, for126 archived timed processes. Task3/4 complete-schedule checks must use126 and explicitly assert rejectedA remains rejected. No gate relaxation or pooling.
+
+Post-commit delivery/cleanup checkpoints are attested in the PR body after exact-head CI succeeds, avoiding changes to the tested commit. Review outcomes and all17rulings/costs are in docs/phase-08-owned-payload-review.md; four new Minors remain deferred.

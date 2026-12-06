@@ -24,9 +24,10 @@ $info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true;$info.Redir
 foreach($arg in @($Fixture,$Route,$Policy,[string]$Iterations)){$info.ArgumentList.Add($arg)}
 $child=[Diagnostics.Process]::new();$child.StartInfo=$info;$watch=[Diagnostics.Stopwatch]::StartNew();$cpu=[Collections.Generic.List[object]]::new()
 $stream=[IO.File]::Open((Join-Path $output stdout.log),[IO.FileMode]::CreateNew);$buffer=[byte[]]::new(4096);$pending=[Text.StringBuilder]::new()
+$errorStream=[IO.File]::Open((Join-Path $output stderr.log),[IO.FileMode]::CreateNew)
 $status='failed';$failure='';$peak=0L;$creation=0L;$exitTime=0L;$exitCode=-1;$done=$false;$doneAt=0.0;$childPid=0;$errors=$null
 try{
- if(-not $child.Start()){throw 'Parser copy process did not start'};$childPid=$child.Id;$capture.pid=$childPid;$creation=$child.StartTime.ToUniversalTime().ToFileTimeUtc();$errors=$child.StandardError.ReadToEndAsync()
+ if(-not $child.Start()){throw 'Parser copy process did not start'};$childPid=$child.Id;$capture.pid=$childPid;$creation=$child.StartTime.ToUniversalTime().ToFileTimeUtc();$errors=$child.StandardError.BaseStream.CopyToAsync($errorStream)
  $read=$child.StandardOutput.BaseStream.ReadAsync($buffer,0,$buffer.Length)
  while($true){
   $child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64)
@@ -45,17 +46,19 @@ try{
   }
   $read=$child.StandardOutput.BaseStream.ReadAsync($buffer,0,$buffer.Length)
  }
- if(-not $child.WaitForExit(5000)-or -not $done-or $child.ExitCode-ne 0){throw 'Parser copy incomplete process'}
+ if(-not $done){throw 'Parser copy incomplete process'}
  if((git -C $repo rev-parse HEAD).Trim()-cne $head-or @(git -C $repo status --porcelain -uno).Count){throw 'Parser copy sources changed during capture'}
  $status='completed'
 }catch{$failure=$_.Exception.Message}
 finally{
- if($childPid){if(-not $child.HasExited){$child.Kill($true);$child.WaitForExit()};$child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);$exitCode=$child.ExitCode;$exitTime=$child.ExitTime.ToUniversalTime().ToFileTimeUtc()}
- $watch.Stop();$stream.Dispose();$cpu|Export-Csv (Join-Path $output cpu.csv) -NoTypeInformation
- [IO.File]::WriteAllText((Join-Path $output stderr.log),$(if($errors){$errors.GetAwaiter().GetResult()}else{''}),[Text.UTF8Encoding]::new($false))
+ $completion=[pscustomobject]@{original_error=$failure;cleanup_error='';exit_available=$false;exit_code=$null;exit_100ns=$null;stderr_complete=$false;peak=0L}
+ if($childPid){$completion=Complete-Phase8OwnedPayloadChild $child $errors $failure ($status-cne 'completed')}
+ $peak=[Math]::Max($peak,$completion.peak);$exitCode=$completion.exit_code;$exitTime=$completion.exit_100ns;$failure=$completion.original_error
+ if($completion.cleanup_error-or ($completion.exit_available-and $exitCode-ne 0)){$status='failed';if(-not $failure){$failure=if($completion.cleanup_error){$completion.cleanup_error}else{'Child exit code '+$exitCode}}}
+ $watch.Stop();$stream.Dispose();$child.Dispose();$errorStream.Dispose();$cpu|Export-Csv (Join-Path $output cpu.csv) -NoTypeInformation
  $capture|ConvertTo-Json -Depth 5|Set-Content (Join-Path $output capture.json)
- $process=@{schema=1;run_id=$id;pid=$childPid;status=$status;exit_code=$exitCode;done=$done;error=$failure;process_creation_100ns=[string]$creation;process_exit_100ns=[string]$exitTime;elapsed_ms=$watch.Elapsed.TotalMilliseconds;observed_peak_working_set_bytes=$peak;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;stopwatch_frequency=[Diagnostics.Stopwatch]::Frequency;logical_processors=[Environment]::ProcessorCount}
- $process|ConvertTo-Json|Set-Content (Join-Path $output process.json);$child.Dispose()
+ $process=@{schema=1;run_id=$id;pid=$childPid;status=$status;exit_code=$exitCode;exit_available=$completion.exit_available;stderr_complete=$completion.stderr_complete;cleanup_error=$completion.cleanup_error;done=$done;error=$failure;process_creation_100ns=[string]$creation;process_exit_100ns=$exitTime;elapsed_ms=$watch.Elapsed.TotalMilliseconds;observed_peak_working_set_bytes=$peak;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;stopwatch_frequency=[Diagnostics.Stopwatch]::Frequency;logical_processors=[Environment]::ProcessorCount}
+ $process|ConvertTo-Json|Set-Content (Join-Path $output process.json)
 }
 if($status-cne 'completed'){throw "Parser copy failed capture retained: $failure"}
 try{$result=Read-Phase8OwnedPayload ([IO.File]::ReadAllLines((Join-Path $output stdout.log))) $capture $cpu.ToArray() $process;@{schema=1;valid=$true;run_id=$id}|ConvertTo-Json|Set-Content (Join-Path $output verification.json)}
