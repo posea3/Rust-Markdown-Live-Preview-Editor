@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "attempts": 75,
+  "valid_workloads": 74,
+  "native_profiles": 8,
+  "retained_failures": 1,
+  "recovered_postprocessing": 1,
+  "candidate_accepted": false,
+  "allocation_accepted": true,
+  "cpu_gates": [
+    {
+      "fixture": "mixed-1mb",
+      "median_paired_cpu_reduction_percent": -1.4925373134328358208955223900,
+      "favorable_cycles": 1,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-10mb",
+      "median_paired_cpu_reduction_percent": -1.9591836734693877551020408200,
+      "favorable_cycles": 1,
+      "accepted": false
+    }
+  ],
+  "reproduction_gates": [
+    {
+      "fixture": "mixed-1mb",
+      "median_paired_cpu_reduction_percent": 0.787401574803149606299212600,
+      "favorable_cycles": 2,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-10mb",
+      "median_paired_cpu_reduction_percent": 0.8271298593879239040529363100,
+      "favorable_cycles": 2,
+      "accepted": false
+    }
+  ],
+  "whole_editor_speedup_claim": false
+}

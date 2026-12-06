@@ -1,0 +1,21 @@
+{
+  "elapsed_ms": 4555.6251,
+  "run_id": "f853a9d329b84b19be056120730264b3",
+  "shutdown_grace_seconds": 5,
+  "exit_available": true,
+  "max_working_set_bytes": 1500000000,
+  "done": false,
+  "pid": 10364,
+  "exit_code": -1,
+  "timeout_seconds": 90,
+  "logical_processors": 4,
+  "process_creation_100ns": "134410433936119269",
+  "schema": 1,
+  "observed_peak_working_set_bytes": 33615872,
+  "error": "Sampler attach acknowledgement missing; ",
+  "cleanup_error": "",
+  "process_exit_100ns": 134410433980583339,
+  "status": "failed",
+  "stderr_complete": true,
+  "stopwatch_frequency": 10000000
+}

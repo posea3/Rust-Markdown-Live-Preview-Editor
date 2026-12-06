@@ -1,0 +1,23 @@
+{
+  "kind": "parse-cpu",
+  "tool_sha256": {
+    "scripts/phase8-stack-cpu.ps1": "775D356DA0BBBFC2F5100F5D87855F86316911D4C2A79B9011C73CEF7AF1F8B8",
+    "scripts/profile-phase8-stack-cpu.ps1": "447F81E68F912BBFCE311112D020F7213F1E7BBAD2F45C413D4D31BF6CB55BE1",
+    "scripts/phase8-owned-payload.ps1": "2C9E06951F281DF4B348E8C9765BD1D2913539EDC1AA032994E154DDFA54785E"
+  },
+  "started_utc": "2026-12-06T15:03:52.6768503+00:00",
+  "schema": 1,
+  "run_id": "27f547b52d194d428872aa288a13be2e",
+  "route": "parse",
+  "mode": "cpu",
+  "formal": true,
+  "source_commit": "5fc1d2781f4ec4de957caa97497dd0b3caba33d8",
+  "policy": "optimized",
+  "variant": "pr42",
+  "protocol": 1,
+  "pid": 1952,
+  "fixture": "mixed-1mb",
+  "controller_commit": "36af3fd3fff30e537bb84294818555aa1d94d328",
+  "iterations": 16,
+  "binary_sha256": "DD6FF79366009D5D97A35270D867E45793D7ABC40EA5847E41C146E1A53CB435"
+}

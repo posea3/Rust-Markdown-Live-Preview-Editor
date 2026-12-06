@@ -1,0 +1,11 @@
+{
+  "target_exit": 0,
+  "unresolved_seconds": 0.0,
+  "schema": 1,
+  "recovered": true,
+  "tagged_seconds": 3.0108100,
+  "reason": "Reader accepts native zero-weight initial interval; measured input bytes unchanged",
+  "profiler_exit": 0,
+  "original_status": "failed postprocessing",
+  "samples": 1439
+}

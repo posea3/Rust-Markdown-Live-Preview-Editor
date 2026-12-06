@@ -34,11 +34,11 @@ Files: new scripts/build-phase8-stack-cpu.ps1, profile/stack readers and example
 
 ## Task3 — measured bounded optimization
 Files: only stack-supported runtime hot path(s), meaningful allocation/value/resource tests.
-- [ ] RED semantic/resource regression for intended change; implement minimal optimization, GREEN full Rust/affected PS.
-- [ ] Commit/freeze candidate and exact PR42↔candidate24process ABBA CPU schedule plus nine-fixture allocation census comparisons; accept only fixed gates, preserve rejection/extra attempts.
+- [x] RED semantic/resource regression for intended change; implement minimal optimization, GREEN full Rust/affected PS. Code-generation-only experiment used the fixed CPU gate and existing semantic/resource properties; see ledger ruling.
+- [x] Commit/freeze candidate and exact PR42↔candidate24process ABBA CPU schedule plus nine-fixture allocation census comparisons; accept only fixed gates, preserve rejection/extra attempts. Candidate55e8341 rejected; exact PR42 runtime restored.
 
 ## Task4 — evidence, review and delivery
 Files: dated stack CPU archive/inventory/report, README/roadmap/.gitattributes/CI and mutation tests.
-- [ ] Publish every source/attempt/stack identity, paired CPU components/wall/elapsed/peak, allocations and positive changes; RED substitutions/rehash/coverage/gates, GREEN complete new and historical audits.
+- [x] Publish every source/attempt/stack identity, paired CPU components/wall/elapsed/peak, allocations and positive changes; RED substitutions/rehash/coverage/gates, GREEN complete new and historical audits.
 - [ ] One final strongest read-only review versus057ca429, all findings/declines graded before one Important/Critical TDD/full-suite pass; defer new Minors/no re-review.
 - [ ] Draft above42 and exact final-head6jobs/24newsteps externally attested; collect exhaustive rulings/costs then delete only verified owned scratch, preserve original data/lock/siblings.

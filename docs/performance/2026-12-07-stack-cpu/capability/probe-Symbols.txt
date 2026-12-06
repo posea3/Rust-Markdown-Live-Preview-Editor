@@ -1,0 +1,242 @@
+0x7ff6c9fd100c "probe" "core::ops::function::FnOnce::call_once<std::rt::lang_start::closure_env$0<tuple$<> >,tuple$<> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\std\\src\\rt.rs" 206
+0x7ff6c9fd1026 "probe" "std::sys::backtrace::__rust_begin_short_backtrace<void (*)(),tuple$<> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\std\\src\\sys\\backtrace.rs" 161
+0x7ff6c9fd1031 "probe" "alloc::raw_vec::RawVec::grow_one<usize,alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 339
+0x7ff6c9fd1062 "probe" "alloc::raw_vec::RawVec::grow_one<usize,alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 340
+0x7ff6c9fd1076 "probe" "alloc::raw_vec::RawVec::grow_one<usize,alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 340
+0x7ff6c9fd10c1 "probe" "alloc::raw_vec::RawVec::grow_one<usize,alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 340
+0x7ff6c9fd10d4 "probe" "alloc::raw_vec::RawVec::grow_one<usize,alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 341
+0x7ff6c9fd1150 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd1154 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd1157 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd115b "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd115e "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd1167 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd116a "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd116d "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd1171 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd1175 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd117e "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd1183 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 5
+0x7ff6c9fd11e3 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 6
+0x7ff6c9fd1206 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 6
+0x7ff6c9fd1235 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 7
+0x7ff6c9fd1250 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 7
+0x7ff6c9fd1256 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 7
+0x7ff6c9fd125a "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 7
+0x7ff6c9fd1261 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 7
+0x7ff6c9fd1265 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 7
+0x7ff6c9fd12b6 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 8
+0x7ff6c9fd12d1 "probe" "probe::grow_and_copy" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 8
+0x7ff6c9fd13ee "probe" "probe::main" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 13
+0x7ff6c9fd13fe "probe" "probe::main" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\probe.rs" 13
+0x7ff6c9fd148c "probe" "main" "[unknown]" 0
+0x7ff6c9fd3155 "probe" "std::rt::lang_start_internal" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\rt.rs" 171
+0x7ff6c9fd7403 "probe" "std::time::Instant::checked_duration_since" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\time.rs" 344
+0x7ff6c9fd75b8 "probe" "std::time::Instant::elapsed" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\time.rs" 392
+0x7ff6c9fd75df "probe" "std::time::Instant::elapsed" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\time.rs" 392
+0x7ff6c9fd868e "probe" "std::alloc::__default_lib_allocator::__rdl_dealloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 410
+0x7ff6c9fd86b8 "probe" "std::alloc::__default_lib_allocator::__rdl_realloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 414
+0x7ff6c9fd86cd "probe" "std::alloc::__default_lib_allocator::__rdl_realloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 424
+0x7ff6c9fd86d3 "probe" "std::alloc::__default_lib_allocator::__rdl_realloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 424
+0x7ff6c9fd86e3 "probe" "std::alloc::__default_lib_allocator::__rdl_realloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 424
+0x7ff6c9fe6d6f "probe" "__scrt_common_main_seh" "D:\\a\\_work\\1\\s\\src\\vctools\\crt\\vcstartup\\src\\startup\\exe_common.inl" 288
+0x7ff6c9fe77f6 "probe" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 766
+0x7ff6c9fe77fc "probe" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 776
+0x7ff6c9fe7807 "probe" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 781
+0x7ff6c9fe781d "probe" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 781
+0x7ff6c9fe7836 "probe" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 781
+0x7ff6c9fe784b "probe" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 787
+0x7ff6c9fe7852 "probe" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 787
+0x7ff6c9fe7856 "probe" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 787
+0x7ff828d03460 "KERNEL32" "GetProcessHeap" "[unknown]" 0
+0x7ff828d0346d "KERNEL32" "GetProcessHeap" "[unknown]" 0
+0x7ff828d03480 "KERNEL32" "QueryPerformanceCounter" "[unknown]" 0
+0x7ff828d0dda7 "KERNEL32" "BaseThreadInitThunk" "[unknown]" 0
+0x7ff829f37241 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f37265 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f372d5 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f37430 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f38660 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f38664 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f386e8 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f388f5 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f38905 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f389e4 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f39450 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f395cd "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f39f70 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f39f84 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f39f8b "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f39fc6 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f3a079 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f3a0a2 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f3a0ac "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f3a21e "ntdll" "DbgPrint" "[unknown]" 0
+0x7ff829f3a6eb "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3a7b2 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3a7d8 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3a9c3 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3a9c7 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3a9ed "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3aa1e "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3aed2 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3b1d8 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3b232 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3b257 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3b2a8 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f4cfd5 "ntdll" "RtlLeaveCriticalSection" "[unknown]" 0
+0x7ff829f4d000 "ntdll" "RtlLeaveCriticalSection" "[unknown]" 0
+0x7ff829f4d0d8 "ntdll" "RtlLeaveCriticalSection" "[unknown]" 0
+0x7ff829f4d24e "ntdll" "RtlLeaveCriticalSection" "[unknown]" 0
+0x7ff829f57290 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f572a7 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f572a9 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f572cd "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f572da "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5730a "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57345 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57371 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57384 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57388 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57392 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5739a "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f573a4 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f573a7 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57404 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57413 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5746d "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57475 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57489 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5748f "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5751c "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5752b "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f575b6 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f575e9 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57850 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f6124c "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f61258 "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f61ced "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f61cfb "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f61d08 "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f83d43 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f83dcf "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f83e2f "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f83e6a "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f844d9 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f846a8 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f853d0 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f853d4 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8540b "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8541f "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85436 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85441 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85476 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85491 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f854af "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85561 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8557b "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85591 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f855a5 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f855ab "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f856bb "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8572d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85a76 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85ad5 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85ae5 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85ae7 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85af2 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85b0c "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85b31 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85bdc "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85c35 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85c3d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85c63 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85c92 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8602d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8604b "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86080 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8613d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86156 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f861bc "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f861df "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f861f7 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86202 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8620d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8627c "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8630e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8633e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f89df3 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f89e3e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f89e42 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f89e4e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a060 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a0d3 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a108 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a114 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a5c3 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a5fe "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a603 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a60a "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a618 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b2d8 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b313 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b32a "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b33c "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b358 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b371 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b37e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b3cd "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b3df "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b3fa "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b41e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8b424 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8bd95 "ntdll" "RtlReAllocateHeap" "[unknown]" 0
+0x7ff829f8bd9a "ntdll" "RtlReAllocateHeap" "[unknown]" 0
+0x7ff829f8bda1 "ntdll" "RtlReAllocateHeap" "[unknown]" 0
+0x7ff829f8bddd "ntdll" "RtlReAllocateHeap" "[unknown]" 0
+0x7ff829f98b9f "ntdll" "RtlCharToInteger" "[unknown]" 0
+0x7ff829fbb29f "ntdll" "RtlQueryPerformanceCounter" "[unknown]" 0
+0x7ff829fc60a2 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc6143 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc6250 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc62ac "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc62f9 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc6400 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc6421 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc646f "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc64d1 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc650c "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc6603 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc664a "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc6945 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc6ff3 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc7019 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc7029 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc7586 "ntdll" "RtlTryEnterCriticalSection" "[unknown]" 0
+0x7ff829fc758a "ntdll" "RtlTryEnterCriticalSection" "[unknown]" 0
+0x7ff829fc75a7 "ntdll" "RtlTryEnterCriticalSection" "[unknown]" 0
+0x7ff829fc75b7 "ntdll" "RtlTryEnterCriticalSection" "[unknown]" 0
+0x7ff829fc75c8 "ntdll" "RtlTryEnterCriticalSection" "[unknown]" 0
+0x7ff829fc75ce "ntdll" "RtlTryEnterCriticalSection" "[unknown]" 0
+0x7ff829ff9c5c "ntdll" "RtlUserThreadStart" "[unknown]" 0
+0x7ff82a034487 "ntdll" "RtlGetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff82a0966e4 "ntdll" "NtAllocateVirtualMemory" "[unknown]" 0
+0x7ff82a0967a4 "ntdll" "NtFreeVirtualMemory" "[unknown]" 0
+0x7ff82a09a120 "ntdll" "NtGetTickCount" "[unknown]" 0
+0x7ff82a09a127 "ntdll" "NtGetTickCount" "[unknown]" 0
+0x7ff82a09bb49 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc40 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc44 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc49 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc4e "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc53 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc57 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc5b "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc62 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc66 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc6a "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc6f "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc76 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc84 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bc88 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ffffb6dc78b "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0

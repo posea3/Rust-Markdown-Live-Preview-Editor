@@ -1,0 +1,23 @@
+{
+  "pid": 8580,
+  "source_commit": "55e83419e987c37d5762ba9847c6e614bb3536c6",
+  "policy": "optimized",
+  "started_utc": "2026-12-06T21:36:58.4207999+00:00",
+  "schema": 1,
+  "variant": "candidate",
+  "protocol": 1,
+  "fixture": "mixed-1mb",
+  "formal": true,
+  "binary_sha256": "588C919EF34FBD8AA47D32CD4E1A3512F9D12F77E9E14688E70C767EB0FDF65F",
+  "mode": "cpu",
+  "controller_commit": "55e83419e987c37d5762ba9847c6e614bb3536c6",
+  "tool_sha256": {
+    "scripts/phase8-owned-payload.ps1": "2C9E06951F281DF4B348E8C9765BD1D2913539EDC1AA032994E154DDFA54785E",
+    "scripts/phase8-stack-cpu.ps1": "6CE2A40299BE871D64F4B6D3CBAE45ED698B1124FC57EA20079913863F949699",
+    "scripts/profile-phase8-stack-cpu.ps1": "86997F820DD69933D8FE5FA0090A37F5C15BCF60A6FC57C3FDD2C7534571CAFD"
+  },
+  "kind": "parse-cpu",
+  "route": "parse",
+  "run_id": "0c1275799cf942dc8c4fea77fb2e6dbf",
+  "iterations": 16
+}

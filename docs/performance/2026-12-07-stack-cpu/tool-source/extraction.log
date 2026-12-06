@@ -1,0 +1,40 @@
+Extracting "Very Sleepy" - setup data version 5.5.0 (unicode)
+ - "app\sleepy.exe" - overwritten
+ - "app\crashreport.exe" - overwritten
+ - "app\dbghelpms.dll" - overwritten
+ - "app\dbghelpms6.dll" - overwritten
+ - "app\symsrv.dll" - overwritten
+ - "app\srcsrv.dll" - overwritten
+ - "app\symsrv.yes" - overwritten
+ - "app\dbghelpw.dll" - overwritten
+ - "app\dbghelpdr.dll" - overwritten
+ - "app\msvcr120.dll" - overwritten
+ - "app\msvcp120.dll" - overwritten
+ - "app\32\sleepy.exe"
+ - "app\32\crashreport.exe"
+ - "app\32\dbghelpms.dll"
+ - "app\32\dbghelpms6.dll"
+ - "app\32\symsrv.dll"
+ - "app\32\srcsrv.dll"
+ - "app\32\symsrv.yes"
+ - "app\32\dbghelpw.dll"
+ - "app\32\dbghelpdr.dll"
+ - "app\32\msvcr120.dll"
+ - "app\32\msvcp120.dll"
+ - "app\sleepy.exe"
+ - "app\crashreport.exe"
+ - "app\dbghelpms.dll"
+ - "app\dbghelpms6.dll"
+ - "app\symsrv.dll"
+ - "app\srcsrv.dll"
+ - "app\symsrv.yes"
+ - "app\dbghelpw.dll"
+ - "app\dbghelpw_wow64.dll"
+ - "app\dbghelpdr.dll"
+ - "app\msvcr120.dll"
+ - "app\msvcp120.dll"
+ - "app\keywords.txt"
+ - "app\license.txt"
+ - "app\osfunctions.txt"
+ - "app\osmodules.txt"
+Done.

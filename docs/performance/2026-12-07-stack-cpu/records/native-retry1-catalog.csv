@@ -1,0 +1,2 @@
+"sequence","fixture","route","variant","directory","started_utc","status","error"
+"1","mixed-1mb","parse","pre42","1-pre42-mixed-1mb-parse","2026-12-06T15:13:23.6962165+00:00","failed","Stack row weight is empty"
