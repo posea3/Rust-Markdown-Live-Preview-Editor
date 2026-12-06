@@ -96,7 +96,12 @@ function Get-Phase8ParserCopyOrdinaryArtifact {
  if($end.Count-ne 1-or $rows[-1].reason-cne 'build-finished'-or $end[0].success-isnot [bool]-or -not $end[0].success){throw 'Parser copy ordinary Cargo completion differs'}
  foreach($name in 'parser_cpu_profile','mdedit_core','mdedit_markdown','pulldown_cmark'){
   $r=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq $name});$kind=if($name-ceq 'parser_cpu_profile'){'example'}else{'lib'}
-  if($r.Count-ne 1-or (@($r[0].target.kind)-join ',')-cne $kind-or $r[0].features.Count-ne 0-or $r[0].profile.opt_level-cne '3'-or $r[0].profile.test-isnot [bool]-or $r[0].profile.test-or $r[0].profile.debug_assertions-isnot [bool]-or $r[0].profile.debug_assertions){throw 'Parser copy ordinary feature/recipe differs'}
+  if($name-ceq 'pulldown_cmark'){
+   $vendor=@($r|Where-Object {$_.package_id-cmatch '^path\+file:.*?/vendor/pulldown-cmark#0\.13\.6$'})
+   $reference=@($r|Where-Object {$_.package_id-ceq 'registry+https://github.com/rust-lang/crates.io-index#pulldown-cmark@0.13.6'})
+   if($r.Count-ne 2-or $vendor.Count-ne 1-or $reference.Count-ne 1){throw 'Parser copy ordinary vendor/reference artifact membership differs'}
+  }elseif($r.Count-ne 1){throw 'Parser copy ordinary artifact membership differs'}
+  foreach($artifact in $r){if((@($artifact.target.kind)-join ',')-cne $kind-or $artifact.features.Count-ne 0-or $artifact.profile.opt_level-cne '3'-or $artifact.profile.test-isnot [bool]-or $artifact.profile.test-or $artifact.profile.debug_assertions-isnot [bool]-or $artifact.profile.debug_assertions){throw 'Parser copy ordinary feature/recipe differs'}}
  }
  [string]@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq 'parser_cpu_profile'})[0].executable
 }

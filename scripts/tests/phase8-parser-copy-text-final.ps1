@@ -6,14 +6,25 @@ $prefix=Join-Path $repo docs/performance/2026-12-06-parser-copy-text
 $diag=$prefix+'-diagnostics';$cases=0
 if($Case-cin @('all','ordinary')){
  $records=@(foreach($name in 'parser_cpu_profile','mdedit_markdown','mdedit_core','pulldown_cmark'){
-  @{reason='compiler-artifact';target=@{name=$name;kind=@($(if($name-ceq 'parser_cpu_profile'){'example'}else{'lib'}))};profile=@{opt_level='3';test=$false;debug_assertions=$false};features=@();executable=$(if($name-ceq 'parser_cpu_profile'){'C:\frozen\ordinary.exe'}else{$null})}
+  @{reason='compiler-artifact';package_id='path+file:///repo/vendor/pulldown-cmark#0.13.6';target=@{name=$name;kind=@($(if($name-ceq 'parser_cpu_profile'){'example'}else{'lib'}))};profile=@{opt_level='3';test=$false;debug_assertions=$false};features=@();executable=$(if($name-ceq 'parser_cpu_profile'){'C:\frozen\ordinary.exe'}else{$null})}
  })+@(@{reason='build-finished';success=$true})
+ $reference=($records|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq 'pulldown_cmark'}|ConvertTo-Json -Depth 8)|ConvertFrom-Json -AsHashtable
+ $reference.package_id='registry+https://github.com/rust-lang/crates.io-index#pulldown-cmark@0.13.6'
+ $records=@($records[0..3])+$reference+$records[-1]
  $null=Get-Phase8ParserCopyOrdinaryArtifact @($records|ForEach-Object {$_|ConvertTo-Json -Depth 7 -Compress});$cases++
  foreach($feature in 'cost-profiling','parse-allocation-profiling','copy-diagnostics'){
   $bad=($records|ConvertTo-Json -Depth 8)|ConvertFrom-Json -AsHashtable
   @($bad|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq 'mdedit_markdown'})[0].features=@($feature)
   $failure=$null;try{Get-Phase8ParserCopyOrdinaryArtifact @($bad|ForEach-Object {$_|ConvertTo-Json -Depth 7 -Compress})|Out-Null}catch{$failure=$_.Exception.Message}
   if(-not $failure){throw 'Ordinary CPU kernel accepted work/detail counters'};$cases++
+ }
+ foreach($fault in 'vendor-missing','reference-missing','duplicate-vendor'){
+  $bad=($records|ConvertTo-Json -Depth 8)|ConvertFrom-Json -AsHashtable
+  if($fault-ceq 'vendor-missing'){$bad=@($bad|Where-Object {-not ($_.target.name-ceq 'pulldown_cmark'-and $_.package_id-clike 'path+file:*')})}
+  elseif($fault-ceq 'reference-missing'){$bad=@($bad|Where-Object {$_.package_id-cne $reference.package_id})}
+  else{$bad=@($bad[0..4])+$bad[3]+$bad[-1]}
+  $failure=$null;try{Get-Phase8ParserCopyOrdinaryArtifact @($bad|ForEach-Object {$_|ConvertTo-Json -Depth 8 -Compress})|Out-Null}catch{$failure=$_.Exception.Message}
+  if(-not $failure){throw "Ordinary CPU accepted artifact membership fault: $fault"};$cases++
  }
 }
 if($Case-cin @('all','binding')){

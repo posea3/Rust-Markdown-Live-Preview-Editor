@@ -7,7 +7,8 @@ $head=(git -C $repo rev-parse HEAD).Trim();if(@(git -C $repo status --porcelain 
 $output=[IO.Path]::GetFullPath($Directory);$boundary=Join-Path $repo target/phase-08-parser-copy-text-costs
 if(-not $output.StartsWith($boundary+[IO.Path]::DirectorySeparatorChar,[StringComparison]::Ordinal)-or (Test-Path -LiteralPath $output)){throw 'Ordinary parser build requires fresh owned directory'}
 New-Item -ItemType Directory $output|Out-Null;$source=Join-Path $output source;New-Item -ItemType Directory $source|Out-Null
-$bytes=Read-Phase8GitBytes $repo @('-c','core.autocrlf=false','-c','core.eol=lf','archive','--format=tar',$ProductCommit) 'Ordinary parser product source unavailable'
+$paths=@(Get-Phase8EditCostSources $repo $ProductCommit)
+$bytes=Read-Phase8GitBytes $repo (@('-c','core.autocrlf=false','-c','core.eol=lf','archive','--format=tar',$ProductCommit,'--')+$paths) 'Ordinary parser product source unavailable'
 $stream=[IO.MemoryStream]::new($bytes,$false);$tar=[System.Formats.Tar.TarReader]::new($stream,$false)
 try{while($null-ne ($entry=$tar.GetNextEntry())){
  if([IO.Path]::IsPathRooted($entry.Name)-or $entry.Name-match '(^|/)\.\.(/|$)'-or $entry.EntryType-in @([System.Formats.Tar.TarEntryType]::SymbolicLink,[System.Formats.Tar.TarEntryType]::HardLink)){throw 'Ordinary parser source path/link differs'}
