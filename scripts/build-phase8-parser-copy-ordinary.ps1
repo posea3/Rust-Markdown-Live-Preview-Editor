@@ -21,7 +21,7 @@ foreach($file in 'crates/mdedit-markdown/examples/parser_cpu_profile.rs','script
 Copy-Item -LiteralPath (Join-Path $repo Cargo.lock) -Destination (Join-Path $source Cargo.lock)
 Copy-Item -LiteralPath (Join-Path $repo Cargo.lock) -Destination (Join-Path $output Cargo.lock.snapshot)
 $oldLocation=Get-Location
-try{Set-Location $source; & cargo build --manifest-path (Join-Path $source Cargo.toml) -p mdedit-markdown --example parser_cpu_profile --no-default-features --profile phase8-profiling --target-dir (Join-Path $boundary ordinary-cargo) --offline --locked --message-format=json 1> (Join-Path $output cpu-cargo.jsonl) 2> (Join-Path $output cpu-build.log);if($LASTEXITCODE){throw 'Ordinary parser build failed'}}finally{Set-Location $oldLocation}
+try{Set-Location $source; & cargo build --manifest-path (Join-Path $source Cargo.toml) -p mdedit-markdown --example parser_cpu_profile --no-default-features --release --target-dir (Join-Path $boundary ordinary-cargo) --offline --locked --message-format=json 1> (Join-Path $output cpu-cargo.jsonl) 2> (Join-Path $output cpu-build.log);if($LASTEXITCODE){throw 'Ordinary parser build failed'}}finally{Set-Location $oldLocation}
 $artifact=Get-Phase8ParserCopyOrdinaryArtifact ([IO.File]::ReadAllLines((Join-Path $output cpu-cargo.jsonl)));$binary=Join-Path $output cpu.exe;Copy-Item -LiteralPath $artifact -Destination $binary
 $recipe='scripts/build-phase8-parser-copy-ordinary.ps1'
 $build=@{schema=1;kernel_kind='ordinary-parse';mode='cpu';features='';source_commit=$ProductCommit;source_sha256=$pins;harness_commit=$head;harness_sha256=$harness;recipe_path=$recipe;recipe_sha256=$harness[$recipe];lock_sha256=(Get-FileHash (Join-Path $output Cargo.lock.snapshot)).Hash;binary_sha256=(Get-FileHash $binary).Hash}
