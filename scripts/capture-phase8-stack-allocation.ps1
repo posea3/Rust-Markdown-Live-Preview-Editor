@@ -2,7 +2,7 @@
 param([Parameter(Mandatory)][string]$BuildDirectory,[Parameter(Mandatory)][string]$Directory,[Parameter(Mandatory)][string]$CandidateCommit)
 $ErrorActionPreference='Stop';. (Join-Path $PSScriptRoot phase8-stack-cpu.ps1)
 $null=Get-Phase8StackRuntime candidate $CandidateCommit
-if(Test-Path -LiteralPath $Directory){throw 'Allocation comparison needs fresh directory'}
+$Directory=Assert-Phase8StackOutput (Split-Path $PSScriptRoot -Parent) $Directory
 New-Item -ItemType Directory $Directory|Out-Null;$rows=@();$schedule=@(Get-Phase8StackAllocationSchedule)
 $schedule|Export-Csv (Join-Path $Directory schedule.csv) -NoTypeInformation
 foreach($s in $schedule){

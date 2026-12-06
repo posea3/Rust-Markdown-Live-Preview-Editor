@@ -10,3 +10,13 @@ $actual=Assert-Phase8DiagnosticScratchRoot $repo $lower;if($actual-cne [IO.Path]
 $failed=$false;try{Assert-Phase8DiagnosticScratchRoot $repo $upper|Out-Null}catch{$failed=$true}
 if($failed-eq [bool]$IsWindows){throw 'Actual platform case policy differs'};$cases++
 "PASS: $cases Unix/Windows exact target boundary cases"
+if($IsWindows){
+ $alias=$repo.ToUpperInvariant();$root=Join-Path $repo target/phase-08-stack-cpu-costs
+ $null=Assert-Phase8DiagnosticScratchRoot $repo (Join-Path $alias target/case-alias);$cases++
+ $null=Assert-Phase8DiagnosticScratchRoot $alias (Join-Path $repo target/case-alias);$cases++
+ $token=[guid]::NewGuid().ToString('N');$dir=Join-Path $root ('recompute-'+$token);New-Item -ItemType Directory $dir|Out-Null
+ [IO.File]::WriteAllText((Join-Path $dir .phase8-diagnostic-scratch),('phase8-diagnostic-scratch-v1/'+$token));Set-Content (Join-Path $dir value.txt) safe
+ Remove-Phase8DiagnosticScratch $repo @{root=$root.ToUpperInvariant();directory=$dir.ToUpperInvariant();token=$token}
+ if(Test-Path $dir){throw 'Windows aliased owned scratch was not removed'};$cases++
+ "PASS: 3 actual Windows checkout-prefix/ownership alias cases"
+}

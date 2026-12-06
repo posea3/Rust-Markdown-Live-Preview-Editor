@@ -3,6 +3,7 @@ param([string]$Directory)
 $ErrorActionPreference='Stop';$repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo scripts/phase8-stack-evidence.ps1)
 if(-not $Directory){$Directory=Join-Path $repo docs/performance/2026-12-07-stack-cpu}
+if(-not (Test-Path (Join-Path $Directory tool-source/license.txt))){throw 'Archived VerySleepy GPL license missing'}
 $null=Assert-Phase8StackInventory $Directory $repo
 $root=Assert-Phase8DiagnosticScratchRoot $repo (Join-Path $repo target/phase-08-stack-cpu-costs)
 $token=[guid]::NewGuid().ToString('N');$own=Join-Path $root ('archive-tests-'+$token);New-Item -ItemType Directory $own|Out-Null

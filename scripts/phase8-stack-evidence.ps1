@@ -27,11 +27,12 @@ function Read-Phase8StackWorkload {
 function Assert-Phase8StackInventory {
  param([string]$Directory,[string]$Repository)
  $root=[IO.Path]::GetFullPath($Directory);$repo=[IO.Path]::GetFullPath($Repository).TrimEnd([IO.Path]::DirectorySeparatorChar)
- if(-not $root.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::Ordinal)){throw 'Stack archive outside repository'}
- $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Stack archive linked ancestor'};if($a.FullName-ceq $repo){$matched=$true;break}}
+ $comparison=Get-Phase8DiagnosticScratchComparison
+ if(-not $root.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,$comparison)){throw 'Stack archive outside repository'}
+ $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Stack archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Stack archive ancestor differs'}
  $file=Join-Path $PSScriptRoot phase8-stack-inventory.json
- if((Get-FileHash $file).Hash-cne '137E711CB72AF97FF0D71613D3BCB6A3F9518A0E24F001BFB76DE13418BC7C7E'){throw 'Stack fixed policy differs'}
+ if((Get-FileHash $file).Hash-cne 'AF8DD39ECFCA818FC657EFD5E1DFAED841585B2BD39CF004A38CCC34F6E8672A'){throw 'Stack fixed policy differs'}
  $p=Get-Content $file -Raw|ConvertFrom-Json -AsHashtable
  $m=Get-Content (Join-Path $root raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@()

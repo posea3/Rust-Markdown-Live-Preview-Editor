@@ -1,7 +1,9 @@
 #Requires -Version 7.3
 param([Parameter(Mandatory)][string]$BuildDirectory,[Parameter(Mandatory)][string]$Profiler,[Parameter(Mandatory)][string]$Directory,[ValidateRange(1,8)][int]$StartSequence=1)
-$ErrorActionPreference='Stop';$rows=@();$sequence=0
-if(Test-Path -LiteralPath $Directory){throw 'Native stack schedule needs fresh directory'}
+$ErrorActionPreference='Stop';$rows=@();$sequence=0;$repo=Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot phase8-stack-cpu.ps1)
+$Directory=Assert-Phase8StackOutput $repo $Directory
+$null=Assert-Phase8StackProfiler $Profiler
 New-Item -ItemType Directory $Directory|Out-Null
 $schedule=@(foreach($fixture in 'mixed-1mb','mixed-10mb'){foreach($route in 'parse','constructor'){foreach($variant in 'pre42','pr42'){
  $sequence++;[pscustomobject]@{sequence=$sequence;fixture=$fixture;route=$route;variant=$variant;directory="$sequence-$variant-$fixture-$route";iterations=64;warmups=1;sample_seconds=3;minimum_samples=100;minimum_tagged_seconds=0.2;maximum_unresolved_fraction=0.05}

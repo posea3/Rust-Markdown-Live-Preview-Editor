@@ -1,5 +1,7 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-owned-payload.ps1)
+. (Join-Path $PSScriptRoot phase8-diagnostic-scratch.ps1)
+. (Join-Path $PSScriptRoot phase8-stack-safety.ps1)
 function Get-Phase8StackArtifact {
  param([string[]]$Lines,[ValidateSet('parse-cpu','parse-allocation','constructor-cpu','symbol-parse','symbol-constructor')][string]$Kind)
  $symbol=$Kind.StartsWith('symbol-',[StringComparison]::Ordinal)
@@ -8,6 +10,7 @@ function Get-Phase8StackArtifact {
  $rows=@($Lines|ForEach-Object {$_|ConvertFrom-Json -AsHashtable})
  foreach($r in $rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-cin @($example,'mdedit_markdown','mdedit_core','pulldown_cmark')}){
   if($null-eq $r.profile.debuginfo-or $r.profile.debuginfo-is [bool]-or [string]$r.profile.debuginfo-cne [string][int]$symbol){throw 'Stack producer debug recipe differs'}
+  if($r.profile.overflow_checks-isnot [bool]-or $r.profile.overflow_checks){throw 'Stack producer overflow recipe differs'}
   if($r.target.name-ceq $example){$r.target.name='owned_payload_profile'}
  }
  Get-Phase8OwnedPayloadArtifact @($rows|ForEach-Object {$_|ConvertTo-Json -Depth 20 -Compress}) $mapped

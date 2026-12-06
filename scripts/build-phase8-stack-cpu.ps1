@@ -5,8 +5,8 @@ param([Parameter(Mandatory)][string]$Directory,
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-stack-cpu.ps1)
 if(-not $IsWindows-or [IntPtr]::Size-ne 8-or $env:RUSTFLAGS-or $env:CARGO_ENCODED_RUSTFLAGS-or @(git -C $repo status --porcelain -uno).Count){throw 'Stack CPU requires clean Windows64 normal flags'}
-$own=Join-Path $repo target/phase-08-stack-cpu-costs;$out=[IO.Path]::GetFullPath($Directory)
-if(-not $out.StartsWith($own+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)-or (Test-Path $out)){throw 'Stack build needs fresh owned output'}
+$out=Assert-Phase8StackOutput $repo $Directory
+$null=Get-Phase8StackFreshRecipe $repo $false
 if(@($Kinds|Where-Object {$_-cnotin @('parse-cpu','parse-allocation','constructor-cpu','symbol-parse','symbol-constructor')}).Count){throw 'Stack build kind differs'}
 New-Item -ItemType Directory $out|Out-Null
 $controller=(git -C $repo rev-parse HEAD).Trim();$lock=Join-Path $repo Cargo.lock
@@ -36,13 +36,16 @@ foreach($variant in $Variants){
   if($symbol){Copy-Item -LiteralPath (Join-Path $repo crates/mdedit-markdown/examples/stack_cpu_profile.rs) -Destination (Join-Path $sourceRoot crates/mdedit-markdown/examples/stack_cpu_profile.rs) -Force}
   $arguments=@('build','--release','--offline','--locked','--message-format=json-render-diagnostics','--manifest-path',(Join-Path $sourceRoot Cargo.toml),'--target-dir',(Join-Path $out rust-cache),'-p','mdedit-markdown','--example',$example,'--no-default-features')
   if($features.Count){$arguments+=@('--features',($features-join ','))}
-  $oldDebug=$env:CARGO_PROFILE_RELEASE_DEBUG;$env:CARGO_PROFILE_RELEASE_DEBUG=if($symbol){'1'}else{'0'}
-  try{& cargo @arguments 1>(Join-Path $dest ($kind+'-cargo.jsonl')) 2>(Join-Path $dest ($kind+'-build.log'));if($LASTEXITCODE){throw "Stack build failed $variant/$kind"}}finally{$env:CARGO_PROFILE_RELEASE_DEBUG=$oldDebug}
+  $recipe=Get-Phase8StackFreshRecipe $sourceRoot $symbol
+  $arguments+=@('--target',$recipe.target,'--config',('build.rustc='+($recipe.compiler_executable.Replace('\','/')|ConvertTo-Json -Compress)))
+  foreach($key in $recipe.settings.Keys){$value=$recipe.settings[$key]|ConvertTo-Json -Compress;$arguments+=@('--config',('profile.release.'+$key.Replace('_','-')+'='+$value))}
+  Push-Location $sourceRoot
+  try{& $recipe.cargo_executable @arguments 1>(Join-Path $dest ($kind+'-cargo.jsonl')) 2>(Join-Path $dest ($kind+'-build.log'));if($LASTEXITCODE){throw "Stack build failed $variant/$kind"}}finally{Pop-Location}
   $executable=Get-Phase8StackArtifact ([IO.File]::ReadAllLines((Join-Path $dest ($kind+'-cargo.jsonl')))) $kind
   $binary=Join-Path $dest ($kind+'.exe');Copy-Item -LiteralPath $executable -Destination $binary
   $pdb=Join-Path (Split-Path $executable -Parent) ($example+'.pdb')
   if($symbol){Copy-Item -LiteralPath $pdb -Destination (Join-Path $dest ($kind+'.pdb'))}
-  @{schema=1;variant=$variant;kind=$kind;controller_commit=$controller;runtime_commit=$commit;features=($features-join ',');debug=$(if($symbol){1}else{0});source_sha256=$pins;lock_sha256=(Get-FileHash $lock).Hash;binary_sha256=(Get-FileHash $binary).Hash;pdb_sha256=$(if($symbol){(Get-FileHash (Join-Path $dest ($kind+'.pdb'))).Hash}else{''});stack_overlay_sha256=$(if($symbol){(Get-FileHash (Join-Path $repo crates/mdedit-markdown/examples/stack_cpu_profile.rs)).Hash}else{''})}|ConvertTo-Json -Depth 6|Set-Content (Join-Path $dest ($kind+'-build.json'))
+  @{schema=2;recipe=$recipe;cargo_arguments=$arguments;variant=$variant;kind=$kind;controller_commit=$controller;runtime_commit=$commit;features=($features-join ',');debug=$(if($symbol){1}else{0});source_sha256=$pins;lock_sha256=(Get-FileHash $lock).Hash;binary_sha256=(Get-FileHash $binary).Hash;pdb_sha256=$(if($symbol){(Get-FileHash (Join-Path $dest ($kind+'.pdb'))).Hash}else{''});stack_overlay_sha256=$(if($symbol){(Get-FileHash (Join-Path $repo crates/mdedit-markdown/examples/stack_cpu_profile.rs)).Hash}else{''})}|ConvertTo-Json -Depth 8|Set-Content (Join-Path $dest ($kind+'-build.json'))
   "Built $variant/$kind"
  }
 }

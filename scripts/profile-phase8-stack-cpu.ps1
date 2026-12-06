@@ -11,12 +11,13 @@ $head=(git -C $repo rev-parse HEAD).Trim();$mode=if($build.kind-ceq 'parse-alloc
 if($build.kind-cnotin @('parse-cpu','parse-allocation','constructor-cpu')){throw 'Normal stack comparison kind differs'}
 $expectedRuntime=Get-Phase8StackRuntime $build.variant $CandidateCommit
 $expectedRoute=if($build.kind-ceq 'constructor-cpu'){'constructor'}else{'parse'}
-if(@(git -C $repo status --porcelain -uno).Count-or $build.schema-ne 1-or $build.controller_commit-cne $head-or $build.runtime_commit-cne $expectedRuntime-or $build.binary_sha256-cne (Get-FileHash $binaryPath).Hash-or $build.lock_sha256-cne (Get-FileHash (Join-Path $repo Cargo.lock)).Hash-or $build.debug-ne 0-or $build.features-cne (@(Get-Phase8OwnedPayloadFeatures $build.kind)-join ',')-or $Route-cne $expectedRoute-or $Policy-cne $(if($build.variant-ceq 'pre42'){'baseline'}else{'optimized'})){throw 'Stack CPU frozen producer differs'}
+Assert-Phase8StackFreshBuild $build
+if(@(git -C $repo status --porcelain -uno).Count-or $build.controller_commit-cne $head-or $build.runtime_commit-cne $expectedRuntime-or $build.binary_sha256-cne (Get-FileHash $binaryPath).Hash-or $build.lock_sha256-cne (Get-FileHash (Join-Path $repo Cargo.lock)).Hash-or $build.debug-ne 0-or $build.features-cne (@(Get-Phase8OwnedPayloadFeatures $build.kind)-join ',')-or $Route-cne $expectedRoute-or $Policy-cne $(if($build.variant-ceq 'pre42'){'baseline'}else{'optimized'})){throw 'Stack CPU frozen producer differs'}
 $null=Get-Phase8StackArtifact ([IO.File]::ReadAllLines((Join-Path (Split-Path $BuildManifest -Parent) ($build.kind+'-cargo.jsonl')))) $build.kind
 $pins=Get-Phase8StackRuntimePins $repo $build.runtime_commit
 if((Compare-Object -CaseSensitive @($pins.Keys|Sort-Object) @($build.source_sha256.Keys|Sort-Object))){throw 'Stack CPU source inventory differs'}
 foreach($key in $pins.Keys){if($pins[$key]-cne $build.source_sha256[$key]){throw 'Stack CPU source pin differs'}}
-$output=[IO.Path]::GetFullPath($Directory);if(Test-Path -LiteralPath $output){throw 'Parser copy capture requires fresh directory'};New-Item -ItemType Directory $output|Out-Null
+$output=Assert-Phase8StackOutput $repo $Directory;New-Item -ItemType Directory $output|Out-Null
 $id=[guid]::NewGuid().ToString('N');$started=[DateTimeOffset]::UtcNow
 $tools=@{};foreach($file in 'scripts/profile-phase8-stack-cpu.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-owned-payload.ps1'){$tools[$file]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $file))))[0]}
 $capture=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=0;fixture=$Fixture;route=$Route;policy=$Policy;iterations=$Iterations;mode=$mode;kind=$build.kind;source_commit=$build.runtime_commit;controller_commit=$build.controller_commit;variant=$build.variant;binary_sha256=$build.binary_sha256;started_utc=$started.ToString('o');tool_sha256=$tools}

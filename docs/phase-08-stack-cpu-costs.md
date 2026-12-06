@@ -147,6 +147,21 @@ and feature substitutions, row order and altered positive deltas. Four CI steps
 exercise protocol models, acceptance models, archive mutations and the canonical
 audit on Windows/macOS/Ubuntu. Final-head CI proof belongs in the Draft PR body.
 
+Final review hardening keeps the original schema1 producers/evidence intact.
+Fresh producers use schema2, recording actual Rust/Cargo executable hashes and
+version/commit/host, an explicit x64 MSVC target and all canonical release settings.
+Ambient Cargo configs, manifest profile overrides and compiler/profile environment
+overrides are rejected without changing user configuration. Cargo's documented
+[profile settings](https://doc.rust-lang.org/cargo/reference/profiles.html) are
+passed explicitly with [command-line configuration](https://doc.rust-lang.org/cargo/reference/config.html#command-line-overrides).
+Effective artifact overflow checks are validated too. Fresh captures require this
+schema2 recipe and pin the x64 sampler plus all11 shipped executable/DLL files
+before launch. Every writer checks owned containment and existing linked ancestors
+before writing; Windows repository/ownership aliases use platform comparison while
+ownership tokens stay exact. Sampler launch/status/kill/disposal failures cannot
+bypass target cleanup/outcome recording. The original GNU GPL text accompanies
+the retained VerySleepy source in`tool-source/license.txt`.
+
 ## Fresh reproduction and remaining work
 
 Use PowerShell7.3/.NET7+ and a clean committed Windows64 checkout with full Git

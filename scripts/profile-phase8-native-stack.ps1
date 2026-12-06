@@ -6,15 +6,16 @@ $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-stack-cpu.ps1)
 if(-not $IsWindows-or [IntPtr]::Size-ne 8-or @(git -C $repo status --porcelain -uno).Count){throw 'Native stack capture requires clean Windows64'}
 $build=Get-Content -LiteralPath $BuildManifest -Raw|ConvertFrom-Json -AsHashtable
+Assert-Phase8StackFreshBuild $build
+$profilerIdentity=Assert-Phase8StackProfiler $Profiler
 $kind='symbol-'+$Route;$base=Split-Path $BuildManifest -Parent;$binary=Join-Path $base ($kind+'.exe');$pdb=Join-Path $base ($kind+'.pdb')
 $expected=if($build.variant-ceq 'pre42'){'f0d77895f7180d4babab8b58004e70ea565a90c8'}elseif($build.variant-ceq 'pr42'){'5fc1d2781f4ec4de957caa97497dd0b3caba33d8'}else{throw 'Native stack variant differs'}
-if($build.schema-ne 1-or $build.kind-cne $kind-or $build.runtime_commit-cne $expected-or $build.debug-ne 1-or $build.features-cne $(if($Route-ceq 'constructor'){'constructor-profiling'}else{''})-or (Get-FileHash $binary).Hash-cne $build.binary_sha256-or (Get-FileHash $pdb).Hash-cne $build.pdb_sha256-or (Get-FileHash (Join-Path $repo crates/mdedit-markdown/examples/stack_cpu_profile.rs)).Hash-cne $build.stack_overlay_sha256){throw 'Native stack frozen producer differs'}
+if($build.kind-cne $kind-or $build.runtime_commit-cne $expected-or $build.debug-ne 1-or $build.features-cne $(if($Route-ceq 'constructor'){'constructor-profiling'}else{''})-or (Get-FileHash $binary).Hash-cne $build.binary_sha256-or (Get-FileHash $pdb).Hash-cne $build.pdb_sha256-or (Get-FileHash (Join-Path $repo crates/mdedit-markdown/examples/stack_cpu_profile.rs)).Hash-cne $build.stack_overlay_sha256){throw 'Native stack frozen producer differs'}
 $null=Get-Phase8StackArtifact ([IO.File]::ReadAllLines((Join-Path $base ($kind+'-cargo.jsonl')))) $kind
 $pins=Get-Phase8StackRuntimePins $repo $expected
 if((Compare-Object -CaseSensitive @($pins.Keys|Sort-Object) @($build.source_sha256.Keys|Sort-Object))){throw 'Native stack source inventory differs'}
 foreach($key in $pins.Keys){if($pins[$key]-cne $build.source_sha256[$key]){throw 'Native stack source pin differs'}}
-$output=[IO.Path]::GetFullPath($Directory);$own=Join-Path $repo target/phase-08-stack-cpu-costs
-if(-not $output.StartsWith($own+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)-or (Test-Path $output)){throw 'Native capture requires fresh owned directory'}
+$output=Assert-Phase8StackOutput $repo $Directory
 New-Item -ItemType Directory $output|Out-Null;$profTemp=Join-Path $output profiler-temp;New-Item -ItemType Directory $profTemp|Out-Null
 # Keep the PDB's original basename beside the byte-identical executable.
 $producer=Join-Path $output producer;New-Item -ItemType Directory $producer|Out-Null
@@ -28,21 +29,21 @@ $capture.pdb_identity=Get-Phase8StackPdbIdentity ([IO.File]::ReadAllBytes($binar
 $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=$binary;$info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
 $info.Environment.Clear();$info.Environment['SystemRoot']=$env:SystemRoot;$info.Environment['PATH']=Join-Path $env:SystemRoot System32;$info.Environment['TEMP']=$profTemp;$info.Environment['TMP']=$profTemp;$info.Environment['MDEDIT_COPY_RUN_ID']=$id
 foreach($arg in @($Fixture,$Route,$policy,'64')){$info.ArgumentList.Add($arg)}
-$child=[Diagnostics.Process]::new();$child.StartInfo=$info;$prof=$null;$cpu=[Collections.Generic.List[object]]::new();$lines=[Collections.Generic.List[string]]::new();$watch=[Diagnostics.Stopwatch]::StartNew();$status='failed';$failure='';$peak=0L;$creation=0L;$childPid=0;$done=$false;$errors=$null;$sampler=@{}
+$child=[Diagnostics.Process]::new();$child.StartInfo=$info;$prof=$null;$profStarted=$false;$cpu=[Collections.Generic.List[object]]::new();$lines=[Collections.Generic.List[string]]::new();$watch=[Diagnostics.Stopwatch]::StartNew();$status='failed';$failure='';$peak=0L;$creation=0L;$childPid=0;$done=$false;$doneAt=0.0;$errors=$null;$sampler=@{started=$false;tool_files=$profilerIdentity.files}
 $errorStream=[IO.File]::Open((Join-Path $output stderr.log),[IO.FileMode]::CreateNew)
 try{
  if(-not $child.Start()){throw 'Native target start failed'};$childPid=$child.Id;$capture.pid=$childPid;$creation=$child.StartTime.ToUniversalTime().ToFileTimeUtc();$errors=$child.StandardError.BaseStream.CopyToAsync($errorStream)
  while($true){
   $read=$child.StandardOutput.ReadLineAsync()
-  while(-not $read.Wait(50)){$child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);if($watch.Elapsed.TotalSeconds-ge 90-or $peak-gt 1500000000){throw 'Native target deadline/memory guard'}}
+  while(-not $read.Wait(50)){$child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);if($watch.Elapsed.TotalSeconds-ge 90-or $peak-gt 1500000000-or ($done-and $watch.Elapsed.TotalSeconds-$doneAt-ge 5)){throw 'Native target deadline/memory/shutdown guard'}}
   $line=$read.Result;if($null-eq $line){break};$lines.Add($line);$line|Add-Content (Join-Path $output stdout.log)
   if($line-ceq "READY,1,$id"){
    $child.Refresh();$capture.module_base=[string]$child.MainModule.BaseAddress.ToInt64();$capture.module_size=$child.MainModule.ModuleMemorySize
-   $pi=[Diagnostics.ProcessStartInfo]::new();$pi.FileName=(Resolve-Path $Profiler).ProviderPath;$pi.UseShellExecute=$false;$pi.CreateNoWindow=$true;$pi.WindowStyle='Hidden'
+   $pi=[Diagnostics.ProcessStartInfo]::new();$pi.FileName=$profilerIdentity.path;$pi.UseShellExecute=$false;$pi.CreateNoWindow=$true;$pi.WindowStyle='Hidden'
    $pi.Environment['TEMP']=$profTemp;$pi.Environment['TMP']=$profTemp;$pi.Environment['_NT_SYMBOL_PATH']=$producer
    foreach($a in @(('/a:'+$childPid),('/o:'+(Join-Path $output profile.sleepy)),'/t:3','/q','/mt')){$pi.ArgumentList.Add($a)}
-   $prof=[Diagnostics.Process]::new();$prof.StartInfo=$pi;if(-not $prof.Start()){throw 'Native sampler start failed'}
-   $sampler=@{pid=$prof.Id;creation_100ns=[string]$prof.StartTime.ToUniversalTime().ToFileTimeUtc();arguments=@($pi.ArgumentList);start_observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()}
+   $prof=[Diagnostics.Process]::new();$prof.StartInfo=$pi;if(-not $prof.Start()){throw 'Native sampler start failed'};$profStarted=$true
+   $sampler=@{started=$true;tool_files=$profilerIdentity.files;pid=$prof.Id;creation_100ns=[string]$prof.StartTime.ToUniversalTime().ToFileTimeUtc();arguments=@($pi.ArgumentList);start_observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()}
    # No external readiness signal is assumed. The workload tag and coverage
    # gate below exclude attach/protocol waits from interpreted stacks.
    $child.Refresh()
@@ -50,20 +51,22 @@ try{
    $child.StandardInput.WriteLine("GO,1,$id");$child.StandardInput.Flush()
   }elseif($line.StartsWith("END,1,$id,",[StringComparison]::Ordinal)){
    $child.Refresh();$cpu.Add([pscustomobject]@{point='END';run_id=$id;user_100ns=$child.UserProcessorTime.Ticks;kernel_100ns=$child.PrivilegedProcessorTime.Ticks;observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()})
-   if($null-eq $prof-or -not $prof.WaitForExit(30000)-or $prof.ExitCode-ne 0){throw 'Native sampler completion failed'}
+   $remaining=[Math]::Max(0,[Math]::Min(30000,[int]((90-$watch.Elapsed.TotalSeconds)*1000)))
+   if(-not $profStarted-or -not $prof.WaitForExit($remaining)-or $prof.ExitCode-ne 0){throw 'Native sampler completion failed'}
    $sampler.exit_code=$prof.ExitCode;$sampler.exit_100ns=[string]$prof.ExitTime.ToUniversalTime().ToFileTimeUtc()
    $child.StandardInput.WriteLine("PROOF,1,$id");$child.StandardInput.Flush()
-  }elseif($line-ceq "DONE,1,$id"){$done=$true}
+  }elseif($line-ceq "DONE,1,$id"){$done=$true;$doneAt=$watch.Elapsed.TotalSeconds}
  }
  if(-not $done){throw 'Native target incomplete'};$status='completed'
 }catch{$failure=$_.Exception.Message}
 finally{
- if($prof){if(-not $prof.HasExited){$prof.Kill($true);$null=$prof.WaitForExit(1000)};$sampler.exit_code=if($prof.HasExited){$prof.ExitCode}else{$null};$prof.Dispose()}
- $completion=if($childPid){Complete-Phase8OwnedPayloadChild $child $errors $failure ($status-cne 'completed')}else{[pscustomobject]@{original_error=$failure;cleanup_error='target did not start';exit_available=$false;exit_code=$null;exit_100ns=$null;stderr_complete=$false;peak=0}}
- $peak=[Math]::Max($peak,$completion.peak);$failure=$completion.original_error;if($completion.cleanup_error-or -not $completion.exit_available-or $completion.exit_code-ne 0){$status='failed';$failure+='; '+$completion.cleanup_error}
- $watch.Stop();$errorStream.Dispose();$child.Dispose();$cpu|Export-Csv (Join-Path $output cpu.csv) -NoTypeInformation
+ $cleanup=Complete-Phase8StackProcesses $prof $profStarted $child $errors $failure ($status-cne 'completed');$completion=$cleanup.child
+ foreach($key in 'exit_available','exit_code','exit_100ns','cleanup_error'){$sampler[$key]=$cleanup.sampler.$key}
+ $cleanupError=$cleanup.cleanup_error;$peak=[Math]::Max($peak,$completion.peak);$failure=$completion.original_error
+ if($cleanupError-or -not $completion.exit_available-or $completion.exit_code-ne 0){$status='failed';if(-not $failure){$failure=$cleanupError}}
+ $watch.Stop();try{$errorStream.Dispose()}catch{$status='failed';$cleanupError+='; stderr dispose: '+$_.Exception.Message};try{$child.Dispose()}catch{$status='failed';$cleanupError+='; target dispose: '+$_.Exception.Message};$cpu|Export-Csv (Join-Path $output cpu.csv) -NoTypeInformation
  $capture|ConvertTo-Json|Set-Content (Join-Path $output capture.json);$sampler|ConvertTo-Json|Set-Content (Join-Path $output sampler.json)
- $process=@{schema=1;run_id=$id;pid=$childPid;status=$status;exit_code=$completion.exit_code;exit_available=$completion.exit_available;stderr_complete=$completion.stderr_complete;cleanup_error=$completion.cleanup_error;done=$done;error=$failure;process_creation_100ns=[string]$creation;process_exit_100ns=$completion.exit_100ns;elapsed_ms=$watch.Elapsed.TotalMilliseconds;observed_peak_working_set_bytes=$peak;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;stopwatch_frequency=[Diagnostics.Stopwatch]::Frequency;logical_processors=[Environment]::ProcessorCount}
+ $process=@{schema=1;run_id=$id;pid=$childPid;status=$status;exit_code=$completion.exit_code;exit_available=$completion.exit_available;stderr_complete=$completion.stderr_complete;cleanup_error=$cleanupError;done=$done;error=$failure;process_creation_100ns=[string]$creation;process_exit_100ns=$completion.exit_100ns;elapsed_ms=$watch.Elapsed.TotalMilliseconds;observed_peak_working_set_bytes=$peak;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;stopwatch_frequency=[Diagnostics.Stopwatch]::Frequency;logical_processors=[Environment]::ProcessorCount}
  $process|ConvertTo-Json|Set-Content (Join-Path $output process.json)
 }
 if($status-cne 'completed'){throw "Native stack failed attempt retained: $failure"}

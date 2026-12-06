@@ -2,8 +2,8 @@
 param([Parameter(Mandatory)][string]$BuildDirectory,[Parameter(Mandatory)][string]$Directory,[string]$CandidateCommit='')
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-stack-cpu.ps1)
-$buildRoot=(Resolve-Path -LiteralPath $BuildDirectory).ProviderPath;$root=[IO.Path]::GetFullPath($Directory)
-if(Test-Path $root){throw 'ABBA capture needs fresh output'};New-Item -ItemType Directory $root|Out-Null
+$buildRoot=(Resolve-Path -LiteralPath $BuildDirectory).ProviderPath;$root=Assert-Phase8StackOutput $repo $Directory
+New-Item -ItemType Directory $root|Out-Null
 $schedule=if($CandidateCommit){$null=Get-Phase8StackRuntime candidate $CandidateCommit;@(Get-Phase8StackCpuSchedule -Baseline pr42 -Candidate candidate)}else{@(Get-Phase8StackCpuSchedule)}
 $schedule|Export-Csv (Join-Path $root schedule.csv) -NoTypeInformation
 $catalog=[Collections.Generic.List[object]]::new()

@@ -275,6 +275,9 @@ jobs:
           ./scripts/tests/phase8-stack-build.ps1
           ./scripts/tests/phase8-stack-candidate.ps1
           ./scripts/tests/phase8-diagnostic-case.ps1
+          ./scripts/tests/phase8-stack-output.ps1
+          ./scripts/tests/phase8-stack-tools.ps1
+          ./scripts/tests/phase8-stack-recipe.ps1
       - name: Stack CPU acceptance models
         shell: pwsh
         run: |
@@ -283,6 +286,7 @@ jobs:
           ./scripts/tests/phase8-stack-native.ps1
           ./scripts/tests/phase8-stack-table.ps1
           ./scripts/tests/phase8-stack-verdict.ps1
+          ./scripts/tests/phase8-stack-lifecycle.ps1
       - name: Stack CPU archive regressions
         shell: pwsh
         run: ./scripts/tests/phase8-stack-audit.ps1
