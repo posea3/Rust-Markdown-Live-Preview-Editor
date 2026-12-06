@@ -210,6 +210,28 @@ historical protocols1–5 retain their original meanings and pass canonical audi
 
 ## Reproduction
 
+For a fresh checkout of this proposed branch, prepare the untracked lock and
+dependency cache first. Run these commands from the repository in PowerShell7.3+.
+The archived snapshot is pinned below. An existing root lock is verified and
+never overwritten; a mismatch requires inspecting the checkout/lock version.
+`cargo fetch --locked` needs network access once and populates Cargo's normal
+cache before the offline build. Keep the same Rust1.90 toolchain used here.
+
+```powershell
+$expectedLockHash = 'A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87'
+$lockSnapshot = Join-Path $PWD docs/performance/2026-12-06-owned-payload/builds/optimized/Cargo.lock.snapshot
+$rootLock = Join-Path $PWD Cargo.lock
+if ((Get-FileHash -LiteralPath $lockSnapshot).Hash -cne $expectedLockHash) { throw 'Archived lock snapshot differs' }
+if (-not (Test-Path -LiteralPath $rootLock)) { [IO.File]::Copy($lockSnapshot, $rootLock, $false) }
+if ((Get-FileHash -LiteralPath $rootLock).Hash -cne $expectedLockHash) { throw 'Existing Cargo.lock differs; inspect it without overwriting' }
+cargo fetch --locked --manifest-path (Join-Path $PWD Cargo.toml)
+if ($LASTEXITCODE) { throw 'Dependency cache preparation failed' }
+```
+
+The canonical audit below reads committed evidence and needs full Git history.
+Fresh formal capture additionally requires Windows64, a committed clean source
+tree and the prepared lock/cache; its builders use `--offline --locked`.
+
 ```powershell
 ./docs/performance/2026-12-06-owned-payload/audit-evidence.ps1
 # Fresh Windows64 experiment, PowerShell7.3/.NET7+, clean committed source:

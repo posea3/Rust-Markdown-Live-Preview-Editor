@@ -1,9 +1,16 @@
 #Requires -Version 7.3
+function Test-Phase8DiagnosticScratchBoundary {
+ param([string]$Repository,[string]$Root,[bool]$Windows=$IsWindows)
+ $repo=[IO.Path]::GetFullPath($Repository).TrimEnd([IO.Path]::DirectorySeparatorChar)
+ $target=Join-Path $repo target;$path=[IO.Path]::GetFullPath($Root)
+ $comparison=if($Windows){[StringComparison]::OrdinalIgnoreCase}else{[StringComparison]::Ordinal}
+ $path.StartsWith($target+[IO.Path]::DirectorySeparatorChar,$comparison)
+}
 function Assert-Phase8DiagnosticScratchRoot {
  param([string]$Repository,[string]$Root)
  $repo=[IO.Path]::GetFullPath($Repository).TrimEnd([IO.Path]::DirectorySeparatorChar)
- $path=[IO.Path]::GetFullPath($Root);$target=Join-Path $repo target
- if(-not $path.StartsWith($target+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Diagnostic scratch outside target boundary'}
+ $path=[IO.Path]::GetFullPath($Root)
+ if(-not (Test-Phase8DiagnosticScratchBoundary $repo $path)){throw 'Diagnostic scratch outside target boundary'}
  $ancestor=$path;while(-not (Test-Path -LiteralPath $ancestor)){$ancestor=Split-Path $ancestor -Parent}
  $matched=$false;for($item=Get-Item -LiteralPath $ancestor -Force;$null-ne $item;$item=$item.Parent){if($item.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Diagnostic scratch linked ancestor'};if($item.FullName-ceq $repo){$matched=$true;break}}
  if(-not $matched){throw 'Diagnostic scratch repository ancestor differs'}
