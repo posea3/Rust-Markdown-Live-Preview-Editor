@@ -15,6 +15,11 @@ foreach($key in $pins.Keys){if($pins[$key]-cne $build.source_sha256[$key]){throw
 $output=[IO.Path]::GetFullPath($Directory);$own=Join-Path $repo target/phase-08-stack-cpu-costs
 if(-not $output.StartsWith($own+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)-or (Test-Path $output)){throw 'Native capture requires fresh owned directory'}
 New-Item -ItemType Directory $output|Out-Null;$profTemp=Join-Path $output profiler-temp;New-Item -ItemType Directory $profTemp|Out-Null
+# Keep the PDB's original basename beside the byte-identical executable.
+$producer=Join-Path $output producer;New-Item -ItemType Directory $producer|Out-Null
+Copy-Item -LiteralPath $binary -Destination (Join-Path $producer stack_cpu_profile.exe)
+Copy-Item -LiteralPath $pdb -Destination (Join-Path $producer stack_cpu_profile.pdb)
+$binary=Join-Path $producer stack_cpu_profile.exe;$pdb=Join-Path $producer stack_cpu_profile.pdb
 $id=[guid]::NewGuid().ToString('N');$policy=if($build.variant-ceq 'pre42'){'baseline'}else{'optimized'}
 $capture=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=0;fixture=$Fixture;route=$Route;policy=$policy;iterations=64;mode='cpu';kind=$kind;variant=$build.variant;source_commit=$expected;controller_commit=(git -C $repo rev-parse HEAD).Trim();build_controller_commit=$build.controller_commit;binary_sha256=$build.binary_sha256;pdb_sha256=$build.pdb_sha256;profiler_sha256=(Get-FileHash $Profiler).Hash;started_utc=[DateTimeOffset]::UtcNow.ToString('o');sample_seconds=3;weights='QPC stack residence; not exclusive CPU';minimum_samples=100;minimum_tagged_seconds=0.2;maximum_unresolved_fraction=0.05}
 $capture|ConvertTo-Json|Set-Content (Join-Path $output capture.json)
@@ -33,13 +38,13 @@ try{
   if($line-ceq "READY,1,$id"){
    $child.Refresh();$capture.module_base=[string]$child.MainModule.BaseAddress.ToInt64();$capture.module_size=$child.MainModule.ModuleMemorySize
    $pi=[Diagnostics.ProcessStartInfo]::new();$pi.FileName=(Resolve-Path $Profiler).ProviderPath;$pi.UseShellExecute=$false;$pi.CreateNoWindow=$true;$pi.WindowStyle='Hidden'
-   $pi.Environment['TEMP']=$profTemp;$pi.Environment['TMP']=$profTemp;$pi.Environment['_NT_SYMBOL_PATH']=$base
+   $pi.Environment['TEMP']=$profTemp;$pi.Environment['TMP']=$profTemp;$pi.Environment['_NT_SYMBOL_PATH']=$producer
    foreach($a in @(('/a:'+$childPid),('/o:'+(Join-Path $output profile.sleepy)),'/t:3','/q','/mt')){$pi.ArgumentList.Add($a)}
    $prof=[Diagnostics.Process]::new();$prof.StartInfo=$pi;if(-not $prof.Start()){throw 'Native sampler start failed'}
    $sampler=@{pid=$prof.Id;creation_100ns=[string]$prof.StartTime.ToUniversalTime().ToFileTimeUtc();arguments=@($pi.ArgumentList);start_observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()}
-   # VerySleepy creates its sample backing file after loading target symbols.
-   $attach=[Diagnostics.Stopwatch]::StartNew();while(-not @(Get-ChildItem -LiteralPath $profTemp -File).Count){if($prof.HasExited-or $attach.Elapsed.TotalSeconds-ge 30){throw 'Sampler attach acknowledgement missing'};Start-Sleep -Milliseconds 25}
-   $sampler.attach_elapsed_ms=$attach.Elapsed.TotalMilliseconds;$child.Refresh()
+   # No external readiness signal is assumed. The workload tag and coverage
+   # gate below exclude attach/protocol waits from interpreted stacks.
+   $child.Refresh()
    $cpu.Add([pscustomobject]@{point='READY';run_id=$id;user_100ns=$child.UserProcessorTime.Ticks;kernel_100ns=$child.PrivilegedProcessorTime.Ticks;observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()})
    $child.StandardInput.WriteLine("GO,1,$id");$child.StandardInput.Flush()
   }elseif($line.StartsWith("END,1,$id,",[StringComparison]::Ordinal)){
@@ -70,7 +75,7 @@ try{
  foreach($entry in $zip.Entries){$reader=[IO.StreamReader]::new($entry.Open());try{$text=$reader.ReadToEnd();[IO.File]::WriteAllText((Join-Path $output $entry.FullName),$text)}finally{$reader.Dispose()}}
 }finally{$zip.Dispose()}
 $stats=[IO.File]::ReadAllLines((Join-Path $output Stats.txt));if($stats[0]-cne ('Filename: '+$binary)-or $stats[-1]-cnotmatch '^Samples: ([0-9]+)$'-or [long]$Matches[1]-lt 100){throw 'Native profile target/sample coverage differs'}
-$samples=Read-Phase8StackSamples ([IO.File]::ReadAllLines((Join-Path $output Symbols.txt))) ([IO.File]::ReadAllLines((Join-Path $output IPCounts.txt))) ([IO.File]::ReadAllLines((Join-Path $output Callstacks.txt))) $Route $kind
+$samples=Read-Phase8StackSamples ([IO.File]::ReadAllLines((Join-Path $output Symbols.txt))) ([IO.File]::ReadAllLines((Join-Path $output IPCounts.txt))) ([IO.File]::ReadAllLines((Join-Path $output Callstacks.txt))) $Route stack_cpu_profile
 if($samples.work_weight-lt 0.2D-or $samples.unresolved_weight-gt $samples.work_weight*0.05D){throw 'Native tagged/unresolved coverage differs'}
 $samples.rows|Export-Csv (Join-Path $output stacks.csv) -NoTypeInformation
 $samples|Select-Object * -ExcludeProperty rows,symbols|ConvertTo-Json|Set-Content (Join-Path $output samples.json)
