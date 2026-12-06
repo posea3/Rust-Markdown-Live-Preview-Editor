@@ -106,12 +106,19 @@ impl SyntaxNode {
         &self.children
     }
 
-    #[cfg(any(feature = "parse-profiling", feature = "parse-allocation-profiling"))]
+    #[cfg(any(
+        feature = "parse-profiling",
+        feature = "parse-allocation-profiling",
+        feature = "payload-diagnostics"
+    ))]
     pub(crate) fn child_capacity(&self) -> usize {
         self.children.capacity()
     }
 
-    #[cfg(feature = "parse-allocation-profiling")]
+    #[cfg(any(
+        feature = "parse-allocation-profiling",
+        feature = "payload-diagnostics"
+    ))]
     pub(crate) const fn metadata_heap_bytes(&self) -> usize {
         if self.metadata.is_some() {
             size_of::<SyntaxMetadata>()

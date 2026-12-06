@@ -64,10 +64,10 @@ and PR40 midpoint growth use the same original producer.
 | Final node capacity |524,288|393,216|
 | Growth requests /address changes |12 /9|23 /16|
 | Relocated live-byte upper bound |25,116,672|43,868,160|
-| Growth reserve wall |6.9954ms|13.7930ms|
+| Growth-operation wall including push |6.9954ms|13.7930ms|
 | Dense growth requests /address changes |13 /10|25 /17|
 | Dense relocated live-byte upper bound |50,282,496|87,318,528|
-| Dense growth reserve wall |15.6132ms|27.9461ms|
+| Dense growth-operation wall including push |15.6132ms|27.9461ms|
 
 The optional census records capacity changes, live nodes, pointer-address
 changes and reserve wall intervals. Relocated live bytes are an upper bound,

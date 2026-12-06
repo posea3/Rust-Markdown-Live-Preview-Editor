@@ -7,7 +7,7 @@
 //! conceal Markdown source markers.
 
 mod block;
-#[cfg(feature = "cost-profiling")]
+#[cfg(any(feature = "cost-profiling", feature = "constructor-profiling"))]
 #[doc(hidden)]
 pub mod copy_profile;
 #[cfg(feature = "cost-profiling")]
@@ -20,6 +20,9 @@ mod metadata;
 mod metadata_text;
 mod obsidian;
 mod parser;
+#[cfg(feature = "payload-diagnostics")]
+#[doc(hidden)]
+pub mod payload_profile;
 mod pulldown;
 mod reconcile;
 mod syntax;

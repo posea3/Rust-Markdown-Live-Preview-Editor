@@ -7,6 +7,10 @@ pub struct SyntaxAttribute {
 }
 
 impl SyntaxAttribute {
+    #[cfg(feature = "payload-diagnostics")]
+    pub(crate) fn profile_strings(&self) -> (&String, Option<&String>) {
+        (&self.name, self.value.as_ref())
+    }
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
@@ -102,7 +106,10 @@ impl SyntaxLinkMetadata {
         }
     }
 
-    #[cfg(feature = "parse-allocation-profiling")]
+    #[cfg(any(
+        feature = "parse-allocation-profiling",
+        feature = "payload-diagnostics"
+    ))]
     pub(crate) fn text_census(&self) -> [usize; 4] {
         let mut result = [0; 4];
         for value in [&self.destination, &self.title, &self.reference] {

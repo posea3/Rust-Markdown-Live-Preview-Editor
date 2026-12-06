@@ -38,7 +38,10 @@ impl MetadataText {
             Self::Heap(value) => value.len(),
         }
     }
-    #[cfg(feature = "parse-allocation-profiling")]
+    #[cfg(any(
+        feature = "parse-allocation-profiling",
+        feature = "payload-diagnostics"
+    ))]
     pub(crate) fn census(&self) -> [usize; 4] {
         match self {
             Self::Inline { len, .. } => [usize::from(*len != 0), 0, usize::from(*len), 0],

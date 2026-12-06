@@ -136,6 +136,8 @@ impl<T: Default> Tree<T> {
         #[cfg(feature = "mdedit-copy-profiling")]
         let growth_start = (this == self.nodes.capacity())
             .then(|| (self.nodes.as_ptr(), std::time::Instant::now()));
+        #[cfg(feature = "mdedit-copy-profiling")]
+        let mut reserve_wall = 0;
         let node = Node {
             child: None,
             next: None,
@@ -143,9 +145,15 @@ impl<T: Default> Tree<T> {
         };
         if self.midpoint_growth && self.nodes.len() == self.nodes.capacity() {
             if let Some(target) = midpoint_capacity(self.nodes.len()) {
+                #[cfg(feature = "mdedit-copy-profiling")]
+                let reserve_start = std::time::Instant::now();
                 #[cfg(feature = "mdedit-allocation-profiling")]
                 let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
                 self.nodes.reserve_exact(target - self.nodes.len());
+                #[cfg(feature = "mdedit-copy-profiling")]
+                {
+                    reserve_wall = reserve_start.elapsed().as_nanos();
+                }
                 #[cfg(feature = "mdedit-allocation-profiling")]
                 {
                     self.node_requests = crate::mdedit_allocations::add(
@@ -155,18 +163,25 @@ impl<T: Default> Tree<T> {
                 }
             }
         }
+        #[cfg(feature = "mdedit-copy-profiling")]
+        let push_start = growth_start.as_ref().map(|_| std::time::Instant::now());
         #[cfg(feature = "mdedit-allocation-profiling")]
         crate::mdedit_allocations::push(&mut self.nodes, node, &mut self.node_requests);
         #[cfg(not(feature = "mdedit-allocation-profiling"))]
         self.nodes.push(node);
         #[cfg(feature = "mdedit-copy-profiling")]
         if let Some((before, start)) = growth_start {
+            let push_wall = push_start
+                .expect("full-capacity push timer")
+                .elapsed()
+                .as_nanos();
             self.growth.growth(
                 this,
                 self.nodes.capacity(),
                 before != self.nodes.as_ptr(),
                 start.elapsed().as_nanos(),
             );
+            self.growth.phases(reserve_wall, push_wall);
         }
         TreeIndex::new(this)
     }

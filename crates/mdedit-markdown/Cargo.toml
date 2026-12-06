@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 
 [features]
+request-profiling = ["dep:stats_alloc"]
+payload-diagnostics = []
+constructor-profiling = []
 # Numeric actual-host diagnostics; no logs or event buffering.
 cost-profiling = ["pulldown-cmark/mdedit-storage-profiling"]
 copy-diagnostics = ["cost-profiling", "pulldown-cmark/mdedit-copy-profiling"]
@@ -40,4 +43,8 @@ test = true
 
 [[example]]
 name = "parse_latency"
+test = true
+
+[[example]]
+name = "owned_payload_profile"
 test = true
