@@ -239,6 +239,7 @@ jobs:
           ./scripts/tests/phase8-parser-copy-text-audit.ps1 -CpuEvidence ./docs/performance/2026-12-06-parser-copy-text-cpu -AllocationEvidence ./docs/performance/2026-12-06-parser-copy-text-allocation
           ./scripts/tests/phase8-parser-copy-text-diagnostics.ps1
           ./scripts/tests/phase8-parser-copy-text-review.ps1
+          ./scripts/tests/phase8-parser-copy-text-final.ps1
       - name: Parser copy text canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-06-parser-copy-text-cpu/audit-evidence.ps1

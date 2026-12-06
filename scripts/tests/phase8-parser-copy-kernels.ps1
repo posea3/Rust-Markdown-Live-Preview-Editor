@@ -2,10 +2,10 @@
 $ErrorActionPreference='Stop'
 . (Join-Path (Split-Path $PSScriptRoot -Parent) phase8-parser-copy-kernels.ps1)
 $id='0123456789abcdef0123456789abcdef'
-$capture=@{run_id=$id;pid=42;fixture='mixed-10kb';route='parse';policy='baseline';iterations=8;mode='cpu'}
+$capture=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=42;fixture='mixed-10kb';route='parse';policy='baseline';iterations=8;mode='cpu'}
 $lines=@("COPY,1,$id,42,mixed-10kb,parse,baseline,8,1,10000,13394546266712931192,0,0","READY,1,$id","END,1,$id,8,1000000,0,0,0,0,0,0,13394546266712931192","PROOF,1,$id,13394546266712931192,123456789,10000","DONE,1,$id")
 $cpu=@(@{point='READY';run_id=$id;user_100ns=0;kernel_100ns=0;observer_tick=100},@{point='END';run_id=$id;user_100ns=156250;kernel_100ns=0;observer_tick=10100})
-$process=@{status='completed';exit_code=0;done=$true;pid=42;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;observed_peak_working_set_bytes=10000000;stopwatch_frequency=10000000;process_creation_100ns='100';process_exit_100ns='200'}
+$process=@{schema=1;run_id=$id;elapsed_ms=10;logical_processors=4;status='completed';exit_code=0;done=$true;pid=42;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;observed_peak_working_set_bytes=10000000;stopwatch_frequency=10000000;process_creation_100ns='100';process_exit_100ns='200'}
 $null=Read-Phase8ParserCopyKernel $lines $capture $cpu $process;$cases=1
 foreach($fault in 'run','fixture','counter','growth-feature','truncated','proof','cpu-order','cpu-run','outcome','guard'){
  $bad=@($lines);$m=$capture.Clone();$c=($cpu|ConvertTo-Json)|ConvertFrom-Json -AsHashtable;$p=$process.Clone()

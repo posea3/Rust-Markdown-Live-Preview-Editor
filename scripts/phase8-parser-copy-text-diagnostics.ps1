@@ -23,18 +23,6 @@ function Assert-Phase8ParserCopyTextInventory {
  }
  return $catalog
 }
-function Get-Phase8ParserCopyGrowthModel {
- param([long]$Nodes,[switch]$Pr39)
- if($Nodes-lt 1){throw 'Parser copy growth requires a dummy root'}
- [long]$cap=128;[long]$calls=0;[long]$live=0
- while($cap-lt $Nodes){
-  if($cap-gt [long]::MaxValue/2){throw 'Parser copy growth model overflows'}
-  $live+=$cap;$calls++
-  if($Pr39){$cap*=2}else{[long]$ceiling=128;while($ceiling-le $cap){$ceiling*=2};$mid=[long]([decimal]$ceiling*3/4);$cap=if($mid-gt $cap){$mid}else{$ceiling}}
- }
- if($cap-gt [long]::MaxValue/48){throw 'Parser copy growth byte model overflows'}
- [pscustomobject]@{capacity=$cap;calls=$calls;live_nodes=$live;requested_capacity_bytes=48L*$cap}
-}
 function Get-Phase8ParserCopyTextKernels {
  param([string]$Directory)
  foreach($d in Get-ChildItem -LiteralPath $Directory -Directory -Filter '*-kernel-*'|Sort-Object Name){
@@ -65,15 +53,26 @@ function Assert-Phase8ParserCopyTextTable {
  if($actual.Count-ne $rows.Count-or (Compare-Object -CaseSensitive $actual $rows)){throw 'Parser copy published observation table differs'}
 }
 function Get-Phase8ParserCopyTextRegressions {
- param([string]$Directory)
+ param([string]$Directory,[string]$CpuDirectory=(Join-Path (Split-Path $Directory -Parent) '2026-12-06-parser-copy-text-cpu'),[string]$AllocationDirectory=(Join-Path (Split-Path $Directory -Parent) '2026-12-06-parser-copy-text-allocation'))
  $rows=@(Get-Phase8ParserStorageStandaloneComparison $Directory)
  $kernels=@(Get-Phase8ParserCopyTextKernels $Directory)
- foreach($after in $kernels|Where-Object {$_.variant-ceq 'candidate'-and $_.route-cne 'growth'}){
+ foreach($after in $kernels|Where-Object {$_.variant-ceq 'candidate'}){
   $before=@($kernels|Where-Object {$_.variant-ceq 'baseline'-and $_.fixture-ceq $after.fixture-and $_.mode-ceq $after.mode-and $_.route-ceq $after.route-and $_.policy-ceq 'baseline'})
   if($before.Count-ne 1){throw 'Parser copy paired kernel membership differs'}
   foreach($metric in 'process_ns','work_wall_ns','requests','bytes_allocated','observed_peak_working_set_bytes'){
    $a=[long]$before[0].$metric;$b=[long]$after.$metric
    $rows+=[pscustomobject][ordered]@{mode=('kernel-'+$after.mode);fixture=$after.fixture;phase=$after.route;stage=('batch'+$after.iterations);metric=$metric;baseline=$a;optimized=$b;delta=($b-$a)}
+  }
+ }
+ foreach($kind in 'cpu','allocation'){
+  $path=if($kind-ceq 'cpu'){$CpuDirectory}else{$AllocationDirectory};$primary=@(Import-Csv (Join-Path $path roots.csv))
+  foreach($after in $primary|Where-Object policy -CEQ optimized){
+   $key=$after.cohort-replace '-optimized$','';$before=@($primary|Where-Object {$_.cohort-ceq ($key+'-baseline')})
+   if($before.Count-ne 1){throw 'Parser copy paired primary membership differs'}
+   foreach($metric in 'process_ns','wall_ns','requests','bytes_allocated','observed_peak_working_set_bytes','projection_capacity','stop_capacity','widget_heap_bytes','display_capacity','reveal_heap_bytes','extension_heap_bytes','reveal_slots','scan_match_slots'){
+    $a=[long]$before[0].$metric;$b=[long]$after.$metric
+    $rows+=[pscustomobject][ordered]@{mode=('primary-'+$kind);fixture=$after.fixture;phase=$after.role;stage=$key;metric=$metric;baseline=$a;optimized=$b;delta=($b-$a)}
+   }
   }
  }
  $rows|Where-Object {[decimal]$_.delta-gt 0}
@@ -202,6 +201,11 @@ function Test-Phase8ParserCopyTextDiagnostics {
 function Assert-Phase8ParserCopyTextPrimaryIdentity {
  param([string]$CpuDirectory,[string]$AllocationDirectory,[string]$DiagnosticDirectory)
  $frozen=Join-Path $DiagnosticDirectory builds/primary-b
+ $rawPins=@{cpu='3500F8102EEC020235B0DA24EC139422C079F9195918DD6F43DB2EC81B7D2136';allocation='5417F6A4A95127389A4B9D13F62C4F04A9481AB3E466DD33341138577C50DB72'}
+ foreach($kind in 'cpu','allocation'){
+  $side=if($kind-ceq 'cpu'){$CpuDirectory}else{$AllocationDirectory}
+  if((Get-FileHash -LiteralPath (Join-Path $side raw.manifest.json)).Hash-cne $rawPins[$kind]){throw 'Parser copy canonical raw manifest differs'}
+ }
  foreach($side in @($CpuDirectory,$AllocationDirectory)){
   foreach($file in @('environment.json','Cargo.lock.snapshot','cpu-build.json','cpu-cargo.jsonl','cpu-build.log','allocation-build.json','allocation-cargo.jsonl','allocation-build.log')){
    if((Get-FileHash -LiteralPath (Join-Path $side $file)).Hash-cne (Get-FileHash -LiteralPath (Join-Path $frozen $file)).Hash){throw 'Parser copy canonical frozen candidate identity differs'}

@@ -10,12 +10,12 @@ try{
  Remove-Phase8EditCostCertificates $dirs
  Assert-Phase8ParserCopyTextPrimaryIdentity $left $right $DiagnosticDirectory
  $null=Test-Phase8ParserCopyTextDiagnostics $DiagnosticDirectory $repo
+ $r=Invoke-Phase8EditCostAudit $left $right $repo -Protocol 5
  Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextKernels $DiagnosticDirectory) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-kernels.csv)
  Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextOwnedFields $DiagnosticDirectory) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-owned-fields.csv)
  Assert-Phase8ParserStorageStandalone $DiagnosticDirectory (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-standalone.csv)
- Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextRegressions $DiagnosticDirectory) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-regressions.csv)
+ Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextRegressions $DiagnosticDirectory $left $right) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-regressions.csv)
  Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextRejectedObservations $DiagnosticDirectory) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-rejected-a.csv)
- $r=Invoke-Phase8EditCostAudit $left $right $repo -Protocol 5
  Assert-Phase8TraversalPublishedVerdict $r
  Write-Output "Parser copy text audit: $($r.cohorts) cohorts; accepted=$($r.optimization_accepted); CPU speedup claim=$($r.cpu_speedup_claim)"
 }catch{Remove-Phase8EditCostCertificates $dirs -BestEffort;throw}

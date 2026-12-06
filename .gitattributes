@@ -35,3 +35,4 @@ docs/performance/2026-12-06-parser-storage-diagnostics/** -text whitespace=cr-at
 docs/performance/2026-12-06-parser-copy-text-cpu/** -text whitespace=cr-at-eol
 docs/performance/2026-12-06-parser-copy-text-allocation/** -text whitespace=cr-at-eol
 docs/performance/2026-12-06-parser-copy-text-diagnostics/** -text whitespace=cr-at-eol
+docs/performance/2026-12-06-parser-copy-text-ordinary/** -text whitespace=cr-at-eol
