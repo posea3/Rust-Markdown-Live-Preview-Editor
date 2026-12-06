@@ -137,7 +137,9 @@ fn run(config: Config) -> Result<(), Box<dyn Error>> {
     let busy = measure("control_busy", || {
         let start = Instant::now();
         let mut value = 1_u64;
-        while start.elapsed() < Duration::from_millis(150) {
+        // Give the fixed62.5ms CPU calibration floor enough excitation even
+        // when the observer shares a busy machine. Work intervals are separate.
+        while start.elapsed() < Duration::from_millis(500) {
             value = std::hint::black_box(value.wrapping_mul(6364136223846793005).wrapping_add(1));
         }
         value
