@@ -22,15 +22,15 @@
 
 ## Task1 — deferred fixes and sampler feasibility
 Files: docs/phase-08-owned-payload-costs.md; scripts/phase8-diagnostic-scratch.ps1 +tests; new owned tool records.
-- [ ] RED actual case-boundary tests; implement platform comparison, GREEN existing failure/link/ownership tests and historical audits.
-- [ ] Add safe lock snapshot/cache preparation instructions and execute non-overwrite/hash verification against current lock.
-- [ ] Verify target-only native sampler/PDB workflow in owned scratch; pin official tool/recipe and record any infeasibility without fabricating stacks.
+- [x] RED actual case-boundary tests; implement platform comparison, GREEN existing failure/link/ownership tests and historical audits.
+- [x] Add safe lock snapshot/cache preparation instructions and execute non-overwrite/hash verification against current lock.
+- [x] Verify target-only native sampler/PDB workflow in owned scratch; pin official tool/recipe and record any infeasibility without fabricating stacks.
 
 ## Task2 — frozen baseline and CPU cause
 Files: new scripts/build-phase8-stack-cpu.ps1, profile/stack readers and examples as necessary; source-archive recipes, model tests.
-- [ ] RED build/source/feature/CPU/stack/identity models; implement frozen Git archives and separate normal/symbol producers; GREEN.
-- [ ] Commit exact initial schedule; capture pre42↔PR42 three ABBA cycles per1MB/10MB parse (24processes), plus separately scheduled native parse/constructor/growth samples.
-- [ ] Analyze actual hot stacks and minimal source-factor comparisons; ledger causal evidence and uncertainty before selecting a change.
+- [x] RED build/source/feature/CPU/stack/identity models; implement frozen Git archives and separate normal/symbol producers; GREEN.
+- [x] Commit exact initial schedule; capture pre42↔PR42 three ABBA cycles per1MB/10MB parse (24processes), plus separately scheduled native parse/constructor/growth samples.
+- [x] Analyze actual hot stacks and minimal source-factor comparisons; ledger causal evidence and uncertainty before selecting a change.
 
 ## Task3 — measured bounded optimization
 Files: only stack-supported runtime hot path(s), meaningful allocation/value/resource tests.

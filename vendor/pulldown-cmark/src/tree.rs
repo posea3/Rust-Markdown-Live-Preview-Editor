@@ -131,6 +131,7 @@ impl<T: Default> Tree<T> {
     }
 
     /// Create an isolated node.
+    #[inline]
     pub(crate) fn create_node(&mut self, item: T) -> TreeIndex {
         let this = self.nodes.len();
         #[cfg(feature = "mdedit-copy-profiling")]
@@ -143,25 +144,11 @@ impl<T: Default> Tree<T> {
             next: None,
             item,
         };
-        if self.midpoint_growth && self.nodes.len() == self.nodes.capacity() {
-            if let Some(target) = midpoint_capacity(self.nodes.len()) {
+        if self.nodes.len() == self.nodes.capacity() {
+            self.reserve_full_node(
                 #[cfg(feature = "mdedit-copy-profiling")]
-                let reserve_start = std::time::Instant::now();
-                #[cfg(feature = "mdedit-allocation-profiling")]
-                let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
-                self.nodes.reserve_exact(target - self.nodes.len());
-                #[cfg(feature = "mdedit-copy-profiling")]
-                {
-                    reserve_wall = reserve_start.elapsed().as_nanos();
-                }
-                #[cfg(feature = "mdedit-allocation-profiling")]
-                {
-                    self.node_requests = crate::mdedit_allocations::add(
-                        self.node_requests,
-                        stats_alloc::INSTRUMENTED_SYSTEM.stats() - before,
-                    );
-                }
-            }
+                &mut reserve_wall,
+            );
         }
         #[cfg(feature = "mdedit-copy-profiling")]
         let push_start = growth_start.as_ref().map(|_| std::time::Instant::now());
@@ -184,6 +171,37 @@ impl<T: Default> Tree<T> {
             self.growth.phases(reserve_wall, push_wall);
         }
         TreeIndex::new(this)
+    }
+
+    // Keep rare reservation and its diagnostic bookkeeping out of append's
+    // hot path. The existing capacity ladder and allocator calls are unchanged.
+    #[cold]
+    #[inline(never)]
+    fn reserve_full_node(
+        &mut self,
+        #[cfg(feature = "mdedit-copy-profiling")] reserve_wall: &mut u128,
+    ) {
+        debug_assert_eq!(self.nodes.len(), self.nodes.capacity());
+        if self.midpoint_growth {
+            if let Some(target) = midpoint_capacity(self.nodes.len()) {
+                #[cfg(feature = "mdedit-copy-profiling")]
+                let reserve_start = std::time::Instant::now();
+                #[cfg(feature = "mdedit-allocation-profiling")]
+                let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
+                self.nodes.reserve_exact(target - self.nodes.len());
+                #[cfg(feature = "mdedit-copy-profiling")]
+                {
+                    *reserve_wall = reserve_start.elapsed().as_nanos();
+                }
+                #[cfg(feature = "mdedit-allocation-profiling")]
+                {
+                    self.node_requests = crate::mdedit_allocations::add(
+                        self.node_requests,
+                        stats_alloc::INSTRUMENTED_SYSTEM.stats() - before,
+                    );
+                }
+            }
+        }
     }
 
     #[cfg(feature = "mdedit-copy-profiling")]

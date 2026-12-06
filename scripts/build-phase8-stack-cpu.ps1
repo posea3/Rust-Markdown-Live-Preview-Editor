@@ -1,6 +1,7 @@
 #Requires -Version 7.3
 param([Parameter(Mandatory)][string]$Directory,
- [string[]]$Kinds=@('parse-cpu','parse-allocation','constructor-cpu','symbol-parse','symbol-constructor'))
+ [string[]]$Kinds=@('parse-cpu','parse-allocation','constructor-cpu','symbol-parse','symbol-constructor'),
+ [ValidateSet('pre42','pr42','candidate')][string[]]$Variants=@('pre42','pr42'),[string]$CandidateCommit='')
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-stack-cpu.ps1)
 if(-not $IsWindows-or [IntPtr]::Size-ne 8-or $env:RUSTFLAGS-or $env:CARGO_ENCODED_RUSTFLAGS-or @(git -C $repo status --porcelain -uno).Count){throw 'Stack CPU requires clean Windows64 normal flags'}
@@ -12,10 +13,10 @@ $controller=(git -C $repo rev-parse HEAD).Trim();$lock=Join-Path $repo Cargo.loc
 if((Get-FileHash $lock).Hash-cne 'A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87'){throw 'Stack build lock differs'}
 $sourceRoot=Join-Path $out source-current;New-Item -ItemType Directory $sourceRoot|Out-Null
 $last=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-foreach($variant in 'pre42','pr42'){
+foreach($variant in $Variants){
  $overlayPath=Join-Path $sourceRoot crates/mdedit-markdown/examples/stack_cpu_profile.rs
  if(Test-Path -LiteralPath $overlayPath){Remove-Item -LiteralPath $overlayPath -Force}
- $commit=if($variant-ceq 'pre42'){'f0d77895f7180d4babab8b58004e70ea565a90c8'}else{'5fc1d2781f4ec4de957caa97497dd0b3caba33d8'}
+ $commit=Get-Phase8StackRuntime $variant $CandidateCommit
  $archive=Get-Phase8StackSourceArchive $repo $commit
  $reader=[System.Formats.Tar.TarReader]::new([IO.MemoryStream]::new($archive,$false),$false);$pins=[ordered]@{};$next=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
  try{while($null-ne ($entry=$reader.GetNextEntry())){

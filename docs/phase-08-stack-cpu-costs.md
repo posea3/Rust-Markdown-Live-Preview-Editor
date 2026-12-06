@@ -6,7 +6,9 @@ Native continuation, a measured optimization candidate, final evidence publicati
 review and a new Draft PR/CI proof remain unfinished. Two automatic execution
 approval reviews timed out before the continuation command started. The user
 explicitly approved continuation on2026-12-07; it is being resumed. No runtime
-optimization or CPU speedup is claimed here.
+optimization or CPU speedup is claimed here. Native continuation completed all
+seven remaining profiles after approval, and the full eight profiles passed the
+fixed coverage gates with zero unresolved application-frame weight.
 
 ## Ordinary CPU reproduction
 
@@ -69,8 +71,8 @@ zero unresolved application-frame weight,0.6881773seconds with a growth frame,
 These inclusive categories overlap. The largest copy chain includes
 `RtlMoveMemory → RtlReAllocateHeap → RawVec::finish_grow → Tree::append →
 FirstPass::parse_block → Parser::new_ext`. It is a candidate investigation
-site, **not evidence that PR42 caused a regression**. Remaining seven native
-profiles have not run.
+site, **not evidence that PR42 caused a regression**. All eight native profiles
+are now available in owned scratch; the final archive will publish every profile.
 
 VerySleepy weights use QPC sampling intervals and describe sampled thread-stack
 residence; they are not exact or exclusive CPU, moved bytes, or independent

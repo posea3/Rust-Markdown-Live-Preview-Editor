@@ -27,10 +27,25 @@ function Get-Phase8StackRuntimePins {
  $pins
 }
 function Get-Phase8StackCpuSchedule {
+ param([string]$Baseline='pre42',[string]$Candidate='pr42')
  $seq=0
- foreach($fixture in 'mixed-1mb','mixed-10mb'){foreach($cycle in 1..3){foreach($variant in 'pre42','pr42','pr42','pre42'){
+ foreach($fixture in 'mixed-1mb','mixed-10mb'){foreach($cycle in 1..3){foreach($variant in @($Baseline,$Candidate,$Candidate,$Baseline)){
   $seq++;[pscustomobject][ordered]@{sequence=$seq;fixture=$fixture;cycle=$cycle;variant=$variant;iterations=16;warmups=1;directory=('repro-{0:d2}-{1}-{2}'-f $seq,$variant,$fixture)}
  }}}
+}
+function Get-Phase8StackRuntime {
+ param([ValidateSet('pre42','pr42','candidate')][string]$Variant,[string]$CandidateCommit)
+ switch($Variant){
+  pre42{'f0d77895f7180d4babab8b58004e70ea565a90c8'}
+  pr42{'5fc1d2781f4ec4de957caa97497dd0b3caba33d8'}
+  candidate{if($CandidateCommit-cnotmatch '^[a-f0-9]{40}$'){throw 'Candidate requires frozen full source revision'};$CandidateCommit}
+ }
+}
+function Get-Phase8StackAllocationSchedule {
+ $sequence=0
+ foreach($fixture in Get-Phase8OwnedPayloadFixtures){foreach($variant in 'pr42','candidate'){
+  $sequence++;[pscustomobject]@{sequence=$sequence;fixture=$fixture;variant=$variant;iterations=1;warmups=1;directory=('allocation-{0:d2}-{1}-{2}'-f $sequence,$variant,$fixture)}
+ }}
 }
 function Get-Phase8StackPdbIdentity {
  param([byte[]]$Image,[byte[]]$Pdb)

@@ -2,14 +2,14 @@
 param([Parameter(Mandatory)][string]$Binary,[Parameter(Mandatory)][string]$BuildManifest,[Parameter(Mandatory)][string]$Directory,
  [ValidateSet('mixed-10kb','mixed-100kb','mixed-1mb','mixed-10mb','single-line','metadata-dense','metadata-scalars','deep-single','deep-wide')][string]$Fixture='mixed-1mb',
  [ValidateSet('parse','constructor','growth')][string]$Route='parse',[ValidateSet('baseline','optimized')][string]$Policy='baseline',
- [ValidateRange(1,64)][int]$Iterations=8)
+ [ValidateRange(1,64)][int]$Iterations=8,[string]$CandidateCommit='')
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-stack-cpu.ps1)
 if(-not $IsWindows){throw 'Parser copy formal process CPU capture requires Windows'}
 $binaryPath=(Resolve-Path -LiteralPath $Binary).ProviderPath;$build=Get-Content -LiteralPath $BuildManifest -Raw|ConvertFrom-Json -AsHashtable
 $head=(git -C $repo rev-parse HEAD).Trim();$mode=if($build.kind-ceq 'parse-allocation'){'allocation'}else{'cpu'}
 if($build.kind-cnotin @('parse-cpu','parse-allocation','constructor-cpu')){throw 'Normal stack comparison kind differs'}
-$expectedRuntime=if($build.variant-ceq 'pre42'){'f0d77895f7180d4babab8b58004e70ea565a90c8'}elseif($build.variant-ceq 'pr42'){'5fc1d2781f4ec4de957caa97497dd0b3caba33d8'}else{throw 'Comparison variant differs'}
+$expectedRuntime=Get-Phase8StackRuntime $build.variant $CandidateCommit
 $expectedRoute=if($build.kind-ceq 'constructor-cpu'){'constructor'}else{'parse'}
 if(@(git -C $repo status --porcelain -uno).Count-or $build.schema-ne 1-or $build.controller_commit-cne $head-or $build.runtime_commit-cne $expectedRuntime-or $build.binary_sha256-cne (Get-FileHash $binaryPath).Hash-or $build.lock_sha256-cne (Get-FileHash (Join-Path $repo Cargo.lock)).Hash-or $build.debug-ne 0-or $build.features-cne (@(Get-Phase8OwnedPayloadFeatures $build.kind)-join ',')-or $Route-cne $expectedRoute-or $Policy-cne $(if($build.variant-ceq 'pre42'){'baseline'}else{'optimized'})){throw 'Stack CPU frozen producer differs'}
 $null=Get-Phase8StackArtifact ([IO.File]::ReadAllLines((Join-Path (Split-Path $BuildManifest -Parent) ($build.kind+'-cargo.jsonl')))) $build.kind
