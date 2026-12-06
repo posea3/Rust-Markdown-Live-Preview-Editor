@@ -1,0 +1,20 @@
+{
+  "run_id": "577303a4f94a477ca6d8d8f95fc8c327",
+  "route": "parse",
+  "pid": 6964,
+  "fixture": "metadata-dense",
+  "source_commit": "f0d77895f7180d4babab8b58004e70ea565a90c8",
+  "formal": true,
+  "kind": "parse-allocation",
+  "schema": 1,
+  "iterations": 1,
+  "policy": "baseline",
+  "binary_sha256": "3F33BDF2454BE72111BFD1CD37AE1D73B755A2E576EF837CC00D725090B20F98",
+  "started_utc": "2026-12-06T07:57:35.0732279+00:00",
+  "mode": "allocation",
+  "tool_sha256": {
+    "scripts/phase8-owned-payload.ps1": "A1AA63EF1C160DD9D2537C2CA599E482ED3A7BF66D8ABD494C239822CFEA4C60",
+    "scripts/profile-phase8-owned-payload.ps1": "6F0139BA5E8D54FC9F0304F6BBEEFEE4DA020CD7127EAABDE02157C8A03DE447"
+  },
+  "protocol": 1
+}

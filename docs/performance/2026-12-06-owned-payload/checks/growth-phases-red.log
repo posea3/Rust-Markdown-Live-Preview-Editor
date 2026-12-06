@@ -1,0 +1,55 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+error[E0599]: no method named `phases` found for struct `mdedit_copy::GrowthProfile` in the current scope
+  --> src\mdedit_copy.rs:73:11
+   |
+ 4 | pub struct GrowthProfile {
+   | ------------------------ method `phases` not found for this struct
+...
+73 |         p.phases(7,3);p.phases(11,5);
+   |           ^^^^^^ method not found in `mdedit_copy::GrowthProfile`
+
+error[E0599]: no method named `phases` found for struct `mdedit_copy::GrowthProfile` in the current scope
+  --> src\mdedit_copy.rs:73:25
+   |
+ 4 | pub struct GrowthProfile {
+   | ------------------------ method `phases` not found for this struct
+...
+73 |         p.phases(7,3);p.phases(11,5);
+   |                         ^^^^^^ method not found in `mdedit_copy::GrowthProfile`
+
+error[E0609]: no field `reserve_call_wall_ns` on type `mdedit_copy::GrowthProfile`
+  --> src\mdedit_copy.rs:74:23
+   |
+74 |         assert_eq!((p.reserve_call_wall_ns,p.push_call_wall_ns),(18,8));
+   |                       ^^^^^^^^^^^^^^^^^^^^ unknown field
+   |
+   = note: available fields are: `node_bytes`, `initial_capacity`, `final_capacity`, `nodes`, `growth_calls` ... and 7 others
+
+error[E0609]: no field `push_call_wall_ns` on type `mdedit_copy::GrowthProfile`
+  --> src\mdedit_copy.rs:74:46
+   |
+74 |         assert_eq!((p.reserve_call_wall_ns,p.push_call_wall_ns),(18,8));
+   |                                              ^^^^^^^^^^^^^^^^^ unknown field
+   |
+   = note: available fields are: `node_bytes`, `initial_capacity`, `final_capacity`, `nodes`, `growth_calls` ... and 7 others
+
+error[E0599]: no method named `phases` found for struct `mdedit_copy::GrowthProfile` in the current scope
+  --> src\mdedit_copy.rs:75:11
+   |
+ 4 | pub struct GrowthProfile {
+   | ------------------------ method `phases` not found for this struct
+...
+75 |         p.phases(u128::MAX,0);assert!(p.overflowed);assert_eq!(p.reserve_call_wall_ns,u64::MAX);
+   |           ^^^^^^ method not found in `mdedit_copy::GrowthProfile`
+
+error[E0609]: no field `reserve_call_wall_ns` on type `mdedit_copy::GrowthProfile`
+  --> src\mdedit_copy.rs:75:66
+   |
+75 |         p.phases(u128::MAX,0);assert!(p.overflowed);assert_eq!(p.reserve_call_wall_ns,u64::MAX);
+   |                                                                  ^^^^^^^^^^^^^^^^^^^^ unknown field
+   |
+   = note: available fields are: `node_bytes`, `initial_capacity`, `final_capacity`, `nodes`, `growth_calls` ... and 7 others
+
+Some errors have detailed explanations: E0599, E0609.
+For more information about an error, try `rustc --explain E0599`.
+error: could not compile `pulldown-cmark` (lib test) due to 6 previous errors

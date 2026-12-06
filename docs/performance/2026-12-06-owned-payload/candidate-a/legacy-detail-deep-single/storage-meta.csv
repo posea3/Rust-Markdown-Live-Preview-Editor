@@ -1,0 +1,3 @@
+"fixture","kind","sample","phase","call","category","complete","nodes","boxes","bytes"
+"deep-single","sample","0","load","1","quote_plain","True","307692","0","0"
+"deep-single","sample","0","edit","2","quote_plain","True","307680","0","0"

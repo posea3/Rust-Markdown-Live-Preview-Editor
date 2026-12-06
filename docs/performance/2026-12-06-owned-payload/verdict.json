@@ -1,0 +1,8 @@
+{
+  "raw_files": 1440,
+  "attempts": 126,
+  "recovered_postprocessing_errors": 1,
+  "rejected_candidates": 1,
+  "cpu_speedup_claim": false,
+  "accepted": true
+}

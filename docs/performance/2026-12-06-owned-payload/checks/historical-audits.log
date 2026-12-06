@@ -1,0 +1,5 @@
+Edit-cost audit: 24 cohorts; allocation candidate=True; CPU speedup claim=False
+Grapheme reveal audit: 24 cohorts; accepted=True; CPU speedup claim=False
+Group parse scan audit: 24 cohorts; accepted=True; CPU speedup claim=False
+Parser storage audit: 24 cohorts; accepted=True; CPU speedup claim=False
+Parser copy text audit: 24 cohorts; accepted=True; CPU speedup claim=False

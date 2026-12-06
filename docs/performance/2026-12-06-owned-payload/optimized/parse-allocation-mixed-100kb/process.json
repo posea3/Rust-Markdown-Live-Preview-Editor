@@ -1,0 +1,18 @@
+{
+  "status": "completed",
+  "pid": 20584,
+  "stopwatch_frequency": 10000000,
+  "logical_processors": 4,
+  "process_exit_100ns": "134410249978959787",
+  "elapsed_ms": 665.6646,
+  "shutdown_grace_seconds": 5,
+  "error": "",
+  "schema": 1,
+  "timeout_seconds": 90,
+  "done": true,
+  "max_working_set_bytes": 1500000000,
+  "run_id": "3f7cd91852944e1699d278cf11a76944",
+  "process_creation_100ns": "134410249978133012",
+  "observed_peak_working_set_bytes": 9371648,
+  "exit_code": 0
+}

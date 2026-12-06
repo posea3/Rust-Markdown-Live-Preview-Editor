@@ -1,0 +1,3 @@
+"fixture","kind","sample","phase","call","complete","paragraphs","paragraph_one","paragraph_two","paragraph_many","paragraph_slots","list_items","list_one","list_two","list_slots"
+"mixed-1mb","sample","0","load","1","True","12930","4310","0","8620","73270","8620","4310","4310","12930"
+"mixed-1mb","sample","0","edit","2","True","12931","4311","0","8620","73271","8620","4310","4310","12930"

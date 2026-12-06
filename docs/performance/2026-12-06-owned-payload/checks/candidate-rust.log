@@ -1,0 +1,816 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+   Compiling mdedit-live v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-live)
+   Compiling mdedit-ime-lab v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\examples\ime-lab)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.89s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_core-02a4de00220b491e.exe)
+
+running 23 tests
+test change::tests::rejects_touching_change_boundaries ... ok
+test change::tests::rejects_overlapping_changes ... ok
+test change::tests::maps_positions_across_replacement ... ok
+test document::tests::applies_multiple_changes_in_source_coordinates ... ok
+test document::tests::applies_replacement_and_builds_inverse ... ok
+test document::tests::preserves_crlf_exactly_through_edit_and_inverse ... ok
+test document::tests::rejects_mid_codepoint_edit ... ok
+test edit::tests::backspace_deletes_crlf_as_one_grapheme ... ok
+test edit::tests::backspace_deletes_whole_emoji_grapheme ... ok
+test edit::tests::deletion_of_selection_collapses_to_start ... ok
+test history::tests::explicit_history_group_undoes_multiple_steps_together ... ok
+test history::tests::isolated_history_entries_undo_separately ... ok
+test history::tests::undo_and_redo_round_trip ... ok
+test movement::tests::cjk_grapheme_movement_stays_on_utf8_boundaries ... ok
+test movement::tests::grapheme_movement_does_not_split_combining_sequence ... ok
+test movement::tests::grapheme_movement_does_not_split_family_emoji ... ok
+test movement::tests::line_boundaries_exclude_crlf ... ok
+test movement::tests::word_movement_handles_unicode_words ... ok
+test selection::tests::normalizes_overlapping_ranges_and_preserves_primary_direction ... ok
+test selection::tests::sorts_disjoint_ranges_and_tracks_primary ... ok
+test text::tests::range_rejects_reversed_bounds ... ok
+test document::tests::one_megabyte_document_round_trips_small_edit ... ok
+test document::tests::large_unicode_replacement_crosses_chunks_and_preserves_snapshots_through_inverse ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\properties.rs (target\debug\deps\properties-fd72fae9e45052a1.exe)
+
+running 4 tests
+test unchanged_positions_after_replacement_shift_by_delta ... ok
+test change_map_is_monotonic_for_both_affinities ... ok
+test single_edit_inverse_round_trips ... ok
+test two_non_overlapping_edits_inverse_round_trip ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests\source_text_profile.rs (target\debug\deps\source_text_profile-2b110fc29ca807a3.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (target\debug\deps\mdedit_ime_lab-ff853ceb8fdba76c.exe)
+
+running 101 tests
+test accessibility::tests::invalid_text_run_position_is_rejected ... ok
+test accessibility::tests::selection_positions_round_trip_grapheme_boundaries ... ok
+test accessibility::tests::character_lengths_follow_grapheme_selection_units ... ok
+test anchor_layout::tests::reservation_source_is_lazy_and_ends_with_one_collection ... ok
+test callout_embed_widget::tests::callout_block_geometry_stays_inside_reserved_rows ... ok
+test callout_embed_widget::tests::callout_palette_distinguishes_warning_from_note ... ok
+test callout_embed_widget::tests::callout_text_specs_preserve_title_fold_and_body_order ... ok
+test callout_embed_widget::tests::custom_embed_geometry_fits_one_layout_row ... ok
+test callout_embed_widget::tests::custom_embed_label_prefers_display_then_path_then_target ... ok
+test callout_embed_widget::tests::callout_title_falls_back_to_humanized_type ... ok
+test callout_embed_widget::tests::custom_embed_text_spec_is_clipped_to_card_text_bounds ... ok
+test callout_embed_widget::tests::single_line_callout_without_trailing_newline_fits_one_layout_row ... ok
+test callout_embed_widget::tests::source_range_newline_count_uses_canonical_bytes ... ok
+test display_lines::tests::consecutive_and_trailing_lf_keep_empty_lines ... ok
+test display_lines::tests::crlf_and_unicode_offsets_remain_byte_indices ... ok
+test display_lines::tests::empty_text_and_overshoot_clamp_to_empty_cursor ... ok
+test display_lines::tests::every_small_fixture_byte_offset_matches_original_conversion ... ok
+test display_lines::tests::rebuilt_frame_does_not_reuse_previous_newline_positions ... ok
+test geometry::tests::clipping_reduces_rect_to_text_bounds ... ok
+test image_widget::tests::gpu_upload_rejects_oversized_image_and_accepts_next_valid_image ... ignored, requires a native graphics adapter; run with --ignored
+test geometry::tests::fully_outside_rect_is_discarded ... ok
+test image_widget::tests::image_size_budget_is_checked_before_rgba_allocation ... ok
+test image_widget::tests::resolver_rejects_remote_and_absolute_paths_before_io ... ok
+test image_widget::tests::rgba_upload_rejects_device_limit_and_invalid_buffers ... ok
+test image_widget::tests::decoder_rejects_image_larger_than_device_before_pixel_decode ... ok
+test live_preview::tests::adding_image_reservation_produces_reflow_offsets_for_same_source_anchor ... ok
+test live_preview::tests::adding_table_reservation_produces_reflow_offsets_for_same_source_anchor ... ok
+test live_preview::tests::caret_reveals_the_markdown_group_being_edited ... ok
+test image_widget::tests::local_fixture_decodes_off_the_host_boundary ... ok
+test live_preview::tests::collapsed_boundary_round_trips_through_native_mapping ... ok
+test live_preview::tests::callout_block_reservation_adds_layout_rows_without_changing_source_mapping ... ok
+test live_preview::tests::composition_overlay_preserves_offsets_after_preedit ... ok
+test live_preview::tests::first_refresh_projection_error_clears_source_and_frame_before_old_key_recovery ... ok
+test live_preview::tests::first_refresh_raw_projection_does_not_retain_prepared_source ... ok
+test live_preview::tests::composition_overlay_error_invalidates_frame_before_old_key_retry ... ok
+test live_preview::tests::frame_refreshes_when_only_reveal_context_changes ... ok
+test live_preview::tests::image_block_reservation_adds_layout_rows_without_changing_source_mapping ... ok
+test live_preview::tests::ime_preedit_is_overlaid_on_projected_text_without_mutating_source ... ok
+test live_preview::tests::first_refresh_reuses_source_through_reveal_and_invalidates_each_text_revision ... ok
+test live_preview::tests::ime_preedit_keeps_the_precomposition_projection_stable ... ok
+test live_preview::tests::inactive_markers_are_concealed_in_native_display_frame ... ok
+test live_preview::tests::obsidian_extension_widgets_reach_live_preview_frame ... ok
+test live_preview::tests::prepared_source_is_independent_of_selection_and_rejects_stale_revision ... ok
+test live_preview::tests::projected_caret_fallback_crosses_line_boundaries ... ok
+test live_preview::tests::host_policies_agree_through_unicode_selection_composition_edit_and_undo ... ok
+test live_preview::tests::refresh_exposes_same_source_reflow_across_reveal_change ... ok
+test live_preview::tests::reservation_index_keeps_exact_affinity_and_inclusive_display_edges ... ok
+test live_preview::tests::reservation_only_guard_rejects_changed_source_selection_and_composition ... ok
+test live_preview::tests::reservation_identity_preserves_equal_reverts_and_rejects_changed_session_state ... ok
+test live_preview::tests::reservation_refresh_keeps_projection_storage_and_literal_reflow ... ok
+test live_preview::tests::reservation_overlay_error_invalidates_owned_frame_and_fresh_retry_recovers ... ok
+test live_preview::tests::reservation_splice_merges_unsorted_unicode_anchors_without_partial_errors ... ok
+test live_preview::tests::reservation_widget_index_keeps_first_eligible_duplicate_and_ignores_unknowns ... ok
+test live_preview::tests::table_block_reservation_adds_layout_rows_without_changing_source_mapping ... ok
+test live_preview::tests::first_refresh_empty_and_unicode_sources_match_full_preparation ... ok
+test math_widget::tests::invalid_math_fails_without_fake_render ... ok
+test math_widget::tests::math_texture_keys_are_namespaced ... ok
+test tests::accessibility_caret_uses_projected_display_offset ... ok
+test math_widget::tests::display_math_renders_to_non_empty_rgba ... ok
+test tests::accessibility_selection_maps_across_concealed_markdown_boundaries ... ok
+test tests::commit_that_already_contains_deferred_text_does_not_duplicate_it ... ok
+test live_preview::tests::reservation_refresh_matches_full_rebuild_through_reservations_and_session_changes ... ok
+test tests::crlf_empty_widget_row_hit_does_not_skip_its_line_ending ... ok
+test tests::checkbox_undo_restores_exact_manual_scroll_after_relayout ... ok
+test tests::deferred_composition_text_survives_commit_but_not_preedit_consumption ... ok
+test tests::crlf_ime_update_keeps_line_endings_out_of_shaped_text ... ok
+test tests::empty_japanese_preedit_on_trailing_line_has_valid_buffer_cursor ... ok
+test tests::empty_widget_row_has_layout_run_for_native_geometry ... ok
+test tests::first_widget_reservation_transition_restores_pre_transition_scroll ... ok
+test tests::history_with_restored_selection_follows_caret ... ok
+test tests::history_with_unchanged_selection_preserves_manual_viewport ... ok
+test tests::fallback_keeps_lf_then_empty_crlf_row_distinct ... ok
+test tests::image_block_layout_reserves_multiple_rows_and_preserves_aspect_ratio ... ok
+test tests::image_placeholder_uses_one_text_row_until_decode_completes ... ok
+test tests::ime_viewport_anchor_keeps_exact_scroll_across_temporary_relayout ... ok
+test tests::horizontal_visual_navigation_crosses_newline ... ok
+test tests::crlf_preedit_rebuild_preserves_rows_attributes_and_visible_content ... ok
+test tests::live_preview_acceptance_fixture_is_opt_in_and_markdown_rich ... ok
+test tests::math_block_layout_caps_large_render ... ok
+test tests::math_block_layout_scales_small_render_for_legibility_and_reserves_rows ... ok
+test tests::math_placeholder_stays_within_one_text_row ... ok
+test tests::selection_highlight_endpoints_keep_ordered_affinity ... ok
+test tests::selection_highlight_includes_only_lines_between_multiline_endpoints ... ok
+test tests::selection_highlight_skips_unrelated_source_lines ... ok
+test tests::shortcut_uses_physical_latin_key_under_non_latin_input_source ... ok
+test tests::small_fixture_image_still_reserves_enough_rows_for_native_height ... ok
+test tests::table_block_layout_reserves_one_visual_row_per_table_row ... ok
+test tests::table_cell_geometry_partitions_block_without_overlap ... ok
+test tests::table_cell_layouts_keep_payload_text_alignment_and_header_role ... ok
+test tests::table_reservation_matches_concealed_source_line_breaks ... ok
+test tests::task_checkbox_click_padding_toggles_and_round_trips_history ... ok
+test tests::task_checkbox_geometry_stays_in_the_left_gutter_and_is_hittable ... ok
+test tests::layout_measurement_does_not_scroll_to_offscreen_anchor ... ok
+test tests::ime_line_update_does_not_reset_buffer_scroll ... ok
+test tests::visual_neighbor_does_not_consume_a_press_on_affinity_only_ltr_boundary ... ok
+test tests::visual_neighbor_moves_between_adjacent_ltr_cells_without_pixel_scanning ... ok
+test tests::visual_neighbor_preserves_same_x_bidi_boundary_transition ... ok
+test tests::windows_defaults_wgpu_to_dx12_before_environment_override ... ok
+test tests::trailing_newline_gets_explicit_empty_buffer_line ... ok
+test tests::vertical_navigation_crosses_the_visible_viewport_boundary ... ok
+test tests::visible_caret_is_not_force_scrolled_after_display_relayout ... ok
+
+test result: ok. 100 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.36s
+
+     Running tests\parser_copy_text_allocations.rs (target\debug\deps\parser_copy_text_allocations-818a9fcf234cb4aa.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\parser_storage_allocations.rs (target\debug\deps\parser_storage_allocations-48212ed2000fa064.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\phase8_profile.rs (target\debug\examples\phase8_profile-3beb81a949208d92.exe)
+
+running 4 tests
+test tests::single_line_fixture_has_one_million_unicode_scalars_without_line_endings ... ok
+test tests::mixed_fixtures_reach_exact_byte_sizes_without_truncating_unicode ... ok
+test tests::metadata_dense_control_retains_exact_reference_count_and_source_bytes ... ok
+test phase8_fixture::payload_tests::owned_payload_families_are_fixed_megabyte_sources ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src\lib.rs (target\debug\deps\mdedit_input-92cfd47665062080.exe)
+
+running 15 tests
+test composition::tests::mapping_accounts_for_replaced_source_length ... ok
+test session::tests::empty_preedit_after_commit_does_not_reopen_composition ... ok
+test session::tests::empty_preedit_before_commit_preserves_replace_range ... ok
+test composition::tests::composition_replaces_source_only_in_display_projection ... ok
+test session::tests::focus_loss_finalizes_visible_preedit ... ok
+test session::tests::ime_commit_is_one_undoable_change ... ok
+test session::tests::ime_disabled_discards_preedit_without_mutating_source ... ok
+test session::tests::preedit_does_not_mutate_canonical_document ... ok
+test session::tests::regular_text_replaces_selection_and_collapses_to_end ... ok
+test session::tests::stray_empty_preedit_does_not_create_phantom_composition ... ok
+test session::tests::widget_replace_is_undoable_and_preserves_unrelated_caret ... ok
+test trace::tests::appended_event_lines_decode_as_complete_trace ... ok
+test trace::tests::focus_loss_trace_finalizes_visible_preedit ... ok
+test trace::tests::trace_round_trips_all_input_kinds ... ok
+test trace::tests::korean_empty_preedit_sequence_replays_as_one_commit ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\deps\mdedit_live-194384a555b31456.exe)
+
+running 75 tests
+test caret::tests::movement_from_inside_a_projected_grapheme_snaps_once_in_direction ... ok
+test caret::tests::forward_entry_uses_content_side_before_closing_marker ... ok
+test caret::tests::inactive_hidden_delimiters_do_not_create_extra_caret_stops ... ok
+test caret::tests::backward_entry_uses_content_side_after_opening_marker ... ok
+test caret::tests::nearest_stop_snaps_to_requested_side ... ok
+test caret::tests::source_visible_mode_uses_grapheme_stops_without_projection_collapse ... ok
+test caret::tests::repeated_movement_never_walks_hidden_source_offsets ... ok
+test caret::tests::structural_padding_collapses_into_the_same_projected_stop ... ok
+test hit::tests::collapsed_boundary_hit_chooses_explicit_source_edge ... ok
+test caret::tests::unicode_graphemes_produce_one_visible_step_each ... ok
+test hit::tests::hit_outside_projected_document_is_rejected ... ok
+test hit::tests::projected_hit_snaps_inside_grapheme_to_requested_side ... ok
+test hit::tests::selection_direction_survives_when_both_endpoints_share_collapsed_boundary ... ok
+test hit::tests::source_endpoint_inside_hidden_bytes_snaps_by_affinity ... ok
+test hit::tests::source_endpoint_inside_grapheme_snaps_once_by_affinity ... ok
+test hit::tests::source_selection_round_trip_preserves_anchor_focus_direction ... ok
+test projection::mapping_tests::mapping_near_u32_limit_keeps_collapsed_edges_without_overflow ... ok
+test projection::ownership_tests::extension_callout_owner_is_available_without_delimiter_requested_kinds ... ok
+test projection::ownership_tests::owner_lookup_matches_brute_force_with_unsorted_nested_tied_and_clipped_nodes ... ok
+test projection::ownership_tests::broad_owner_queries_have_logarithmically_bounded_visits ... ok
+test projection::ownership_tests::parsed_owners_and_complete_projections_match_frozen_parent_reference ... ok
+test projection::tests::block_quote_and_list_separators_collapse_but_reveal_with_their_owner ... ok
+test projection::tests::callout_payload_uses_visible_body_text_without_inline_markdown_markers ... ok
+test projection::tests::callout_source_reveal_restores_nested_markers_and_widgets ... ok
+test projection::tests::callout_source_reveals_when_caret_enters_callout_body ... ok
+test projection::tests::caret_inside_construct_reveals_the_whole_group ... ok
+test projection::tests::caret_on_outer_compact_delimiter_reveals_only_the_outer_construct ... ok
+test projection::tests::compact_combined_delimiters_reveal_only_the_innermost_construct ... ok
+test projection::tests::custom_embed_source_reveals_when_caret_enters_embed_range ... ok
+test projection::tests::display_math_source_reveals_when_caret_enters_range ... ok
+test projection::tests::heading_indent_and_closing_marker_padding_collapse_without_joining_syntax_ownership ... ok
+test projection::tests::horizontal_rule_reveals_source_when_caret_enters_widget_range ... ok
+test projection::tests::image_source_reveals_when_caret_enters_image_range ... ok
+test projection::tests::inactive_display_math_becomes_block_widget_with_tex_payload ... ok
+test projection::tests::inactive_horizontal_rule_becomes_projected_widget_without_removing_line_break ... ok
+test projection::tests::inactive_obsidian_callout_becomes_native_widget_with_full_block_payload ... ok
+test projection::tests::inactive_obsidian_embed_becomes_custom_embed_widget ... ok
+test projection::ownership_tests::requested_kind_lookup_keeps_parent_ties_and_omits_unqueried_nodes ... ok
+test projection::tests::inactive_strong_markers_are_concealed_with_bidirectional_mapping ... ok
+test projection::tests::inactive_table_becomes_block_widget_with_alignment_and_cell_data ... ok
+test projection::tests::inline_image_remains_source_visible_until_inline_reservation_exists ... ok
+test projection::tests::inactive_task_markers_become_checkbox_widgets_with_toggle_actions ... ok
+test projection::tests::inline_math_stays_source_visible_until_inline_width_is_reserved ... ok
+test projection::tests::inline_obsidian_embed_remains_source_visible_without_inline_width_reservation ... ok
+test projection::tests::list_padding_preserves_code_indentation_when_more_than_four_spaces_follow_marker ... ok
+test projection::tests::nested_caret_reveals_only_the_most_specific_construct ... ok
+test projection::tests::nested_inactive_delimiters_collapse_to_one_mapping_boundary ... ok
+test projection::tests::outer_only_caret_does_not_reveal_nested_child ... ok
+test projection::tests::projected_blocks_preserve_stable_block_ids ... ok
+test projection::tests::quoted_fenced_code_preserves_literal_quote_characters ... ok
+test projection::tests::selection_crossing_child_boundary_reveals_parent_and_child ... ok
+test projection::tests::selection_and_composition_force_reveal ... ok
+test projection::tests::selection_ending_at_adjacent_construct_does_not_reveal_it ... ok
+test projection::tests::selection_fully_inside_nested_child_shadows_parent_reveal ... ok
+test projection::tests::setext_marker_line_collapses_without_leaving_a_blank_projection_line ... ok
+test projection::tests::source_visible_projection_is_identity_and_keeps_semantic_styles ... ok
+test projection::tests::structural_padding_mapping_stays_on_utf8_boundaries ... ok
+test projection::tests::standalone_image_becomes_projected_widget_with_link_metadata ... ok
+test projection::tests::structural_projection_collapses_heading_marker_and_separator_separately ... ok
+test projection::tests::table_payload_uses_visible_cell_text_without_inline_markdown_markers ... ok
+test projection::tests::table_source_reveals_when_caret_enters_table_range ... ok
+test projection::tests::task_marker_source_is_revealed_when_caret_enters_it ... ok
+test projection::tests::unsupported_wikilinks_stay_source_visible_next_to_supported_markup ... ok
+test projection::tests::zero_length_composition_uses_point_specificity ... ok
+test reflow::tests::layout_position_rejects_non_finite_measurements ... ok
+test reflow::tests::collapsed_source_edge_survives_reveal_transition ... ok
+test reflow::tests::mapped_source_allows_change_map_to_remain_external ... ok
+test reflow::tests::measurement_keeps_anchor_identity_with_scroll_request ... ok
+test reflow::tests::overflowing_measurement_delta_is_rejected ... ok
+test reflow::tests::scroll_adjustment_is_new_layout_position_minus_old_position ... ok
+test reflow::tests::same_source_anchor_tracks_reveal_reflow ... ok
+test reflow::tests::source_outside_projection_cannot_become_reflow_anchor ... ok
+test reflow::tests::unchanged_anchor_geometry_needs_no_scroll_adjustment ... ok
+test projection::mapping_tests::every_small_concealment_mask_matches_prefix_counts_and_inverse_extrema ... ok
+test projection::ownership_tests::any_container_matches_all_small_range_subsets_and_extreme_endpoints ... ok
+
+test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests\cost_profile.rs (target\debug\deps\cost_profile-3bff4bb5da5bb957.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_compatibility.rs (target\debug\deps\extension_compatibility-cfaf04ed5a37e15d.exe)
+
+running 3 tests
+test application_callout_kind_keeps_ordinary_blockquote_projection ... ok
+test application_embed_kind_keeps_source_visible ... ok
+test application_and_obsidian_kinds_coexist_in_both_registration_orders ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_configuration.rs (target\debug\deps\extension_configuration-5fd39e117818e31d.exe)
+
+running 5 tests
+test equal_document_metadata_does_not_make_unrelated_sets_interchangeable ... ok
+test current_snapshot_keeps_native_widget_projection_and_canonical_source ... ok
+test current_configuration_retains_revision_and_length_validation ... ok
+test invalidated_settings_cannot_restore_a_cached_concealed_widget ... ok
+test registration_rejects_cached_data_even_without_a_source_edit ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_failures.rs (target\debug\deps\extension_failures-39696484c521da15.exe)
+
+running 1 test
+test successful_fallible_metadata_keeps_widget_mapping_and_source ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_pipeline.rs (target\debug\deps\extension_pipeline-6a94fcd57ef04628.exe)
+
+running 5 tests
+test commonmark_widget_free_fixture_accepts_an_empty_renderer_registry ... ok
+test delayed_checkbox_action_rejects_an_intervening_edit_on_its_originating_document ... ok
+test obsidian_scan_failure_uses_visible_source_then_invalidates_cached_metadata_on_recovery ... ok
+test gfm_host_action_preserves_unicode_crlf_and_requires_fresh_metadata_after_edit ... ok
+test renderer_error_after_preflight_keeps_boxed_cause_and_can_rebuild_visible_source ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\host_renderers.rs (target\debug\deps\host_renderers-5e5f524177f489dc.exe)
+
+running 10 tests
+test checkbox_handler_receives_payload_and_returns_an_action_without_editing_source ... ok
+test complete_preflight_does_not_invoke_stateful_view_thread_callbacks ... ok
+test duplicate_registration_preserves_the_original_handler ... ok
+test callback_panics_propagate_to_the_host - should panic ... ok
+test equal_local_names_dispatch_only_to_their_qualified_extension ... ok
+test extension_callout_handler_cannot_handle_a_builtin_callout ... ok
+test failed_callback_preserves_typed_cause_key_range_and_prior_host_side_effects ... ok
+test foreign_metadata_dispatch_does_not_conceal_source_or_create_native_widgets ... ok
+test preflight_checks_an_unsupported_widget_after_a_supported_widget_without_callbacks ... ok
+test preflight_reports_missing_concealed_widget_before_any_callback_and_allows_source_fallback ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\mapping_equivalence.rs (target\debug\deps\mapping_equivalence-ed7d843064721339.exe)
+
+running 3 tests
+test grapheme_joined_across_hidden_markup_skips_its_internal_map_boundary ... ok
+test combining_cjk_emoji_crlf_family_and_flag_keep_exact_caret_edges ... ok
+test real_reveal_and_widget_maps_match_retained_byte_counts_and_inverse_edges ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests examples\host_renderers.rs (target\debug\examples\host_renderers-475b58c861dd4a1d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-794e62c762ae5a85.exe)
+
+running 75 tests
+test block::tests::assigns_distinct_ids_to_top_level_blocks ... ok
+test block::tests::duplicate_insert_does_not_steal_existing_exact_id ... ok
+test block::tests::edited_block_keeps_id_but_changes_fingerprint ... ok
+test block::tests::rejects_revision_mismatch ... ok
+test block::tests::rejects_source_length_mismatch_even_when_revision_matches ... ok
+test block::tests::unchanged_blocks_keep_ids_when_a_block_is_inserted_before_them ... ok
+test delimiter::tests::invalid_link_destination_does_not_leave_label_delimiters ... ok
+test delimiter::tests::escaped_source_that_is_not_markup_produces_no_wrapper_delimiters ... ok
+test delimiter::tests::rejects_revision_mismatch ... ok
+test delimiter::tests::block_quote_markers_never_include_fenced_code_content ... ok
+test delimiter::tests::resolves_atx_and_setext_heading_markers ... ok
+test delimiter::tests::resolves_autolink_markers_without_hiding_the_url_text ... ok
+test delimiter::tests::resolves_block_quote_and_list_markers ... ok
+test delimiter::tests::resolves_inline_link_label_and_destination_syntax ... ok
+test delimiter::tests::resolves_nested_emphasis_strong_and_strikethrough_markers ... ok
+test delimiter::tests::resolves_variable_length_inline_code_fences ... ok
+test dialect::tests::commonmark_keeps_extensions_disabled ... ok
+test delimiter::tests::unsupported_wikilinks_produce_no_partial_delimiters ... ok
+test dialect::tests::gfm_enables_the_expected_editor_extensions ... ok
+test dialect::tests::obsidian_enables_standard_features_used_by_obsidian ... ok
+test extension::configuration_tests::configuration_id_exhaustion_never_reuses_the_last_id ... ok
+test extension::indexed_tests::issues_keep_first_acceptance_and_first_protected_syntax_precedence ... ok
+test extension::indexed_tests::prevalidation_failure_and_panic_keep_observable_callback_traces ... ok
+test extension::indexed_tests::real_obsidian_and_deliberate_nested_crossing_claims_match_parent_snapshots ... ok
+test extension::kept_conflict_metadata_has_compact_layout ... ok
+test metadata_text::tests::boxed_and_upstream_inline_inputs_remain_owned ... ok
+test metadata_text::tests::upstream_inline_links_borrow_destinations_but_already_own_titles ... ok
+test metadata_text::tests::utf8_boundaries_nul_ownership_clone_and_debug_are_value_based ... ok
+test obsidian::tests::block_id_requires_whitespace_and_obsidian_id_characters ... ok
+test obsidian::tests::callout_title_is_crlf_neutral ... ok
+test obsidian::tests::does_not_scan_obsidian_markup_inside_code_or_html ... ok
+test obsidian::tests::highlight_can_contain_a_wikilink_when_both_are_composable ... ok
+test obsidian::tests::nested_callout_marker_is_recognized ... ok
+test obsidian::tests::scans_highlights_comments_callouts_and_block_ids ... ok
+test obsidian::tests::scans_obsidian_wikilinks_aliases_headings_blocks_and_embeds ... ok
+test pulldown::buffered::tests::deep_frames_and_early_fallback_match_the_legacy_builder ... ok
+test pulldown::buffered::tests::one_buffer_can_finish_repeated_inline_spilled_and_empty_frames ... ok
+test pulldown::buffered::tests::small_and_spilled_children_keep_owned_values_and_order ... ok
+test pulldown::latency_kernel_tests::tag_payload_latency_kernel ... ignored, manual release-only constructor wall-time diagnostic
+test extension::indexed_tests::disjoint_queries_remain_bounded_after_reverse_activation ... ok
+test pulldown::storage_tests::malformed_events_preserve_first_fallback_and_stop_consuming ... ok
+test pulldown::tests::commonmark_builds_nested_source_mapped_tree ... ok
+test pulldown::tests::gfm_dialect_enables_tables_tasks_and_strikethrough ... ok
+test pulldown::tests::horizontal_rule_keeps_an_exact_source_mapped_leaf ... ok
+test pulldown::tests::image_nodes_keep_exact_source_and_link_metadata ... ok
+test pulldown::tests::invalid_adapter_range_falls_back_to_raw_source ... ok
+test pulldown::tests::malformed_markdown_remains_safe_and_source_mapped ... ok
+test pulldown::tests::math_nodes_keep_exact_source_ranges_and_content ... ok
+test pulldown::tests::mismatched_end_event_falls_back_instead_of_panicking ... ok
+test pulldown::tests::parser_owned_metadata_is_preserved_without_pulldown_types ... ok
+test pulldown::tests::task_list_markers_keep_exact_source_ranges_and_checked_state ... ok
+test pulldown::vendor_tests::broken_link_callback_arguments_order_results_and_early_drop_match_upstream ... ok
+test extension::indexed_tests::generated_full_snapshots_preserve_order_attributes_protection_and_invalid_ranges ... ok
+test pulldown::storage_tests::full_syntax_matches_parent_across_dialects_metadata_unicode_and_generated_markup ... ok
+test pulldown::vendor_tests::kernel_benchmark_options_match_obsidian_dialect ... ok
+test pulldown::vendor_tests::full_events_offsets_iterator_forms_and_exhaustion_match_untouched_upstream ... ok
+test reconcile::tests::accepted_snapshot_remains_project_owned_and_source_mapped ... ok
+test reconcile::tests::accepts_current_raw_fallback_as_safe_parse_result ... ok
+test reconcile::tests::accepts_latest_result_for_current_document ... ok
+test reconcile::tests::configuration_invalidation_rejects_old_results_and_clears_current ... ok
+test reconcile::tests::discards_result_when_document_advanced ... ok
+test reconcile::tests::later_request_supersedes_earlier_result_even_for_same_revision ... ok
+test reconcile::tests::mismatched_ticket_result_is_an_error_not_a_stale_discard ... ok
+test syntax::metadata_storage_tests::canonical_value_transitions_keep_default_none_const_equality_and_owned_data ... ok
+test syntax::metadata_storage_tests::finite_scalar_and_empty_payloads_keep_values_without_metadata_boxes ... ok
+test syntax::metadata_storage_tests::math_first_paragraphs_keep_empty_wide_unicode_order_and_plain_policy ... ok
+test syntax::metadata_storage_tests::nonempty_public_strings_and_uncommon_values_remain_independently_owned ... ok
+test syntax::storage_tests::cloned_heading_keeps_owned_metadata_after_original_is_dropped ... ok
+test syntax::storage_tests::child_hints_preserve_wide_and_mixed_growth_order ... ok
+test syntax::storage_tests::metadata_const_access_and_explicit_none_remain_canonical ... ok
+test syntax::storage_tests::metadata_storage_preserves_compact_and_pretty_debug_contract ... ok
+test syntax::storage_tests::list_item_child_storage_is_bounded_for_one_or_two_children_and_wide_items_stay_exact ... ok
+test syntax::storage_tests::narrow_container_storage_is_bounded_and_const_construction_stays_available ... ok
+test pulldown::vendor_tests::growing_tree_capacity_boundaries_match_upstream_events_and_ranges ... ok
+test extension::indexed_tests::overlap_index_matches_all_small_subsets_activation_orders_and_predicates ... ok
+
+test result: ok. 74 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.66s
+
+     Running tests\canonical_metadata_allocations.rs (target\debug\deps\canonical_metadata_allocations-eeb29bb9937df467.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\compatibility.rs (target\debug\deps\compatibility-a1ef67dc6120e5fe.exe)
+
+running 4 tests
+test extended_heading_attributes_are_project_owned_metadata ... ok
+test commonmark_fixture_preserves_semantic_metadata ... ok
+test obsidian_fixture_combines_parser_metadata_with_opt_in_extensions ... ok
+test gfm_fixture_preserves_table_tasks_strike_and_alert_metadata ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\cost_profile.rs (target\debug\deps\cost_profile-62174ac8e34dc7b9.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_configuration.rs (target\debug\deps\extension_configuration-8f509a55e3169cc1.exe)
+
+running 5 tests
+test registration_invalidates_identity_but_duplicate_rejection_preserves_it ... ok
+test explicit_invalidation_tracks_mutable_scanner_settings ... ok
+test stable_configuration_is_preserved_by_scans_and_snapshot_clones ... ok
+test shared_set_has_one_identity_when_first_observed_concurrently ... ok
+test unrelated_sets_have_distinct_ids_even_with_equal_registrations ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_contract.rs (target\debug\deps\extension_contract-5be04c370d4b5755.exe)
+
+running 9 tests
+test all_source_is_an_explicit_opt_in_for_protected_text ... ok
+test allow_contained_does_not_allow_crossing_claims ... ok
+test contained_claims_require_both_scanners_to_allow_containment ... ok
+test invalid_scanner_ranges_are_diagnosed_without_discarding_valid_matches ... ok
+test sample_scanners_preserve_unicode_source_and_attributes ... ok
+test markdown_text_scanners_respect_code_and_html_protection ... ok
+test overlap_winner_uses_priority_then_qualified_identity_not_registration_order ... ok
+test scanning_rejects_same_revision_syntax_with_a_different_source_length ... ok
+test scanning_rejects_stale_syntax_even_when_source_length_is_unchanged ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_failures.rs (target\debug\deps\extension_failures-904ba8a8c4ba5f1b.exe)
+
+running 12 tests
+test document_validation_precedes_fallible_callbacks ... ok
+test callback_panics_are_not_reclassified_as_reported_errors - should panic ... ok
+test both_interfaces_share_duplicate_rejection_without_changing_configuration ... ok
+test failure_reports_captured_namespace_and_owned_source_cause ... ok
+test fallible_all_source_mode_is_forwarded ... ok
+test fallible_and_legacy_scanners_share_successful_merge_and_provenance ... ok
+test fallible_builder_rejects_legacy_namespace_conflicts - should panic ... ok
+test fallible_default_mode_respects_protected_code ... ok
+test fallible_registration_convenience_rejects_duplicates - should panic ... ok
+test first_failure_discards_prior_results_and_skips_later_scanners ... ok
+test host_can_invalidate_settings_and_retry_after_failure ... ok
+test invalid_candidates_remain_diagnostics_rather_than_declared_errors ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_registration.rs (target\debug\deps\extension_registration-b1cfa5703d49cf72.exe)
+
+running 5 tests
+test register_rejects_duplicate_namespaces - should panic ... ok
+test builder_rejects_duplicate_namespaces - should panic ... ok
+test duplicate_error_preserves_registered_scanners_and_allows_distinct_ids ... ok
+test changing_scanner_identity_cannot_release_its_registered_namespace ... ok
+test scanner_matches_keep_the_registration_time_namespace ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\math_paragraph_allocations.rs (target\debug\deps\math_paragraph_allocations-61114f6ca6297ad6.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\parser_initialization_allocations.rs (target\debug\deps\parser_initialization_allocations-0bbf6da8079151f8.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\source_flatten_allocations.rs (target\debug\deps\source_flatten_allocations-33a5358f1c6b97e2.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\syntax_storage_allocations.rs (target\debug\deps\syntax_storage_allocations-3ca70b731bed6f2d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\extension_scanners.rs (target\debug\examples\extension_scanners-a22ee1efc5b02185.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\fallible_scanners.rs (target\debug\examples\fallible_scanners-d6ac4d2d031a55cb.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\owned_payload_profile.rs (target\debug\examples\owned_payload_profile-e72d681e12b7ed6d.exe)
+
+running 1 test
+test phase8_fixture::payload_tests::owned_payload_families_are_fixed_megabyte_sources ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests examples\parse_latency.rs (target\debug\examples\parse_latency-ed84aa2f26435e7b.exe)
+
+running 3 tests
+test tests::edited_snapshot_matches_existing_zero_insertion_and_source_is_owned ... ok
+test tests::options_are_bounded_and_reject_unknown_or_duplicate_arguments ... ok
+test phase8_fixture::payload_tests::owned_payload_families_are_fixed_megabyte_sources ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests examples\parser_cpu_profile.rs (target\debug\examples\parser_cpu_profile-7c820c4d74a70638.exe)
+
+running 1 test
+test phase8_fixture::payload_tests::owned_payload_families_are_fixed_megabyte_sources ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests examples\parser_profile.rs (target\debug\examples\parser_profile-0c3906f7e6d90f09.exe)
+
+running 3 tests
+test tests::counterbalance_runs_each_variant_first_equally_in_even_cohort ... ok
+test tests::shared_fixture_retains_decimal_bytes_crlf_unicode_and_scalar_line ... ok
+test phase8_fixture::payload_tests::owned_payload_families_are_fixed_megabyte_sources ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+    Checking mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Checking mdedit-live v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-live)
+    Checking mdedit-ime-lab v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\examples\ime-lab)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.39s
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.86s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-966b915f611a3e5b.exe)
+
+running 90 tests
+test block::tests::rejects_revision_mismatch ... ok
+test block::tests::assigns_distinct_ids_to_top_level_blocks ... ok
+test block::tests::duplicate_insert_does_not_steal_existing_exact_id ... ok
+test block::tests::edited_block_keeps_id_but_changes_fingerprint ... ok
+test block::tests::rejects_source_length_mismatch_even_when_revision_matches ... ok
+test delimiter::tests::escaped_source_that_is_not_markup_produces_no_wrapper_delimiters ... ok
+test delimiter::tests::block_quote_markers_never_include_fenced_code_content ... ok
+test block::tests::unchanged_blocks_keep_ids_when_a_block_is_inserted_before_them ... ok
+test delimiter::tests::invalid_link_destination_does_not_leave_label_delimiters ... ok
+test delimiter::tests::rejects_revision_mismatch ... ok
+test delimiter::tests::resolves_autolink_markers_without_hiding_the_url_text ... ok
+test delimiter::tests::resolves_atx_and_setext_heading_markers ... ok
+test delimiter::tests::resolves_block_quote_and_list_markers ... ok
+test delimiter::tests::resolves_nested_emphasis_strong_and_strikethrough_markers ... ok
+test delimiter::tests::resolves_inline_link_label_and_destination_syntax ... ok
+test dialect::tests::commonmark_keeps_extensions_disabled ... ok
+test delimiter::tests::resolves_variable_length_inline_code_fences ... ok
+test dialect::tests::gfm_enables_the_expected_editor_extensions ... ok
+test delimiter::tests::unsupported_wikilinks_produce_no_partial_delimiters ... ok
+test dialect::tests::obsidian_enables_standard_features_used_by_obsidian ... ok
+test extension::configuration_tests::configuration_id_exhaustion_never_reuses_the_last_id ... ok
+test extension::indexed_tests::issues_keep_first_acceptance_and_first_protected_syntax_precedence ... ok
+test extension::indexed_tests::prevalidation_failure_and_panic_keep_observable_callback_traces ... ok
+test extension::indexed_tests::real_obsidian_and_deliberate_nested_crossing_claims_match_parent_snapshots ... ok
+test extension::kept_conflict_metadata_has_compact_layout ... ok
+test metadata_text::tests::boxed_and_upstream_inline_inputs_remain_owned ... ok
+test metadata_text::tests::upstream_inline_links_borrow_destinations_but_already_own_titles ... ok
+test metadata_text::tests::utf8_boundaries_nul_ownership_clone_and_debug_are_value_based ... ok
+test obsidian::tests::block_id_requires_whitespace_and_obsidian_id_characters ... ok
+test obsidian::tests::callout_title_is_crlf_neutral ... ok
+test obsidian::tests::does_not_scan_obsidian_markup_inside_code_or_html ... ok
+test obsidian::tests::highlight_can_contain_a_wikilink_when_both_are_composable ... ok
+test obsidian::tests::nested_callout_marker_is_recognized ... ok
+test obsidian::tests::scans_highlights_comments_callouts_and_block_ids ... ok
+test obsidian::tests::scans_obsidian_wikilinks_aliases_headings_blocks_and_embeds ... ok
+test payload_profile::tests::metadata_vectors_and_private_text_are_separate_from_public_strings ... ok
+test payload_profile::tests::post_interval_census_partitions_public_owned_strings_boxes_and_depth ... ok
+test pulldown::allocation::tests::accumulated_counts_preserve_signed_reallocation_and_distinct_operations ... ok
+test pulldown::allocation::tests::allocation_iterator_keeps_first_fallback_and_early_consumption ... ok
+test pulldown::buffered::tests::deep_frames_and_early_fallback_match_the_legacy_builder ... ok
+test pulldown::buffered::tests::one_buffer_can_finish_repeated_inline_spilled_and_empty_frames ... ok
+test pulldown::buffered::tests::sixteen_frame_window_has_exact_small_children_and_legacy_deep_fallback ... ok
+test pulldown::buffered::tests::small_and_spilled_children_keep_owned_values_and_order ... ok
+test pulldown::builder_tests::builder_observer_preserves_early_fallback_and_does_not_convert_later_metadata ... ok
+test pulldown::builder_tests::builder_partition_is_exclusive_in_all_six_fields_including_signed_growth ... ok
+test pulldown::builder_tests::builder_scopes_execute_once_and_independent_observers_do_not_mix ... ok
+test pulldown::latency_kernel_tests::tag_payload_latency_kernel ... ignored, manual release-only constructor wall-time diagnostic
+test pulldown::ownership_tests::all_metadata_fields_reuse_boxed_buffers_and_keep_borrowed_inline_values_owned ... ok
+test pulldown::ownership_tests::metadata_survives_dynamic_source_drop_and_early_fallback_keeps_observer_scope ... ok
+test pulldown::ownership_tests::representation_counts_and_nested_observers_are_independent ... ok
+test pulldown::storage_shape_tests::math_first_shapes_distinguish_empty_single_wide_and_other_paragraphs ... ok
+test pulldown::storage_shape_tests::private_link_census_distinguishes_inline_values_from_heap_payloads ... ok
+test pulldown::storage_shape_tests::storage_shapes_count_metadata_values_and_actual_backing_independently ... ok
+test extension::indexed_tests::disjoint_queries_remain_bounded_after_reverse_activation ... ok
+test pulldown::storage_tests::malformed_events_preserve_first_fallback_and_stop_consuming ... ok
+test pulldown::tests::commonmark_builds_nested_source_mapped_tree ... ok
+test pulldown::tests::gfm_dialect_enables_tables_tasks_and_strikethrough ... ok
+test pulldown::tests::horizontal_rule_keeps_an_exact_source_mapped_leaf ... ok
+test pulldown::tests::image_nodes_keep_exact_source_and_link_metadata ... ok
+test pulldown::tests::invalid_adapter_range_falls_back_to_raw_source ... ok
+test pulldown::tests::malformed_markdown_remains_safe_and_source_mapped ... ok
+test pulldown::tests::math_nodes_keep_exact_source_ranges_and_content ... ok
+test pulldown::tests::mismatched_end_event_falls_back_instead_of_panicking ... ok
+test extension::indexed_tests::generated_full_snapshots_preserve_order_attributes_protection_and_invalid_ranges ... ok
+test pulldown::tests::parser_owned_metadata_is_preserved_without_pulldown_types ... ok
+test pulldown::tests::task_list_markers_keep_exact_source_ranges_and_checked_state ... ok
+test pulldown::vendor_tests::broken_link_callback_arguments_order_results_and_early_drop_match_upstream ... ok
+test pulldown::vendor_tests::full_events_offsets_iterator_forms_and_exhaustion_match_untouched_upstream ... ok
+test pulldown::vendor_tests::kernel_benchmark_options_match_obsidian_dialect ... ok
+test reconcile::tests::accepted_snapshot_remains_project_owned_and_source_mapped ... ok
+test reconcile::tests::accepts_current_raw_fallback_as_safe_parse_result ... ok
+test reconcile::tests::accepts_latest_result_for_current_document ... ok
+test reconcile::tests::configuration_invalidation_rejects_old_results_and_clears_current ... ok
+test reconcile::tests::discards_result_when_document_advanced ... ok
+test reconcile::tests::later_request_supersedes_earlier_result_even_for_same_revision ... ok
+test reconcile::tests::mismatched_ticket_result_is_an_error_not_a_stale_discard ... ok
+test syntax::metadata_storage_tests::canonical_value_transitions_keep_default_none_const_equality_and_owned_data ... ok
+test syntax::metadata_storage_tests::common_metadata_backing_budget_covers_all_three_values_and_reserved_empty_vectors ... ok
+test syntax::metadata_storage_tests::finite_scalar_and_empty_payloads_keep_values_without_metadata_boxes ... ok
+test syntax::metadata_storage_tests::math_first_paragraphs_keep_empty_wide_unicode_order_and_plain_policy ... ok
+test syntax::metadata_storage_tests::nonempty_public_strings_and_uncommon_values_remain_independently_owned ... ok
+test syntax::storage_tests::child_hints_preserve_wide_and_mixed_growth_order ... ok
+test syntax::storage_tests::cloned_heading_keeps_owned_metadata_after_original_is_dropped ... ok
+test syntax::storage_tests::list_item_child_storage_is_bounded_for_one_or_two_children_and_wide_items_stay_exact ... ok
+test syntax::storage_tests::metadata_const_access_and_explicit_none_remain_canonical ... ok
+test syntax::storage_tests::metadata_storage_preserves_compact_and_pretty_debug_contract ... ok
+test syntax::storage_tests::narrow_container_storage_is_bounded_and_const_construction_stays_available ... ok
+test pulldown::storage_tests::full_syntax_matches_parent_across_dialects_metadata_unicode_and_generated_markup ... ok
+test pulldown::vendor_tests::growing_tree_capacity_boundaries_match_upstream_events_and_ranges ... ok
+test extension::indexed_tests::overlap_index_matches_all_small_subsets_activation_orders_and_predicates ... ok
+
+test result: ok. 89 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+     Running tests\canonical_metadata_allocations.rs (target\debug\deps\canonical_metadata_allocations-f27468cfb4977abe.exe)
+
+running 1 test
+test repeated_empty_headings_keep_metadata_values_without_per_node_box_requests ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\compatibility.rs (target\debug\deps\compatibility-ac7113a10bc4da7c.exe)
+
+running 4 tests
+test extended_heading_attributes_are_project_owned_metadata ... ok
+test gfm_fixture_preserves_table_tasks_strike_and_alert_metadata ... ok
+test commonmark_fixture_preserves_semantic_metadata ... ok
+test obsidian_fixture_combines_parser_metadata_with_opt_in_extensions ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\cost_profile.rs (target\debug\deps\cost_profile-6bfc7100b406885b.exe)
+
+running 6 tests
+test parser_storage_policy_is_independent_nested_and_panic_safe ... ok
+test extension_heap_census_includes_unused_owned_capacity ... ok
+test candidate_and_accepted_counts_follow_actual_scan ... ok
+test text_policy_is_independent_nested_and_panic_safe ... ok
+test work_epochs_and_policy_restore ... ok
+test scan_buffer_reuse_matches_heap_policy_for_dense_and_conflicting_input ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\extension_configuration.rs (target\debug\deps\extension_configuration-8ed34e10f10cad24.exe)
+
+running 5 tests
+test stable_configuration_is_preserved_by_scans_and_snapshot_clones ... ok
+test registration_invalidates_identity_but_duplicate_rejection_preserves_it ... ok
+test explicit_invalidation_tracks_mutable_scanner_settings ... ok
+test shared_set_has_one_identity_when_first_observed_concurrently ... ok
+test unrelated_sets_have_distinct_ids_even_with_equal_registrations ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_contract.rs (target\debug\deps\extension_contract-0a28e7de7d76ec3e.exe)
+
+running 9 tests
+test allow_contained_does_not_allow_crossing_claims ... ok
+test contained_claims_require_both_scanners_to_allow_containment ... ok
+test all_source_is_an_explicit_opt_in_for_protected_text ... ok
+test invalid_scanner_ranges_are_diagnosed_without_discarding_valid_matches ... ok
+test markdown_text_scanners_respect_code_and_html_protection ... ok
+test sample_scanners_preserve_unicode_source_and_attributes ... ok
+test overlap_winner_uses_priority_then_qualified_identity_not_registration_order ... ok
+test scanning_rejects_same_revision_syntax_with_a_different_source_length ... ok
+test scanning_rejects_stale_syntax_even_when_source_length_is_unchanged ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_failures.rs (target\debug\deps\extension_failures-b431f0f26d9aa5cf.exe)
+
+running 12 tests
+test document_validation_precedes_fallible_callbacks ... ok
+test failure_reports_captured_namespace_and_owned_source_cause ... ok
+test callback_panics_are_not_reclassified_as_reported_errors - should panic ... ok
+test both_interfaces_share_duplicate_rejection_without_changing_configuration ... ok
+test fallible_builder_rejects_legacy_namespace_conflicts - should panic ... ok
+test fallible_and_legacy_scanners_share_successful_merge_and_provenance ... ok
+test fallible_all_source_mode_is_forwarded ... ok
+test fallible_default_mode_respects_protected_code ... ok
+test fallible_registration_convenience_rejects_duplicates - should panic ... ok
+test first_failure_discards_prior_results_and_skips_later_scanners ... ok
+test host_can_invalidate_settings_and_retry_after_failure ... ok
+test invalid_candidates_remain_diagnostics_rather_than_declared_errors ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_registration.rs (target\debug\deps\extension_registration-76ed01648bed231c.exe)
+
+running 5 tests
+test builder_rejects_duplicate_namespaces - should panic ... ok
+test register_rejects_duplicate_namespaces - should panic ... ok
+test duplicate_error_preserves_registered_scanners_and_allows_distinct_ids ... ok
+test changing_scanner_identity_cannot_release_its_registered_namespace ... ok
+test scanner_matches_keep_the_registration_time_namespace ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\math_paragraph_allocations.rs (target\debug\deps\math_paragraph_allocations-86552b312b1e2c35.exe)
+
+running 1 test
+test display_math_paragraphs_retain_one_child_slot_and_owned_content ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\parser_initialization_allocations.rs (target\debug\deps\parser_initialization_allocations-70e027e2ebc12854.exe)
+
+running 2 tests
+test sparse_and_mixed_constructors_keep_requested_storage_within_measured_budgets ... FAILED
+test fixture::payload_tests::owned_payload_families_are_fixed_megabyte_sources ... ok
+
+failures:
+
+---- sparse_and_mixed_constructors_keep_requested_storage_within_measured_budgets stdout ----
+parser-begin,1,init
+parser-mode,1,scalar
+parser-metric,1,init_total,80800,1
+parser-metric,1,init_setup,57600,1
+parser-metric,1,block_scan,0,0
+parser-metric,1,line_scan,0,0
+parser-end,1,init,complete
+parser-begin,2,init
+parser-mode,2,scalar
+parser-metric,2,init_total,20400,1
+parser-metric,2,init_setup,18200,1
+parser-metric,2,block_scan,0,0
+parser-metric,2,line_scan,0,0
+parser-end,2,init,complete
+parser-begin,3,init
+parser-mode,3,scalar
+parser-metric,3,init_total,77400,1
+parser-metric,3,init_setup,2800,1
+parser-metric,3,block_scan,68500,1
+parser-metric,3,line_scan,8000,1
+parser-end,3,init,complete
+
+thread 'sparse_and_mixed_constructors_keep_requested_storage_within_measured_budgets' panicked at crates\mdedit-markdown\tests\parser_initialization_allocations.rs:34:9:
+1 plain bytes requested 1006912; budget 32768
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sparse_and_mixed_constructors_keep_requested_storage_within_measured_budgets
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p mdedit-markdown --test parser_initialization_allocations`

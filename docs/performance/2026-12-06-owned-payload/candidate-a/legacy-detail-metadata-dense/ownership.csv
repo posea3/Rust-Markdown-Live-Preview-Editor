@@ -1,0 +1,5 @@
+"fixture","kind","sample","phase","call","field","representation","complete","calls","input_bytes","output_capacity","allocations","deallocations","reallocations","bytes_allocated","bytes_deallocated","bytes_reallocated"
+"metadata-dense","sample","0","load","1","footnote_definition","borrowed","True","1","1","1","1","0","0","1","0","0"
+"metadata-dense","sample","0","load","1","footnote_reference","borrowed","True","250000","250000","250000","250000","0","0","250000","0","0"
+"metadata-dense","sample","0","edit","2","footnote_definition","borrowed","True","1","1","1","1","0","0","1","0","0"
+"metadata-dense","sample","0","edit","2","footnote_reference","borrowed","True","250000","250000","250000","250000","0","0","250000","0","0"

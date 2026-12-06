@@ -1,0 +1,23 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-1c12e45e7d152a69.exe)
+
+running 1 test
+test pulldown::buffered::tests::sixteen_frame_window_has_exact_small_children_and_legacy_deep_fallback ... FAILED
+
+failures:
+
+---- pulldown::buffered::tests::sixteen_frame_window_has_exact_small_children_and_legacy_deep_fallback stdout ----
+
+thread 'pulldown::buffered::tests::sixteen_frame_window_has_exact_small_children_and_legacy_deep_fallback' panicked at crates\mdedit-markdown\src\pulldown\buffered.rs:360:21:
+assertion `left == right` failed: depth=8,count=1
+  left: 4
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    pulldown::buffered::tests::sixteen_frame_window_has_exact_small_children_and_legacy_deep_fallback
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p mdedit-markdown --lib`

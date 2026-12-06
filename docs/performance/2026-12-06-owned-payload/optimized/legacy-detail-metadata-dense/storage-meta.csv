@@ -1,0 +1,5 @@
+"fixture","kind","sample","phase","call","category","complete","nodes","boxes","bytes"
+"metadata-dense","sample","0","load","1","footnote_definition","True","1","1","88"
+"metadata-dense","sample","0","load","1","footnote_reference","True","250000","250000","22000000"
+"metadata-dense","sample","0","edit","2","footnote_definition","True","1","1","88"
+"metadata-dense","sample","0","edit","2","footnote_reference","True","250000","250000","22000000"

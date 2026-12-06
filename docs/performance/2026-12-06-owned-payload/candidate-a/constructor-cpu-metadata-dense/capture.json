@@ -1,0 +1,20 @@
+{
+  "tool_sha256": {
+    "scripts/profile-phase8-owned-payload.ps1": "6F0139BA5E8D54FC9F0304F6BBEEFEE4DA020CD7127EAABDE02157C8A03DE447",
+    "scripts/phase8-owned-payload.ps1": "A1AA63EF1C160DD9D2537C2CA599E482ED3A7BF66D8ABD494C239822CFEA4C60"
+  },
+  "binary_sha256": "9CD6A87D9AACE403A45D0F2C347E9EEC1355A9522CC93C43E55BF3481553747B",
+  "fixture": "metadata-dense",
+  "mode": "cpu",
+  "kind": "constructor-cpu",
+  "route": "constructor",
+  "formal": true,
+  "source_commit": "ccd7c9049d3d3c29471009116ff5ebaa5f6ccc37",
+  "started_utc": "2026-12-06T08:08:08.1081070+00:00",
+  "pid": 3224,
+  "iterations": 32,
+  "protocol": 1,
+  "run_id": "a56d38978ee544449698f253758dbe38",
+  "schema": 1,
+  "policy": "optimized"
+}
