@@ -1,12 +1,12 @@
 {
   "prepared_cohorts": 12,
-  "raw_files": 81,
-  "state": "prepared",
-  "schema": 2,
-  "environment_sha256": "3FC158B4C8B55CD8836D6DAF01E76E00A624DC910C53B2CBBEEB6E0B1B160B79",
   "measurement": "cpu",
-  "protocol": 2,
   "authoritative": false,
-  "source_commit": "ff1df85738fe950e343cfae603860789a056421a",
-  "tools": 32
+  "environment_sha256": "3FC158B4C8B55CD8836D6DAF01E76E00A624DC910C53B2CBBEEB6E0B1B160B79",
+  "schema": 2,
+  "state": "prepared",
+  "raw_files": 81,
+  "tools": 32,
+  "protocol": 2,
+  "source_commit": "ff1df85738fe950e343cfae603860789a056421a"
 }

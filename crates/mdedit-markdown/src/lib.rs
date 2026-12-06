@@ -17,6 +17,7 @@ mod dialect;
 mod extension;
 mod fallible;
 mod metadata;
+mod metadata_text;
 mod obsidian;
 mod parser;
 mod pulldown;

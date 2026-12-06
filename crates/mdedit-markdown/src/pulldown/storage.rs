@@ -84,12 +84,18 @@ pub(super) struct Children {
 pub(super) struct Profile {
     pub metadata: [Metadata; 16],
     pub children: [Children; 4],
+    pub link_text: [usize; 4],
 }
 impl Profile {
     pub fn collect(syntax: &SyntaxSnapshot) -> Self {
         let mut result = Self::default();
         let mut pending = vec![syntax.root()];
         while let Some(node) = pending.pop() {
+            if let SyntaxMetadata::Link(value) | SyntaxMetadata::Image(value) = node.metadata() {
+                for (slot, count) in result.link_text.iter_mut().zip(value.text_census()) {
+                    *slot += count;
+                }
+            }
             if let Some(category) = classify_metadata(node.metadata()) {
                 let row = &mut result.metadata[category];
                 row.nodes += 1;
@@ -129,5 +135,9 @@ impl Profile {
             }
         }
         eprintln!("storage-end,{call},complete");
+        eprintln!(
+            "owned-link-text,{call},{},{},{},{}",
+            self.link_text[0], self.link_text[1], self.link_text[2], self.link_text[3]
+        );
     }
 }

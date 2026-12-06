@@ -32,7 +32,9 @@ Preserve every sample/warmup/outcome and separately disclose all regressions.
 No CPU speedup claim from profiled wall times or allocation-only wins.
 
 Protocol5 preserves Protocol4 wire fields/graph but names the new text policy.
-Both policies retain PR40 group/scan/tree/builder algorithms. Its allocation
+Both policies retain PR40 group/scan/tree capacities and child allocation policies;
+the candidate may drain shallow child buffers in place instead of consuming a
+whole buffer. Keep the exact consuming baseline. Its allocation
 baseline must match all12 PR40 optimized edit occurrences (samples/warmups).
 If private representation needs a shared zero-allocation adapter, state it;
 do not label that adapted path an exact PR40 CPU baseline. Freeze the original

@@ -1,3 +1,5 @@
+use crate::metadata_text::MetadataText;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SyntaxAttribute {
     name: String,
@@ -60,9 +62,9 @@ pub enum SyntaxLinkType {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SyntaxLinkMetadata {
     kind: SyntaxLinkType,
-    destination: String,
-    title: String,
-    reference: String,
+    destination: MetadataText,
+    title: MetadataText,
+    reference: MetadataText,
 }
 
 impl SyntaxLinkMetadata {
@@ -73,31 +75,42 @@ impl SyntaxLinkMetadata {
 
     #[must_use]
     pub fn destination(&self) -> &str {
-        &self.destination
+        self.destination.as_str()
     }
 
     #[must_use]
     pub fn title(&self) -> &str {
-        &self.title
+        self.title.as_str()
     }
 
     #[must_use]
     pub fn reference(&self) -> &str {
-        &self.reference
+        self.reference.as_str()
     }
 
     pub(crate) fn new(
         kind: SyntaxLinkType,
-        destination: String,
-        title: String,
-        reference: String,
+        destination: impl Into<MetadataText>,
+        title: impl Into<MetadataText>,
+        reference: impl Into<MetadataText>,
     ) -> Self {
         Self {
             kind,
-            destination,
-            title,
-            reference,
+            destination: destination.into(),
+            title: title.into(),
+            reference: reference.into(),
         }
+    }
+
+    #[cfg(feature = "parse-allocation-profiling")]
+    pub(crate) fn text_census(&self) -> [usize; 4] {
+        let mut result = [0; 4];
+        for value in [&self.destination, &self.title, &self.reference] {
+            for (slot, count) in result.iter_mut().zip(value.census()) {
+                *slot += count;
+            }
+        }
+        result
     }
 }
 

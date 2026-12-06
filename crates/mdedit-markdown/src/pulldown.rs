@@ -542,6 +542,17 @@ fn link_metadata(
     #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
     #[cfg(feature = "parse-allocation-profiling")] image: bool,
 ) -> SyntaxLinkMetadata {
+    use crate::metadata_text::MetadataText;
+    let inline = {
+        #[cfg(feature = "cost-profiling")]
+        {
+            !crate::cost_profile::is_text_baseline() && !crate::cost_profile::is_parser_baseline()
+        }
+        #[cfg(not(feature = "cost-profiling"))]
+        {
+            true
+        }
+    };
     #[cfg(feature = "parse-allocation-profiling")]
     {
         use ownership::Field;
@@ -564,13 +575,13 @@ fn link_metadata(
                 profile,
                 fields[0],
                 ownership::describe(&destination),
-                || destination.into_string(),
+                || MetadataText::from_cow(destination, inline),
             ),
             ownership::measure(profile, fields[1], ownership::describe(&title), || {
-                title.into_string()
+                MetadataText::from_cow(title, inline)
             }),
             ownership::measure(profile, fields[2], ownership::describe(&reference), || {
-                reference.into_string()
+                MetadataText::from_cow(reference, inline)
             }),
         )
     }
@@ -578,9 +589,9 @@ fn link_metadata(
     {
         SyntaxLinkMetadata::new(
             link_kind(link_type),
-            destination.into_string(),
-            title.into_string(),
-            reference.into_string(),
+            MetadataText::from_cow(destination, inline),
+            MetadataText::from_cow(title, inline),
+            MetadataText::from_cow(reference, inline),
         )
     }
 }

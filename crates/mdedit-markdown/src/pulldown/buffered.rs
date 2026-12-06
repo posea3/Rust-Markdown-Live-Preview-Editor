@@ -31,7 +31,7 @@ impl Children {
             self.spilled = values;
         }
     }
-    fn finish(mut self) -> Vec<SyntaxNode> {
+    fn finish_legacy(mut self) -> Vec<SyntaxNode> {
         if self.spilled.capacity() != 0 {
             return self.spilled;
         }
@@ -40,6 +40,26 @@ impl Children {
             values.push(value.take().expect("buffered child exists"));
         }
         values
+    }
+
+    fn finish(&mut self) -> Vec<SyntaxNode> {
+        let len = std::mem::take(&mut self.len);
+        if self.spilled.capacity() != 0 {
+            return std::mem::take(&mut self.spilled);
+        }
+        let mut values = Vec::with_capacity(len);
+        for slot in &mut self.inline[..len] {
+            values.push(slot.take().expect("buffered child exists"));
+        }
+        values
+    }
+
+    fn finish_policy(&mut self, legacy: bool) -> Vec<SyntaxNode> {
+        if legacy {
+            std::mem::take(self).finish_legacy()
+        } else {
+            self.finish()
+        }
     }
 }
 
@@ -50,6 +70,16 @@ pub(super) fn build<'a>(
     #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
     #[cfg(feature = "parse-allocation-profiling")] builder_profile: Option<&builder::Counters>,
 ) -> SyntaxSnapshot {
+    let legacy_finish = {
+        #[cfg(feature = "cost-profiling")]
+        {
+            crate::cost_profile::is_text_baseline()
+        }
+        #[cfg(not(feature = "cost-profiling"))]
+        {
+            false
+        }
+    };
     #[cfg(feature = "cost-profiling")]
     let mut work = crate::cost_profile::ParseWork {
         events: 0,
@@ -131,7 +161,7 @@ pub(super) fn build<'a>(
                     let values = builder_work!(
                         builder_profile,
                         Children,
-                        std::mem::take(&mut children[depth]).finish()
+                        children[depth].finish_policy(legacy_finish)
                     );
                     open.node = open.node.with_children(values);
                 }
@@ -178,7 +208,7 @@ pub(super) fn build<'a>(
     let values = builder_work!(
         builder_profile,
         Children,
-        std::mem::take(&mut children[0]).finish()
+        children[0].finish_policy(legacy_finish)
     );
     SyntaxSnapshot::parsed(revision, source_len, root.with_children(values))
 }
@@ -258,6 +288,36 @@ mod tests {
             );
             assert_eq!(old.status(), new.status());
             assert_eq!(old.root(), new.root());
+        }
+    }
+
+    #[test]
+    fn one_buffer_can_finish_repeated_inline_spilled_and_empty_frames() {
+        let mut buffer = Children::default();
+        let range = TextRange::new(TextSize::ZERO, TextSize::new(1)).unwrap();
+        for n in [4_usize, 0, 1, 5, 0, 2, 257, 3, 0] {
+            for i in 0..n {
+                buffer.push(
+                    SyntaxNode::new(SyntaxKind::InlineCode, range).with_metadata(
+                        SyntaxMetadata::InlineCode {
+                            content: i.to_string(),
+                        },
+                    ),
+                );
+            }
+            let values = buffer.finish();
+            assert_eq!(values.len(), n);
+            for (i, node) in values.iter().enumerate() {
+                assert_eq!(
+                    node.metadata(),
+                    &SyntaxMetadata::InlineCode {
+                        content: i.to_string()
+                    }
+                );
+            }
+            assert_eq!(buffer.len, 0);
+            assert!(buffer.spilled.is_empty());
+            assert!(buffer.inline.iter().all(Option::is_none));
         }
     }
 }

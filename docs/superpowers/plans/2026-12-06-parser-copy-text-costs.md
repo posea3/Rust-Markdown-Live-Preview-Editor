@@ -34,10 +34,11 @@ Interfaces: x64-only layout guard; distinct mode-marker identity; optional growt
 
 ## Task2 — measured optimization
 
-Files: crates/mdedit-markdown/src/metadata.rs and private text module/tests; pulldown ownership conversion/profile tests; cost policy; optional vendor cold growth helper only if supported.
+Files: crates/mdedit-markdown/src/metadata.rs and private text module/tests; pulldown ownership conversion/profile tests; buffered child drain and baseline; cost policy; optional vendor cold growth helper only if supported.
 Interfaces: owned private link fields with unchanged public getters/const metadata/Debug/Eq/Clone/layout; P5 allocation baseline uses explicit adapter if needed and cannot substitute for unadapted ordinary CPU controls.
 - [ ] Ledger measured selection. RED short borrowed destination/title/reference request bounds plus ownership/UTF8/escape/Clone/Debug/reference fixtures; implement minimum private text storage; GREEN all boundaries and independent suites.
 - [ ] Keep growth schedule unless evidence supports a measured bounded change; quantify remaining public String/metadata boxes and physical-move uncertainty.
+- [ ] RED repeated inline/spilled/empty child-buffer drain ownership/reuse, implement in-place finish with exact consuming baseline, GREEN all fallback/deep/reference tests and unchanged allocation budgets.
 - [ ] Full Rust12checks and affected PS; commit/freeze candidate; six-fixture ordinary/detail and four native6 mapping smokes. Expected: all attempts preserved, no unsupported CPU claim.
 
 ## Task3 — matched acceptance and publication

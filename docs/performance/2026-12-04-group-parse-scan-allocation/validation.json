@@ -1,4 +1,5 @@
 {
+  "schema": 1,
   "tool_sha256": {
     "docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1": "DFBBF7658434900ACB70C6DF2B39531FE34555D328C6790BB7658FC863EBBBEE",
     "docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1": "939426DEE570602327DB5AE0F74F4E8A677A7F45B656DF71A83A1F57A9C132E7",
@@ -40,6 +41,5 @@
     "scripts/tests/phase8-group-parse-scan-evidence.ps1": "C63B23A49052B98D4D4E1C69EA3C203BE3506C859AE8F9A65AA73734F9DF0971",
     "scripts/tests/phase8-group-parse-scan-protocol.ps1": "17C73656161C78520B75605391B6CC5FAF976D9A1777D82144E8625DB10E320D",
     "scripts/tests/phase8-group-parse-scan-review.ps1": "35B02C860F69E8AFDCEB4419914C3400284DCA70C7BED6358FE719D1765BA68B"
-  },
-  "schema": 1
+  }
 }
