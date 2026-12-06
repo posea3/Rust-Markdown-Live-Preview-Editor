@@ -1,0 +1,31 @@
+{
+  "fixture": "mixed-10mb",
+  "route": "growth",
+  "policy": "baseline",
+  "mode": "growth",
+  "iterations": 1,
+  "warmups": 0,
+  "work_wall_ns": 297278100,
+  "process_ns": 281250000,
+  "observed_peak_working_set_bytes": 310300672,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "13072559345551220731",
+  "growth": [
+    "GROWTH",
+    "1",
+    "1388a74a842340f5a3553d57dc588fe7",
+    "48",
+    "128",
+    "3145728",
+    "2758593",
+    "29",
+    "25",
+    "7339712",
+    "352054272",
+    "150994944",
+    "4200",
+    "108812600",
+    "0"
+  ]
+}

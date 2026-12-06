@@ -1,0 +1,39 @@
+Captured parser copy cpu/mixed-10kb/parse/optimized/b5ffc941f3514f1480c0ac65beb9278d
+Captured parser copy cpu/mixed-100kb/parse/optimized/6876a84f937348d0b252e30952850c18
+Captured parser copy cpu/mixed-1mb/parse/optimized/60a3fd1b8aa54d8a8c975f90248a5f27
+Captured parser copy cpu/mixed-10mb/parse/optimized/e0b0360e9e454692873840123de8030b
+Captured parser copy cpu/single-line/parse/optimized/053a7dc3c1ff4253b295b4bf0418a4eb
+Captured parser copy cpu/metadata-dense/parse/optimized/cec8a515e0cd4ea5b3adf3903eca755c
+Captured parser copy allocation/mixed-10kb/parse/optimized/57181a7cf6d742cebafbd9dc05739775
+Captured parser copy allocation/mixed-100kb/parse/optimized/be92acaffa30425cb06871f5cfedc02c
+Captured parser copy allocation/mixed-1mb/parse/optimized/96b15ddd61dd4b19a5720345e21b3285
+Captured parser copy allocation/mixed-10mb/parse/optimized/b3302a54a4c843498f19a4a8a3ad5f08
+Captured parser copy allocation/single-line/parse/optimized/614d23a7530d4e9c88ff8df839c426e4
+Captured parser copy allocation/metadata-dense/parse/optimized/5237cb7bd7fd404ea002f0809d6eb27a
+Captured parser copy cpu/mixed-1mb/constructor/optimized/993bb0beb0624f3284928dd26c023b70
+Captured parser copy cpu/metadata-dense/constructor/optimized/697e21d46aa543d885c32f6240a7f91f
+Captured parser copy cpu/single-line/constructor/optimized/221a1a5ca18b43dfa11c392dd2514a05
+Captured parser copy growth/mixed-10kb/growth/optimized/be090f6b4eff4d55939071f2519dc8c3
+Captured parser copy growth/mixed-100kb/growth/optimized/84731e3d970241b2b6d7abba10a47117
+Captured parser copy growth/mixed-1mb/growth/optimized/49dc0e3b84a6423a845459f468be3078
+Captured parser copy growth/mixed-10mb/growth/optimized/994df0fd33a74a05a02d406e480c627b
+Captured parser copy growth/single-line/growth/optimized/6b194b8f74fd41a7a0af42034d4e2f69
+Captured parser copy growth/metadata-dense/growth/optimized/044499a6d59c40158cb136ce0b4c8dec
+mixed-10kb: completed, 0.7s, peak 5.8 MiB
+mixed-100kb: completed, 0.67s, peak 9.1 MiB
+mixed-1mb: completed, 1.28s, peak 42 MiB
+mixed-10mb: completed, 7.08s, peak 352 MiB
+single-line: completed, 1.3s, peak 24.8 MiB
+metadata-dense: completed, 1.03s, peak 86.3 MiB
+mixed-10kb: completed, 1.02s, peak 5.8 MiB
+mixed-100kb: completed, 0.95s, peak 9.9 MiB
+mixed-1mb: completed, 1.54s, peak 41.8 MiB
+mixed-10mb: completed, 7.36s, peak 351.9 MiB
+single-line: completed, 1.68s, peak 24.8 MiB
+metadata-dense: completed, 1.44s, peak 86.3 MiB
+{"outer_rows":90,"parse_rows":72,"shapes":12,"censored":0,"unidentified_tails":0}
+Constructor allocation extraction: 60 metrics, 12 shapes, 0 censored calls
+Ownership extraction: 44 cells, 0 censored calls
+Builder allocation extraction: 72 metrics, 12 shapes, 0 censored calls
+Storage extraction: 60 metadata/40 child rows, 0 censored calls
+Completed parser copy candidate probes

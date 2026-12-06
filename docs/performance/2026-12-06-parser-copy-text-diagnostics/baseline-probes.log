@@ -1,0 +1,47 @@
+Captured parser copy cpu/mixed-10kb/parse/baseline/f6bc0e1328bb490a92245e7a3355e2e0
+Captured parser copy cpu/mixed-100kb/parse/baseline/706b591d0268457ab5786d7beb93472e
+Captured parser copy cpu/mixed-1mb/parse/baseline/a02e7881e6cd4ab99883e7e71a654a75
+Captured parser copy cpu/mixed-10mb/parse/baseline/d4b202a124994e2b8fe89e67b63f715f
+Captured parser copy cpu/single-line/parse/baseline/7f9b0cf9e61b49249daf905cbdaf0c19
+Captured parser copy cpu/metadata-dense/parse/baseline/4f623e5834e748339449908b0d27aa45
+Captured parser copy allocation/mixed-10kb/parse/baseline/3fd2c639defb417aa341784a9f490d93
+Captured parser copy allocation/mixed-100kb/parse/baseline/e016bd3f70954e698748e17313b3abfa
+Captured parser copy allocation/mixed-1mb/parse/baseline/4c88f08ecb954ebbbea17642f08dd58d
+Captured parser copy allocation/mixed-10mb/parse/baseline/a6d24f8c145848c5b81d64ebf98a6953
+Captured parser copy allocation/single-line/parse/baseline/0407f91000de47d0874ea489776935bb
+Captured parser copy allocation/metadata-dense/parse/baseline/b8e6ddbf5adb487fbe6ac0426af076d9
+Captured parser copy cpu/mixed-1mb/constructor/pr39/334929d1610e4b3eb7fda99e314a71b1
+Captured parser copy cpu/mixed-1mb/constructor/baseline/f8216b75c9b242559eb85f4ad84e00ce
+Captured parser copy cpu/metadata-dense/constructor/pr39/972c077fc2904dfa8fe269fc31909cef
+Captured parser copy cpu/metadata-dense/constructor/baseline/d9c18e9e16be4272b8bf789ac8f068da
+Captured parser copy cpu/single-line/constructor/pr39/bda053f70b484dd495a50ba3f3a4c464
+Captured parser copy cpu/single-line/constructor/baseline/599cd0f2d96f485585f6f472db8fd5dd
+Captured parser copy growth/mixed-10kb/growth/baseline/ad2a4ffc02a949b58a9bcb745c17ecd4
+Captured parser copy growth/mixed-100kb/growth/baseline/82fa16352a9b4dfdb883f8fb2957acd3
+Captured parser copy growth/mixed-1mb/growth/baseline/65966a032c8a4c23899640744c87fa71
+Captured parser copy growth/mixed-1mb/growth/pr39/d5dbcab7b17c485392256cce1d0ef1ac
+Captured parser copy growth/mixed-10mb/growth/baseline/1388a74a842340f5a3553d57dc588fe7
+Captured parser copy growth/single-line/growth/baseline/eb9e5d5454bc48c7a96e034ca1a78d5a
+Captured parser copy growth/single-line/growth/pr39/4a55b5c8075f467a88cbf8b0a9661f7e
+Captured parser copy growth/metadata-dense/growth/baseline/c284c012b4be4551bb53dbe682717b46
+Captured parser copy growth/metadata-dense/growth/pr39/81e85330055547f3a48893309b53e77a
+mixed-10kb: completed, 1.26s, peak 5.8 MiB
+mixed-100kb: completed, 0.91s, peak 9.9 MiB
+mixed-1mb: completed, 1.68s, peak 41.4 MiB
+mixed-10mb: completed, 8.11s, peak 352.5 MiB
+single-line: completed, 2.16s, peak 24.8 MiB
+metadata-dense: completed, 1.35s, peak 86.4 MiB
+mixed-10kb: completed, 1.55s, peak 5.8 MiB
+mixed-100kb: completed, 1.36s, peak 9.7 MiB
+mixed-1mb: completed, 1.92s, peak 41.8 MiB
+mixed-10mb: completed, 9.93s, peak 352.5 MiB
+single-line: completed, 2.15s, peak 24.8 MiB
+metadata-dense: completed, 1.84s, peak 86.3 MiB
+{"outer_rows":90,"parse_rows":72,"shapes":12,"censored":0,"unidentified_tails":0}
+Constructor allocation extraction: 60 metrics, 12 shapes, 0 censored calls
+Ownership extraction: 44 cells, 0 censored calls
+Builder allocation extraction: 72 metrics, 12 shapes, 0 censored calls
+Storage extraction: 60 metadata/40 child rows, 0 censored calls
+Completed edit-cost process: 4ad9e51feeb84808966c28c1c1c285c3 / 208 scopes (formal=True)
+Completed edit-cost process: adb3e28c7a26442abe143897d8a9136d / 208 scopes (formal=True)
+Completed parser copy baseline probes

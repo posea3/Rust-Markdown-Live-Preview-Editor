@@ -1,0 +1,5 @@
+Exception: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\phase8-edit-costs.ps1:181
+Line |
+ 181 |  … s[1].wall_ns-lt 150000000){throw 'Edit-cost CPU calibration differs'}
+     |                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Edit-cost CPU calibration differs

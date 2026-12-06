@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "formal": true,
+  "tool_sha256": {
+    "scripts/profile-phase8-parser-copy-kernels.ps1": "D70BD785845638F15ED64DD9D15C8AB6F0BE3EC6DF10C9133B0931A85C3697DF",
+    "scripts/phase8-parser-copy-kernels.ps1": "9F098D36CD74B2E5617C6FDD749BAB23A3EB84EAB7168F29AAC7A9E3C8848FB2"
+  },
+  "binary_sha256": "0C8E999C24D7256172F676FD094A4F8A41C0D9381C08D5AD5428FA4ECB1F648E",
+  "iterations": 1,
+  "run_id": "81e85330055547f3a48893309b53e77a",
+  "source_commit": "b263f6db7b7f84f200f526e9175b8f9a2e5a2ff3",
+  "fixture": "metadata-dense",
+  "protocol": 1,
+  "policy": "pr39",
+  "started_utc": "2026-12-05T22:26:25.1276741+00:00",
+  "pid": 12304,
+  "mode": "growth",
+  "route": "growth"
+}

@@ -1,0 +1,31 @@
+{
+  "fixture": "metadata-dense",
+  "route": "growth",
+  "policy": "optimized",
+  "mode": "growth",
+  "iterations": 1,
+  "warmups": 0,
+  "work_wall_ns": 38573600,
+  "process_ns": 46875000,
+  "observed_peak_working_set_bytes": 90107904,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "5345822033529502042",
+  "growth": [
+    "GROWTH",
+    "1",
+    "044499a6d59c40158cb136ce0b4c8dec",
+    "48",
+    "128",
+    "786432",
+    "750005",
+    "25",
+    "17",
+    "1834688",
+    "87318528",
+    "37748736",
+    "2600",
+    "22767500",
+    "0"
+  ]
+}
