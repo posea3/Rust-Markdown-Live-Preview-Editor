@@ -1,0 +1,7 @@
+{
+  "harness_commit": "8583ff172ce2607bd8a85168ed41a7fa6d65f951",
+  "product_commit": "b263f6db7b7f84f200f526e9175b8f9a2e5a2ff3",
+  "outcome": "cargo-profile-rejected",
+  "schema": 1,
+  "measured_parser_child": false
+}

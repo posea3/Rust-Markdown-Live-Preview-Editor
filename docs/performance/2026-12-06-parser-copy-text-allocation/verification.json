@@ -1,12 +1,12 @@
 {
   "authoritative": false,
+  "schema": 2,
   "raw_files": 81,
+  "prepared_cohorts": 12,
+  "environment_sha256": "6D87192772608B49424AB46B611B669C75738BD0AD9B32052032A607E240EE16",
+  "source_commit": "9d6726ae70ba6f619bcfa97b3aea5861d73caf7c",
+  "tools": 68,
   "state": "prepared",
   "protocol": 5,
-  "tools": 63,
-  "source_commit": "9d6726ae70ba6f619bcfa97b3aea5861d73caf7c",
-  "schema": 2,
-  "environment_sha256": "6D87192772608B49424AB46B611B669C75738BD0AD9B32052032A607E240EE16",
-  "prepared_cohorts": 12,
   "measurement": "allocation"
 }

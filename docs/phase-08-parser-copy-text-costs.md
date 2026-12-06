@@ -30,7 +30,9 @@ pairs to reduce requests AND bytes, each/median ordinary total CPU increase
 <=31.25ms, and all declared retained budgets to not increase. Those gates pass.
 Speedup additionally requires both savings strictly>31.25ms and median reduction
 >=10%, plus unadapted ordinary controls. They do not establish speedup here.
-Control10KB/100KB processes use3samples/1warmup; the reversed1MB total/stages
+Ordinary in the matched-host experiment means the System allocator; its fixed
+edit-cost work accounting remains enabled. The separate counter-free parse
+controls below compile it out. Control10KB/100KB processes use3samples/1warmup; the reversed1MB total/stages
 blocks use1/0. Every warmup and sample is validated, including all12 PR40
 baseline allocation occurrences before aggregation. No inclusive scopes are
 summed as exclusive CPU. Process CPU is quantized in15.625ms units on this host.
@@ -76,12 +78,14 @@ savings. The candidate32-constructor CPU observations are812.5ms for1MB,
 1281.25ms dense and46.875ms sparse, despite unchanged constructor algorithms;
 these binary/run differences are observations, not attribution to text storage.
 
-## Unadapted ordinary parse controls
+## Original work-instrumented parse controls
 
 The original String producer and candidate`990c6d87f217169762f51a061abe4400a8ee3942`
-each run16 full parses after one warmup. Ordinary CPU binaries exclude allocation
-and growth counters. Proof digests agree across all modes/producers for all six
-fixtures. These are single batches, not a statistical CPU speedup claim.
+each run16 full parses after one warmup. These binaries exclude allocation and
+growth counters but enable cost-profiling event/node work accounting. Their
+CPU values are work-instrumented, not counter-free ordinary parse evidence.
+Root Debug digests agree across the original modes/producers for all six fixtures.
+These are single batches, not a statistical CPU speedup claim.
 
 | Fixture | CPU ms before→after /16 | Work wall ms before→after /16 |
 |---|---:|---:|
@@ -100,9 +104,44 @@ includes both normal/detail modes, load/edit stages and all process peaks.
 Normal parse-wall regressions are10KB edit0.7934→0.8102ms,1MB edit72.0615→76.2960ms
 and10MB load697.9031→840.1879ms. Two normal and five detailed process peaks rise.
 Three allocation-kernel peaks also rise. All positive deltas, including small
-stage changes, remain in the [42-row regression table](performance/2026-12-06-parser-copy-text-regressions.csv).
-Primary B's total walls and staged CPU regression above are separate from that
-standalone/kernel table and are retained in its roots/stages/raw records.
+stage changes, remain in the [78-row positive-delta table](performance/2026-12-06-parser-copy-text-regressions.csv).
+The78-row table also includes primary B CPU/allocation observations, cold growth
+census/timing/peak changes, the new ordinary controls and rejected A observations.
+For example allocation B pair1 CPU156.25→187.5ms and wall172.5892→177.2004ms,
+ordinary10KB control wall2.1337→2.3070ms, and100KB growth peak9,003,008→9,822,208bytes
+are disclosed. Rejected A rows remain unvalidated observations and never supply
+acceptance authority. PR39 constructor comparisons remain separately labeled above.
+
+## Counter-free ordinary parse controls
+
+A separate [12-process archive](performance/2026-12-06-parser-copy-text-ordinary/README.md)
+adds the committed c08d960 measurement example to exact b263/990 product source
+snapshots. No product/parser/reference algorithm changes are applied. All Cargo
+features for the example, core, Markdown and both parser packages are empty,
+so event/node work accounting, allocation probes and growth probes compile out.
+Each process again measures16 parses after1warmup, with90s/1.5GB/5s guards.
+
+| Fixture | Ordinary CPU ms before→after /16 | Work wall ms before→after /16 |
+|---|---:|---:|
+| 10KB |15.625→15.625|10.7695→9.8804|
+| 100KB |109.375→109.375|107.8729→103.3693|
+| 1MB |1062.5→984.375|1071.5470→997.3067|
+| 10MB |9906.25→9250|9969.3890→9463.9148|
+| Single line |31.25→46.875|40.4421→42.0015|
+| Metadata dense |2562.5→2562.5|2580.7907→2580.1434|
+
+The single-line ordinary CPU rises15.625ms and wall rises1.5594ms. Ordinary
+process peaks rise307,200bytes on100KB,8,192 on the single line and73,728 on
+dense metadata. The [full table](performance/2026-12-06-parser-copy-text-ordinary.csv)
+retains all values. These single batches include coarse handshake/END reporting
+in the CPU window and do not establish statistical speedup or overall editor
+speedup. Primary B's ordinary-total CPU is unchanged.
+
+The new harness hashes full SyntaxSnapshot Debug; the original kernel hashes
+root Debug. Each of six normal full-snapshot pairs agrees, and each original
+root-scope group agrees. Their numeric hashes are not compared across scopes.
+Frozen product/harness sources and the independent parser suites support the
+semantic comparison. Semantic hashing occurs after the timed interval.
 
 ## Allocation and ownership attribution
 
@@ -147,7 +186,11 @@ remain unchanged. B repeats the complete24 schedule; no pooling or replacement.
 The [diagnostic archive](performance/2026-12-06-parser-copy-text-diagnostics/README.md)
 pins773 files and102 measured diagnostic attempts:48 kernels,24 standalone,
 2 original-host probes,4 native mapping smokes and24 rejected A processes.
-Together with B24 this is126 measured processes. A separate native observer
+Together with B24 and the separate12 ordinary controls this is138 measured processes.
+The new ordinary archive independently pins107files. Two additional build setup
+failures are preserved there: an invalid profile request and a completed compile
+rejected by the initial vendor/reference artifact checker. Neither started a
+measured parser child. A separate native observer
 preflight failed because its Add-Type fixture was already loaded; it created no
 native child. Its partial directory/error log are retained separately. Four
 fresh-observer native6 edit/selection ×total/stages smokes each pass3mapping
@@ -156,7 +199,11 @@ proofs. They do not replace full native/IME/accessibility acceptance.
 All original3028 raw references/23manifests, captured source/environment and
 untracked root lock are preserved. New primary archives contain81 raw files
 each. The auditor binds fixed inventories, Git source/recipe/lock/features,
-ordered B run IDs and frozen producer files before issuing pair authority. It
+ordered B run IDs, two independently fixed B raw-manifest hashes and frozen
+producer files before issuing pair authority. Kernel readers bind process/run
+identity, elapsed/lifetime/observer bounds and quantized CPU plausibility. Growth
+relocation must be48-byte aligned and equal a subset of actual live capacities
+with exactly the recorded move count; zero moves implies zero relocated bytes. It
 re-extracts all original detailed counters with the unchanged captured extractors
 and compares every value/duplicate, without rewriting captured row order.
 Normal/detail mode markers require exactly one counter and one detail marker.

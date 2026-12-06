@@ -1,0 +1,13 @@
+Captured parser copy cpu/mixed-10kb/parse/baseline/7d24a2a7480b4ef5b188824f261d8473
+Captured parser copy cpu/mixed-100kb/parse/baseline/1048587c13fa4646a1bd4b3411624c45
+Captured parser copy cpu/mixed-1mb/parse/baseline/32e87560bf7942df8749bf22cf3083f9
+Captured parser copy cpu/mixed-10mb/parse/baseline/6b4f07d7e0574a2697f079d1b27802da
+Captured parser copy cpu/single-line/parse/baseline/c63eaef9bfbf43ccadce523773b497c9
+Captured parser copy cpu/metadata-dense/parse/baseline/e2b5fb81a12f42a0831bede40b7c0c6a
+Captured parser copy cpu/mixed-10kb/parse/optimized/1e956529c0954cf9a45a282c4b811afc
+Captured parser copy cpu/mixed-100kb/parse/optimized/e60f1dbdf67c40c4bc7114f49e1e1b04
+Captured parser copy cpu/mixed-1mb/parse/optimized/26f191b2a9fb49e99a254dd37b20dc0d
+Captured parser copy cpu/mixed-10mb/parse/optimized/40280ebed3244ffb81cbb905bf09ce88
+Captured parser copy cpu/single-line/parse/optimized/ba67deaf84c049a9bf39d93c329e3bb1
+Captured parser copy cpu/metadata-dense/parse/optimized/cfdb5bf0aa3549199d4af782c24ffef6
+Completed ordinary12 parser CPU processes

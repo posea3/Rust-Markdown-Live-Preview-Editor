@@ -33,8 +33,8 @@ if($Case-cin @('all','binding')){
  $relative='edit-0-total-optimized/stdout.log';$file=Join-Path $own ('allocation/'+$relative)
  $lines=@(foreach($line in [IO.File]::ReadAllLines($file)){$p=$line-split ',';if($p[0]-ceq 'ROW'-and $p[7]-ceq 'edit_total'){$p[9]=[string]([long]$p[9]-100);$p[10]=[string]([long]$p[10]-100);$p[12]=[string]([long]$p[12]-400);$p[13]=[string]([long]$p[13]-400)};$p-join ','})
  [IO.File]::WriteAllLines($file,$lines);$path=Join-Path $own allocation/raw.manifest.json;$m=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$m.files[$relative]=(Get-FileHash $file).Hash;$m|ConvertTo-Json -Depth 8|Set-Content $path
- $failure=$null;try{Assert-Phase8ParserCopyTextPrimaryIdentity (Join-Path $own cpu) (Join-Path $own allocation) $diag}catch{$failure=$_.Exception.Message}
- if(-not $failure-or $failure-notlike '*raw manifest*'){throw 'Canonical B accepted same-ID altered savings with a rehashed local manifest'};$cases++
+ $failure=$null;try{& ($prefix+'-cpu/audit-evidence.ps1') -CpuDirectory (Join-Path $own cpu) -AllocationDirectory (Join-Path $own allocation) -DiagnosticDirectory $diag|Out-Null}catch{$failure=$_.Exception.Message}
+ if(-not $failure-or $failure-notlike '*raw manifest*'-or (Test-Path (Join-Path $own cpu/pair-complete.json))){throw 'Canonical B accepted same-ID altered savings or left pair authority'};$cases++
 }
 if($Case-cin @('all','envelope','growth')){
  $dir=Join-Path $diag baseline-kernel-cpu-mixed-10kb-parse
@@ -54,7 +54,7 @@ if($Case-cin @('all','envelope','growth')){
   $wire=[IO.File]::ReadAllLines((Join-Path $dir stdout.log));$cpu=@(Import-Csv (Join-Path $dir cpu.csv));$null=Read-Phase8ParserCopyKernel $wire $m $cpu $p
   foreach($fault in 'zero-moves','alignment','unavailable-capacity'){
    $bad=@($wire);$g=$bad[3]-split ','
-   switch($fault){zero-moves{$g[8]='0';$g[10]='1'}alignment{$g[10]=[string]([long]$g[10]+1)}unavailable-capacity{$g[8]='1';$g[10]='30720'}}
+   switch($fault){zero-moves{$g[8]='0';$g[10]='6144'}alignment{$g[10]=[string]([long]$g[10]+1)}unavailable-capacity{$g[8]='1';$g[10]='30720'}}
    $bad[3]=$g-join ',';$failure=$null;try{Read-Phase8ParserCopyKernel $bad $m $cpu $p|Out-Null}catch{$failure=$_.Exception.Message}
    if(-not $failure){throw "Kernel accepted impossible growth relocation: $fault"};$cases++
   }

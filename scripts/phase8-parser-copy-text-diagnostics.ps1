@@ -29,7 +29,7 @@ function Get-Phase8ParserCopyTextKernels {
   $m=Get-Content (Join-Path $d.FullName capture.json) -Raw|ConvertFrom-Json -AsHashtable
   $p=Get-Content (Join-Path $d.FullName process.json) -Raw|ConvertFrom-Json -AsHashtable
   $r=Read-Phase8ParserCopyKernel ([IO.File]::ReadAllLines((Join-Path $d.FullName stdout.log))) $m @(Import-Csv (Join-Path $d.FullName cpu.csv)) $p
-  [pscustomobject][ordered]@{directory=$d.Name;variant=($d.Name-split '-')[0];fixture=$r.fixture;mode=$r.mode;route=$r.route;policy=$r.policy;iterations=$r.iterations;warmups=$r.warmups;work_wall_ns=$r.work_wall_ns;process_ns=$r.process_ns;requests=$r.requests;bytes_allocated=$r.bytes_allocated;observed_peak_working_set_bytes=$r.observed_peak_working_set_bytes;syntax_digest=$r.syntax_digest;growth=($r.growth-join '|')}
+  [pscustomobject][ordered]@{directory=$d.Name;variant=($d.Name-split '-')[0];fixture=$r.fixture;mode=$r.mode;route=$r.route;policy=$r.policy;iterations=$r.iterations;warmups=$r.warmups;parse_work_measured=($r.route-ceq 'parse');proof_scope='syntax-root-debug';work_wall_ns=$r.work_wall_ns;process_ns=$r.process_ns;requests=$r.requests;bytes_allocated=$r.bytes_allocated;observed_peak_working_set_bytes=$r.observed_peak_working_set_bytes;syntax_digest=$r.syntax_digest;growth=($r.growth-join '|')}
  }
 }
 function Get-Phase8ParserCopyTextOwnedFields {
@@ -61,8 +61,27 @@ function Get-Phase8ParserCopyTextRegressions {
   if($before.Count-ne 1){throw 'Parser copy paired kernel membership differs'}
   foreach($metric in 'process_ns','work_wall_ns','requests','bytes_allocated','observed_peak_working_set_bytes'){
    $a=[long]$before[0].$metric;$b=[long]$after.$metric
-   $rows+=[pscustomobject][ordered]@{mode=('kernel-'+$after.mode);fixture=$after.fixture;phase=$after.route;stage=('batch'+$after.iterations);metric=$metric;baseline=$a;optimized=$b;delta=($b-$a)}
+   $label=if($after.mode-ceq 'cpu'-and $after.route-ceq 'parse'){'kernel-work-cpu'}else{'kernel-'+$after.mode}
+   $rows+=[pscustomobject][ordered]@{mode=$label;fixture=$after.fixture;phase=$after.route;stage=('batch'+$after.iterations);metric=$metric;baseline=$a;optimized=$b;delta=($b-$a)}
   }
+  if($after.route-ceq 'growth'){
+   $a=$before[0].growth-split '\|';$b=$after.growth-split '\|'
+   $metrics=@{4='initial_capacity';5='final_capacity';6='nodes';7='growth_calls';8='address_changes';9='live_nodes_at_growth';10='relocated_live_bytes';11='requested_capacity_bytes';12='initial_wall_ns';13='growth_wall_ns'}
+   foreach($index in $metrics.Keys|Sort-Object){$old=[long]$a[$index];$new=[long]$b[$index];$rows+=[pscustomobject][ordered]@{mode='kernel-growth';fixture=$after.fixture;phase='growth';stage='batch1';metric=$metrics[$index];baseline=$old;optimized=$new;delta=($new-$old)}}
+  }
+ }
+ $ordinaryPath=Join-Path (Split-Path $Directory -Parent) '2026-12-06-parser-copy-text-ordinary'
+ $ordinary=@(Get-Phase8ParserCopyOrdinaryRows $ordinaryPath)
+ foreach($after in $ordinary|Where-Object variant -CEQ candidate){
+  $before=@($ordinary|Where-Object {$_.variant-ceq 'baseline'-and $_.fixture-ceq $after.fixture})
+  if($before.Count-ne 1){throw 'Parser copy ordinary regression pair differs'}
+  foreach($metric in 'process_ns','work_wall_ns','observed_peak_working_set_bytes'){$a=[long]$before[0].$metric;$b=[long]$after.$metric;$rows+=[pscustomobject][ordered]@{mode='ordinary-cpu';fixture=$after.fixture;phase='parse';stage='batch16';metric=$metric;baseline=$a;optimized=$b;delta=($b-$a)}}
+ }
+ $rejected=@(Get-Phase8ParserCopyTextRejectedObservations $Directory)
+ foreach($after in $rejected|Where-Object policy -CEQ optimized){
+  $key=$after.cohort-replace '-optimized$','';$before=@($rejected|Where-Object {$_.measurement-ceq $after.measurement-and $_.cohort-ceq ($key+'-baseline')})
+  if($before.Count-ne 1){throw 'Parser copy rejected A observation pair differs'}
+  foreach($metric in 'median_process_ns','median_wall_ns','median_requests','median_bytes_allocated','observed_peak_working_set_bytes'){$a=[long]$before[0].$metric;$b=[long]$after.$metric;$rows+=[pscustomobject][ordered]@{mode=('rejected-a-'+$after.measurement);fixture=$after.fixture;phase=$after.role;stage=$key;metric=$metric;baseline=$a;optimized=$b;delta=($b-$a)}}
  }
  foreach($kind in 'cpu','allocation'){
   $path=if($kind-ceq 'cpu'){$CpuDirectory}else{$AllocationDirectory};$primary=@(Import-Csv (Join-Path $path roots.csv))
@@ -91,7 +110,8 @@ function Get-Phase8ParserCopyTextRejectedObservations {
   }
   if($rows.Count-ne $m.samples){throw 'Parser copy rejected A sample count differs'}
   $index=[int][Math]::Floor($rows.Count/2)
-  [pscustomobject][ordered]@{measurement=$outcome.measurement;cohort=$outcome.cohort;run_id=$outcome.run_id;validated=$outcome.validated;error=$outcome.error;median_process_ns=@($rows.cpu_ns|Sort-Object)[$index];median_wall_ns=@($rows.wall_ns|Sort-Object)[$index];median_requests=@($rows.requests|Sort-Object)[$index];median_bytes_allocated=@($rows.bytes|Sort-Object)[$index]}
+  $process=Get-Content (Join-Path $dir process.json) -Raw|ConvertFrom-Json
+  [pscustomobject][ordered]@{measurement=$outcome.measurement;cohort=$outcome.cohort;fixture=$m.fixture;role=$m.role;policy=$m.policy;run_id=$outcome.run_id;validated=$outcome.validated;error=$outcome.error;median_process_ns=@($rows.cpu_ns|Sort-Object)[$index];median_wall_ns=@($rows.wall_ns|Sort-Object)[$index];median_requests=@($rows.requests|Sort-Object)[$index];median_bytes_allocated=@($rows.bytes|Sort-Object)[$index];observed_peak_working_set_bytes=$process.observed_peak_working_set_bytes}
  }
 }
 function Test-Phase8ParserCopyTextDiagnostics {

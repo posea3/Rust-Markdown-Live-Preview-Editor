@@ -10,9 +10,12 @@ try{
  Remove-Phase8EditCostCertificates $dirs
  Assert-Phase8ParserCopyTextPrimaryIdentity $left $right $DiagnosticDirectory
  $null=Test-Phase8ParserCopyTextDiagnostics $DiagnosticDirectory $repo
+ $ordinary=Join-Path (Split-Path $DiagnosticDirectory -Parent) '2026-12-06-parser-copy-text-ordinary'
+ $null=Test-Phase8ParserCopyOrdinaryArchive $ordinary $repo $DiagnosticDirectory
  $r=Invoke-Phase8EditCostAudit $left $right $repo -Protocol 5
  Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextKernels $DiagnosticDirectory) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-kernels.csv)
  Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextOwnedFields $DiagnosticDirectory) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-owned-fields.csv)
+ Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyOrdinaryRows $ordinary) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-ordinary.csv)
  Assert-Phase8ParserStorageStandalone $DiagnosticDirectory (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-standalone.csv)
  Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextRegressions $DiagnosticDirectory $left $right) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-regressions.csv)
  Assert-Phase8ParserCopyTextTable @(Get-Phase8ParserCopyTextRejectedObservations $DiagnosticDirectory) (Join-Path $repo docs/performance/2026-12-06-parser-copy-text-rejected-a.csv)

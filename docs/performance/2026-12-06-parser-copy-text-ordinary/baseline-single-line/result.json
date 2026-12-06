@@ -1,0 +1,15 @@
+{
+  "fixture": "single-line",
+  "route": "parse",
+  "policy": "baseline",
+  "mode": "cpu",
+  "iterations": 16,
+  "warmups": 1,
+  "work_wall_ns": 40442100,
+  "process_ns": 31250000.0,
+  "observed_peak_working_set_bytes": 12943360,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "11832741644813669221",
+  "growth": null
+}

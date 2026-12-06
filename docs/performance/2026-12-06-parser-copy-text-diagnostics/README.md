@@ -21,3 +21,8 @@ original extracted counter multisets. Its recomputation scratch is under the
 current plan's owned target directory. Captured collector files stay unchanged.
 Growth relocated-live bytes are upper bounds; profiled walls are not CPU.
 Ownership output_capacity includes inline storage and is not a heap-byte census.
+
+The separate ordinary archive adds12 counter-free CPU processes, bringing the
+complete slice to138 measured processes. Its107raw files and two non-measured
+build setup failures are independently pinned; these original102diagnostic
+attempts/773files are unchanged.

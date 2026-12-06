@@ -1,0 +1,7 @@
+{
+  "harness_commit": "5ba513c07240742f382daa01f96ad16731e7f5f5",
+  "product_commit": "b263f6db7b7f84f200f526e9175b8f9a2e5a2ff3",
+  "outcome": "compiler-succeeded-artifact-verifier-rejected",
+  "schema": 1,
+  "measured_parser_child": false
+}
