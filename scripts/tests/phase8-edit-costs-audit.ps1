@@ -1,5 +1,5 @@
 #Requires -Version 7.3
-param([string]$CpuEvidence,[string]$AllocationEvidence,[ValidateSet(1,2,3,4)][int]$Protocol=1,[string]$ScratchRoot,[switch]$ExpectedCpuSpeedup)
+param([string]$CpuEvidence,[string]$AllocationEvidence,[ValidateSet(1,2,3,4,5)][int]$Protocol=1,[string]$ScratchRoot,[switch]$ExpectedCpuSpeedup)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $helper=Join-Path $repo scripts/phase8-edit-costs-audit.ps1

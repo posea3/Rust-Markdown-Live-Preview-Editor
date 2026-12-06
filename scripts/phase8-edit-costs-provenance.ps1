@@ -23,7 +23,7 @@ function Get-Phase8EditCostSourcePins {
  return $pins
 }
 function Assert-Phase8EditCostProducer {
- param($Build,[string]$Repository,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param($Build,[string]$Repository,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  $commit=[string]$Build.source_commit
  $paths=@(Get-Phase8EditCostSources $Repository $commit)
  $driver='examples/ime-lab/src/edit_costs/driver.rs'
@@ -43,7 +43,7 @@ function Assert-Phase8EditCostProducer {
  }
 }
 function Read-Phase8EditCostBuild {
- param([string]$Manifest,[string]$Binary,[string]$Repository,[string]$Measurement,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([string]$Manifest,[string]$Binary,[string]$Repository,[string]$Measurement,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  $build=Get-Content -LiteralPath $Manifest -Raw|ConvertFrom-Json -AsHashtable
  $features=@(Get-Phase8EditCostFeatures $Measurement)-join ','
  if($build.schema-ne 1-or $build.protocol-ne $Protocol-or $build.measurement-cne $Measurement-or $build.features-cne $features-or $build.lock_sha256-cnotmatch '^[A-Fa-f0-9]{64}$'-or $build.recipe_sha256-cnotmatch '^[A-Fa-f0-9]{64}$'-or $build.binary_sha256-cne (Get-FileHash -LiteralPath $Binary).Hash){throw 'Edit-cost frozen build identity differs'}
@@ -51,13 +51,13 @@ function Read-Phase8EditCostBuild {
  return $build
 }
 function Get-Phase8EditCostFeatures {
- param([string]$Measurement,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([string]$Measurement,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  if($Measurement-ceq 'cpu'){@('edit-cost-profiling')}
  elseif($Measurement-ceq 'allocation'){@('allocation-profiling','edit-cost-allocation-profiling','edit-cost-profiling')}
  else{throw 'Edit-cost measurement kind differs'}
 }
 function Get-Phase8EditCostArtifact {
- param([AllowEmptyCollection()][string[]]$Lines,[string]$Measurement,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([AllowEmptyCollection()][string[]]$Lines,[string]$Measurement,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  $expected=@(Get-Phase8EditCostFeatures $Measurement -Protocol $Protocol)
  $records=@($Lines|ForEach-Object {$_|ConvertFrom-Json})
  $finished=@($records|Where-Object reason -CEQ build-finished)
@@ -72,7 +72,7 @@ function Get-Phase8EditCostArtifact {
  if($Protocol-ge 3){
   # The bin feature list alone does not identify the streaming parser path.
   $dependencies=@{mdedit_core=@('source-text-profiling');mdedit_markdown=@('cost-profiling');mdedit_live=@('cost-profiling');pulldown_cmark=@()}
-  if($Protocol-eq 4){$dependencies.pulldown_cmark=@('mdedit-storage-profiling')}
+  if($Protocol-ge 4){$dependencies.pulldown_cmark=@('mdedit-storage-profiling')}
   foreach($name in $dependencies.Keys){
    $matches=@($records|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq $name})
    if($matches.Count-ne 1){throw "Edit-cost Cargo dependency membership differs: $name"}

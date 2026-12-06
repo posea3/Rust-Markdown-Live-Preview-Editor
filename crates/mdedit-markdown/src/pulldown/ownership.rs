@@ -114,12 +114,25 @@ impl Counters {
         eprintln!("ownership-end,{call},complete");
     }
 }
-pub(super) fn measure(
+pub(super) trait OutputCapacity {
+    fn output_capacity(&self) -> usize;
+}
+impl OutputCapacity for String {
+    fn output_capacity(&self) -> usize {
+        self.capacity()
+    }
+}
+impl OutputCapacity for crate::metadata_text::MetadataText {
+    fn output_capacity(&self) -> usize {
+        self.storage_capacity()
+    }
+}
+pub(super) fn measure<T: OutputCapacity>(
     profile: Option<&Counters>,
     field: Field,
     input: Description,
-    work: impl FnOnce() -> String,
-) -> String {
+    work: impl FnOnce() -> T,
+) -> T {
     let Some(profile) = profile else {
         return work();
     };
@@ -130,7 +143,9 @@ pub(super) fn measure(
     let mut metric = cell.get();
     metric.calls += 1;
     metric.input_bytes += input.bytes;
-    metric.output_capacity += result.capacity();
+    // Capacity includes the fixed15-byte inline storage for private link text;
+    // it is not a heap-byte metric. The separate storage census distinguishes it.
+    metric.output_capacity += result.output_capacity();
     metric.requests = super::allocation::add_counts(metric.requests, requests);
     cell.set(metric);
     result

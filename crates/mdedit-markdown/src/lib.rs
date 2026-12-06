@@ -8,12 +8,16 @@
 
 mod block;
 #[cfg(feature = "cost-profiling")]
+#[doc(hidden)]
+pub mod copy_profile;
+#[cfg(feature = "cost-profiling")]
 pub mod cost_profile;
 mod delimiter;
 mod dialect;
 mod extension;
 mod fallible;
 mod metadata;
+mod metadata_text;
 mod obsidian;
 mod parser;
 mod pulldown;

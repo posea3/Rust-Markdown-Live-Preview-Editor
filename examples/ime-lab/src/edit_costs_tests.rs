@@ -278,7 +278,7 @@ fn both_edit_policies_match_fresh_frames_through_unicode_undo_redo() {
         let mut semantics = None;
         for baseline in [true, false] {
             mdedit_live::cost_profile::with_group_baseline(false, || {
-                mdedit_markdown::cost_profile::with_parser_baseline(baseline, || {
+                mdedit_markdown::cost_profile::with_text_baseline(baseline, || {
                     let mut session = EditorSession::new(&source).unwrap();
                     let mut state = LivePreviewState::new();
                     state.refresh(&session).unwrap();

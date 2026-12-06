@@ -1,0 +1,15 @@
+{
+  "fixture": "metadata-dense",
+  "route": "parse",
+  "policy": "baseline",
+  "mode": "allocation",
+  "iterations": 16,
+  "warmups": 1,
+  "work_wall_ns": 3940916200,
+  "process_ns": 2937500000,
+  "observed_peak_working_set_bytes": 90689536,
+  "requests": 8001152,
+  "bytes_allocated": 1277983344,
+  "syntax_digest": "5345822033529502042",
+  "growth": null
+}

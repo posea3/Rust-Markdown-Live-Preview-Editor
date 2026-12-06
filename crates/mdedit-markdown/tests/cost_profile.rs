@@ -205,3 +205,22 @@ fn parser_storage_policy_is_independent_nested_and_panic_safe() {
     assert!(!cost_profile::is_parser_baseline());
     assert!(!pulldown_cmark::mdedit_storage::is_baseline());
 }
+
+#[test]
+fn text_policy_is_independent_nested_and_panic_safe() {
+    use mdedit_markdown::cost_profile;
+    assert!(!cost_profile::is_text_baseline());
+    cost_profile::with_text_baseline(true, || {
+        assert!(cost_profile::is_text_baseline());
+        assert!(!cost_profile::is_parser_baseline());
+        assert!(!cost_profile::is_baseline());
+        let _ = std::panic::catch_unwind(|| {
+            cost_profile::with_text_baseline(false, || {
+                assert!(!cost_profile::is_text_baseline());
+                panic!("restore");
+            });
+        });
+        assert!(cost_profile::is_text_baseline());
+    });
+    assert!(!cost_profile::is_text_baseline());
+}
