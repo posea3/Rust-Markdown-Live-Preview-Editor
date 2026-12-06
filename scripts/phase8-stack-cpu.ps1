@@ -20,6 +20,30 @@ function Get-Phase8StackCpuSchedule {
   $seq++;[pscustomobject][ordered]@{sequence=$seq;fixture=$fixture;cycle=$cycle;variant=$variant;iterations=16;warmups=1;directory=('repro-{0:d2}-{1}-{2}'-f $seq,$variant,$fixture)}
  }}}
 }
+function Get-Phase8StackPdbIdentity {
+ param([byte[]]$Image,[byte[]]$Pdb)
+ # PE CodeView RSDS and MSF7 stream1 must name the same GUID and age.
+ if($Image.Length-lt 64-or [Text.Encoding]::ASCII.GetString($Image,0,2)-cne 'MZ'){throw 'PE signature differs'}
+ $pe=[BitConverter]::ToUInt32($Image,60);if($pe+264-gt $Image.Length-or [BitConverter]::ToUInt32($Image,$pe)-ne 0x4550){throw 'PE header differs'}
+ $sections=[BitConverter]::ToUInt16($Image,$pe+6);$opt=$pe+24;$optSize=[BitConverter]::ToUInt16($Image,$pe+20)
+ if([BitConverter]::ToUInt16($Image,$opt)-ne 0x20b){throw 'PE64 optional header differs'}
+ $rva=[BitConverter]::ToUInt32($Image,$opt+160);$size=[BitConverter]::ToUInt32($Image,$opt+164);$raw=-1
+ for($i=0;$i-lt $sections;$i++){$s=$opt+$optSize+40*$i;if($s+40-gt $Image.Length){throw 'PE sections truncated'};$va=[BitConverter]::ToUInt32($Image,$s+12);$n=[BitConverter]::ToUInt32($Image,$s+16);if($rva-ge $va-and $rva+$size-le $va+$n){$raw=[long][BitConverter]::ToUInt32($Image,$s+20)+$rva-$va}}
+ if($raw-lt 0-or $size-lt 28-or $size%28-or $raw+$size-gt $Image.Length){throw 'PE debug directory differs'}
+ $ids=@();for($i=0;$i-lt $size;$i+=28){if([BitConverter]::ToUInt32($Image,$raw+$i+12)-ne 2){continue};$p=[BitConverter]::ToUInt32($Image,$raw+$i+24);if($p+24-gt $Image.Length-or [Text.Encoding]::ASCII.GetString($Image,$p,4)-cne 'RSDS'){throw 'PE CodeView differs'};$ids+=@(([Convert]::ToHexString($Image[($p+4)..($p+19)]))+'-'+[BitConverter]::ToUInt32($Image,$p+20))}
+ if($ids.Count-ne 1-or $Pdb.Length-lt 56-or [Text.Encoding]::ASCII.GetString($Pdb,0,32)-cne "Microsoft C/C++ MSF 7.00`r`n$([char]26)DS`0`0`0"){throw 'PDB MSF signature differs'}
+ $block=[BitConverter]::ToUInt32($Pdb,32);$num=[BitConverter]::ToUInt32($Pdb,40);$dirSize=[BitConverter]::ToUInt32($Pdb,44);$map=[BitConverter]::ToUInt32($Pdb,52)
+ if($block-lt 512-or $block-gt 65536-or ($block-band ($block-1))-ne 0-or [long]$num*$block-ne $Pdb.Length-or $dirSize-lt 12-or $dirSize-gt $Pdb.Length){throw 'PDB block layout differs'}
+ $directory=[IO.MemoryStream]::new()
+ try{for($i=0;$i-lt [Math]::Ceiling($dirSize/[double]$block);$i++){$at=[long]$map*$block+4*$i;if($at+4-gt $Pdb.Length){throw 'PDB map truncated'};$b=[BitConverter]::ToUInt32($Pdb,$at);if($b-ge $num){throw 'PDB directory block differs'};$directory.Write($Pdb,$b*$block,[Math]::Min($block,$dirSize-$directory.Length))};$d=$directory.ToArray()}finally{$directory.Dispose()}
+ $streams=[BitConverter]::ToUInt32($d,0);if($streams-lt 2-or 4+4*$streams-gt $d.Length){throw 'PDB streams differ'}
+ $s0=[BitConverter]::ToUInt32($d,4);$s1=[BitConverter]::ToUInt32($d,8);$index=4+4*$streams+$(if($s0-eq [uint32]::MaxValue){0}else{4*[Math]::Ceiling($s0/[double]$block)})
+ if($s1-lt 28-or $index+4-gt $d.Length){throw 'PDB identity stream missing'};$b=[BitConverter]::ToUInt32($d,$index)
+ if($b-ge $num){throw 'PDB identity block differs'};$p=[long]$b*$block
+ $id=([Convert]::ToHexString($Pdb[($p+12)..($p+27)]))+'-'+[BitConverter]::ToUInt32($Pdb,$p+8)
+ if($id-cne $ids[0]){throw 'PE/PDB GUID or age differs'}
+ ([guid]::new([byte[]]$Pdb[($p+12)..($p+27)])).ToString('N').ToUpperInvariant()+'-'+[BitConverter]::ToUInt32($Pdb,$p+8)
+}
 function ConvertTo-Phase8StackWeight {
  param([string]$Text)
  [decimal]$n=0
