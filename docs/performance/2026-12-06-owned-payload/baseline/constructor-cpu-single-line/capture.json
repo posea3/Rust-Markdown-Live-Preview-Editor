@@ -1,0 +1,20 @@
+{
+  "run_id": "f2a4afec007a476a85f60c965cc0de9d",
+  "route": "constructor",
+  "pid": 4644,
+  "fixture": "single-line",
+  "source_commit": "f0d77895f7180d4babab8b58004e70ea565a90c8",
+  "formal": true,
+  "kind": "constructor-cpu",
+  "schema": 1,
+  "iterations": 32,
+  "policy": "baseline",
+  "binary_sha256": "5F7EF86CC25D0EC706531619BE18C4CADB3D1CF50EB52DD581DAC0E79E3632E2",
+  "started_utc": "2026-12-06T07:57:49.6986990+00:00",
+  "mode": "cpu",
+  "tool_sha256": {
+    "scripts/phase8-owned-payload.ps1": "A1AA63EF1C160DD9D2537C2CA599E482ED3A7BF66D8ABD494C239822CFEA4C60",
+    "scripts/profile-phase8-owned-payload.ps1": "6F0139BA5E8D54FC9F0304F6BBEEFEE4DA020CD7127EAABDE02157C8A03DE447"
+  },
+  "protocol": 1
+}

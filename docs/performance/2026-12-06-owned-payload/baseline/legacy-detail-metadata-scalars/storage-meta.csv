@@ -1,0 +1,7 @@
+"fixture","kind","sample","phase","call","category","complete","nodes","boxes","bytes"
+"metadata-scalars","sample","0","load","1","quote_other","True","12048","12048","1060224"
+"metadata-scalars","sample","0","load","1","list_other","True","12048","12048","1060224"
+"metadata-scalars","sample","0","load","1","code","True","24096","24096","2120448"
+"metadata-scalars","sample","0","edit","2","quote_other","True","12048","12048","1060224"
+"metadata-scalars","sample","0","edit","2","list_other","True","12047","12047","1060136"
+"metadata-scalars","sample","0","edit","2","code","True","24096","24096","2120448"

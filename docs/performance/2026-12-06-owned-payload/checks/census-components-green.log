@@ -1,0 +1,88 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.26s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-1c12e45e7d152a69.exe)
+
+running 2 tests
+test payload_profile::tests::post_interval_census_partitions_public_owned_strings_boxes_and_depth ... ok
+test payload_profile::tests::metadata_vectors_and_private_text_are_separate_from_public_strings ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.00s
+
+     Running tests\canonical_metadata_allocations.rs (target\debug\deps\canonical_metadata_allocations-9049763428d03647.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\compatibility.rs (target\debug\deps\compatibility-ba9fd7624308bf3a.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests\cost_profile.rs (target\debug\deps\cost_profile-22b4ae6e0be55abb.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\extension_configuration.rs (target\debug\deps\extension_configuration-a7ebfffca264723b.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests\extension_contract.rs (target\debug\deps\extension_contract-b0bb221178728280.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests\extension_failures.rs (target\debug\deps\extension_failures-3954b14988528b57.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+     Running tests\extension_registration.rs (target\debug\deps\extension_registration-b8304ee354b5d032.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests\math_paragraph_allocations.rs (target\debug\deps\math_paragraph_allocations-b2c630530e181809.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\parser_initialization_allocations.rs (target\debug\deps\parser_initialization_allocations-20172e450b5020b6.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\source_flatten_allocations.rs (target\debug\deps\source_flatten_allocations-58f81f750a66e71e.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\syntax_storage_allocations.rs (target\debug\deps\syntax_storage_allocations-db7ab1a755b6b424.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\parse_latency.rs (target\debug\examples\parse_latency-088e734fde90e74c.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running unittests examples\parser_profile.rs (target\debug\examples\parser_profile-d5d865ef4916281e.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+

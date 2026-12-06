@@ -1,6 +1,7 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-parser-storage-diagnostics.ps1)
 . (Join-Path $PSScriptRoot phase8-parser-copy-kernels.ps1)
+. (Join-Path $PSScriptRoot phase8-diagnostic-scratch.ps1)
 function Assert-Phase8ParserCopyTextInventory {
  param([string]$Directory,[string]$Repository)
  $root=[IO.Path]::GetFullPath($Directory);$boundary=[IO.Path]::GetFullPath($Repository).TrimEnd([IO.Path]::DirectorySeparatorChar)
@@ -162,11 +163,11 @@ function Test-Phase8ParserCopyTextDiagnostics {
    if($processes.Count-ne 6-or @($processes|Where-Object {$_.status-cne 'completed'-or $_.exit_code-ne '0'-or $_.samples_requested-ne '1'-or $_.warmups-ne '0'-or $_.layout-cne 'False'}).Count){throw 'Parser copy standalone process guard differs'}
    foreach($p in $processes){$semantic.Add([pscustomobject]@{variant=$variant;mode=$mode;fixture=$p.fixture;rows=@(Import-Csv (Join-Path $dir ($p.fixture+'.csv')))})}
    if($mode-ceq 'detail'){
-    $scratch=Join-Path $Repository ('target/phase-08-parser-copy-text-costs/recompute-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $scratch -Force|Out-Null
+    Invoke-Phase8DiagnosticScratch $Repository (Join-Path $Repository target/phase8-audit-scratch/parser-copy) { param($scratch)
     $inputs=@('processes.csv')+@($processes|ForEach-Object {$_.fixture+'.csv';$_.fixture+'.stages.log'})
     foreach($file in $inputs){Copy-Item -LiteralPath (Join-Path $dir $file) -Destination $scratch}
     foreach($tool in 'allocations','init-allocations','ownership','builder','storage'){& (Join-Path $Repository ('scripts/extract-phase8-'+$tool+'.ps1')) -Directory $scratch|Out-Null}
-    foreach($file in Get-ChildItem -LiteralPath $scratch -File|Where-Object {$_.Name-cnotin $inputs}){
+    foreach($file in Get-ChildItem -LiteralPath $scratch -File|Where-Object {$_.Name-cnotin $inputs-and $_.Name-cne '.phase8-diagnostic-scratch'}){
      $original=Join-Path $dir $file.Name
      if((Get-Content $file.FullName -TotalCount 1)-cne (Get-Content $original -TotalCount 1)){throw 'Parser copy derived counter header differs'}
      $a=@(Import-Csv $file.FullName|ForEach-Object {$_|ConvertTo-Json -Compress});$b=@(Import-Csv $original|ForEach-Object {$_|ConvertTo-Json -Compress})
@@ -175,6 +176,7 @@ function Test-Phase8ParserCopyTextDiagnostics {
     $shape=@(Import-Csv (Join-Path $scratch init-shape.csv));$init=@(Import-Csv (Join-Path $scratch init-allocations.csv))
     if($shape.Count-ne 12){throw 'Parser copy constructor frame membership differs'}
     foreach($s in $shape){$tree=@($init|Where-Object {$_.fixture-ceq $s.fixture-and $_.phase-ceq $s.phase-and $_.stage-ceq 'tree_nodes'});if($s.node_bytes-ne '48'-or [long]$s.node_capacity-ne (Get-Phase8ParserStorageCapacity ([long]$s.nodes) candidate)-or $tree.Count-ne 1-or [long]$tree[0].bytes_allocated-ne [long]$s.node_capacity*48){throw 'Parser copy constructor capacity/request model differs'}}
+    }
    }
   }
  }

@@ -13,9 +13,17 @@ pub struct GrowthProfile {
     pub requested_capacity_bytes: u64,
     pub initial_wall_ns: u64,
     pub growth_wall_ns: u64,
+    pub reserve_call_wall_ns: u64,
+    pub push_call_wall_ns: u64,
     pub overflowed: bool,
 }
 impl GrowthProfile {
+    pub(crate) fn phases(&mut self, reserve: u128, push: u128) {
+        let reserve = self.nanos(reserve);
+        let push = self.nanos(push);
+        self.add(|s| &mut s.reserve_call_wall_ns, reserve);
+        self.add(|s| &mut s.push_call_wall_ns, push);
+    }
     pub(crate) fn initial(capacity: usize, node_bytes: usize, wall: u128) -> Self {
         let mut result = Self {
             node_bytes: node_bytes as u64,
@@ -67,6 +75,16 @@ impl GrowthProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn explicit_reserve_and_push_calls_are_separate_saturating_wall_observations() {
+        let mut p = GrowthProfile::initial(128, 48, 1);
+        p.phases(7, 3);
+        p.phases(11, 5);
+        assert_eq!((p.reserve_call_wall_ns, p.push_call_wall_ns), (18, 8));
+        p.phases(u128::MAX, 0);
+        assert!(p.overflowed);
+        assert_eq!(p.reserve_call_wall_ns, u64::MAX);
+    }
     #[test]
     fn relocation_distinguishes_in_place_and_marks_overflow() {
         let mut p = GrowthProfile::initial(128, 48, 7);

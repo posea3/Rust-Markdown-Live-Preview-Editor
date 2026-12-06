@@ -1,0 +1,87 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.28s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-1c12e45e7d152a69.exe)
+
+running 79 tests
+test block::tests::rejects_revision_mismatch ... ok
+test block::tests::duplicate_insert_does_not_steal_existing_exact_id ... ok
+test block::tests::edited_block_keeps_id_but_changes_fingerprint ... ok
+test block::tests::assigns_distinct_ids_to_top_level_blocks ... ok
+test block::tests::rejects_source_length_mismatch_even_when_revision_matches ... ok
+test block::tests::unchanged_blocks_keep_ids_when_a_block_is_inserted_before_them ... ok
+test delimiter::tests::escaped_source_that_is_not_markup_produces_no_wrapper_delimiters ... ok
+test delimiter::tests::block_quote_markers_never_include_fenced_code_content ... ok
+test delimiter::tests::invalid_link_destination_does_not_leave_label_delimiters ... ok
+test delimiter::tests::rejects_revision_mismatch ... ok
+test delimiter::tests::resolves_atx_and_setext_heading_markers ... ok
+test delimiter::tests::resolves_autolink_markers_without_hiding_the_url_text ... ok
+test delimiter::tests::resolves_block_quote_and_list_markers ... ok
+test delimiter::tests::resolves_inline_link_label_and_destination_syntax ... ok
+test delimiter::tests::resolves_variable_length_inline_code_fences ... ok
+test delimiter::tests::resolves_nested_emphasis_strong_and_strikethrough_markers ... ok
+test dialect::tests::commonmark_keeps_extensions_disabled ... ok
+test dialect::tests::gfm_enables_the_expected_editor_extensions ... ok
+test delimiter::tests::unsupported_wikilinks_produce_no_partial_delimiters ... ok
+test dialect::tests::obsidian_enables_standard_features_used_by_obsidian ... ok
+test extension::configuration_tests::configuration_id_exhaustion_never_reuses_the_last_id ... ok
+test extension::indexed_tests::issues_keep_first_acceptance_and_first_protected_syntax_precedence ... ok
+test extension::indexed_tests::prevalidation_failure_and_panic_keep_observable_callback_traces ... ok
+test extension::indexed_tests::real_obsidian_and_deliberate_nested_crossing_claims_match_parent_snapshots ... ok
+test extension::kept_conflict_metadata_has_compact_layout ... ok
+test metadata_text::tests::boxed_and_upstream_inline_inputs_remain_owned ... ok
+test metadata_text::tests::upstream_inline_links_borrow_destinations_but_already_own_titles ... ok
+test metadata_text::tests::utf8_boundaries_nul_ownership_clone_and_debug_are_value_based ... ok
+test obsidian::tests::block_id_requires_whitespace_and_obsidian_id_characters ... ok
+test obsidian::tests::callout_title_is_crlf_neutral ... ok
+test obsidian::tests::does_not_scan_obsidian_markup_inside_code_or_html ... ok
+test extension::indexed_tests::disjoint_queries_remain_bounded_after_reverse_activation ... ok
+test obsidian::tests::highlight_can_contain_a_wikilink_when_both_are_composable ... ok
+test obsidian::tests::nested_callout_marker_is_recognized ... ok
+test obsidian::tests::scans_highlights_comments_callouts_and_block_ids ... ok
+test obsidian::tests::scans_obsidian_wikilinks_aliases_headings_blocks_and_embeds ... ok
+test payload_profile::tests::metadata_vectors_and_private_text_are_separate_from_public_strings ... ok
+test payload_profile::tests::post_interval_census_partitions_public_owned_strings_boxes_and_depth ... ok
+test pulldown::buffered::tests::deep_frames_and_early_fallback_match_the_legacy_builder ... ok
+test pulldown::buffered::tests::deep_midpoint_returns_to_geometric_growth_and_preserves_owned_order ... ok
+test pulldown::buffered::tests::one_buffer_can_finish_repeated_inline_spilled_and_empty_frames ... ok
+test pulldown::buffered::tests::sixteen_frame_window_has_exact_small_children_and_legacy_deep_fallback ... ok
+test pulldown::latency_kernel_tests::tag_payload_latency_kernel ... ignored, manual release-only constructor wall-time diagnostic
+test pulldown::buffered::tests::small_and_spilled_children_keep_owned_values_and_order ... ok
+test pulldown::storage_tests::malformed_events_preserve_first_fallback_and_stop_consuming ... ok
+test pulldown::tests::commonmark_builds_nested_source_mapped_tree ... ok
+test extension::indexed_tests::generated_full_snapshots_preserve_order_attributes_protection_and_invalid_ranges ... ok
+test pulldown::tests::gfm_dialect_enables_tables_tasks_and_strikethrough ... ok
+test pulldown::tests::horizontal_rule_keeps_an_exact_source_mapped_leaf ... ok
+test pulldown::tests::image_nodes_keep_exact_source_and_link_metadata ... ok
+test pulldown::tests::invalid_adapter_range_falls_back_to_raw_source ... ok
+test pulldown::tests::malformed_markdown_remains_safe_and_source_mapped ... ok
+test pulldown::tests::math_nodes_keep_exact_source_ranges_and_content ... ok
+test pulldown::tests::mismatched_end_event_falls_back_instead_of_panicking ... ok
+test pulldown::tests::parser_owned_metadata_is_preserved_without_pulldown_types ... ok
+test pulldown::tests::task_list_markers_keep_exact_source_ranges_and_checked_state ... ok
+test pulldown::vendor_tests::broken_link_callback_arguments_order_results_and_early_drop_match_upstream ... ok
+test pulldown::storage_tests::full_syntax_matches_parent_across_dialects_metadata_unicode_and_generated_markup ... ok
+test pulldown::vendor_tests::full_events_offsets_iterator_forms_and_exhaustion_match_untouched_upstream ... ok
+test pulldown::vendor_tests::kernel_benchmark_options_match_obsidian_dialect ... ok
+test reconcile::tests::accepted_snapshot_remains_project_owned_and_source_mapped ... ok
+test reconcile::tests::accepts_current_raw_fallback_as_safe_parse_result ... ok
+test reconcile::tests::accepts_latest_result_for_current_document ... ok
+test reconcile::tests::configuration_invalidation_rejects_old_results_and_clears_current ... ok
+test reconcile::tests::discards_result_when_document_advanced ... ok
+test reconcile::tests::later_request_supersedes_earlier_result_even_for_same_revision ... ok
+test reconcile::tests::mismatched_ticket_result_is_an_error_not_a_stale_discard ... ok
+test syntax::metadata_storage_tests::canonical_value_transitions_keep_default_none_const_equality_and_owned_data ... ok
+test syntax::metadata_storage_tests::finite_scalar_and_empty_payloads_keep_values_without_metadata_boxes ... ok
+test syntax::metadata_storage_tests::math_first_paragraphs_keep_empty_wide_unicode_order_and_plain_policy ... ok
+test syntax::metadata_storage_tests::nonempty_public_strings_and_uncommon_values_remain_independently_owned ... ok
+test syntax::storage_tests::child_hints_preserve_wide_and_mixed_growth_order ... ok
+test syntax::storage_tests::cloned_heading_keeps_owned_metadata_after_original_is_dropped ... ok
+test syntax::storage_tests::list_item_child_storage_is_bounded_for_one_or_two_children_and_wide_items_stay_exact ... ok
+test syntax::storage_tests::metadata_const_access_and_explicit_none_remain_canonical ... ok
+test syntax::storage_tests::metadata_storage_preserves_compact_and_pretty_debug_contract ... ok
+test syntax::storage_tests::narrow_container_storage_is_bounded_and_const_construction_stays_available ... ok
+test pulldown::vendor_tests::growing_tree_capacity_boundaries_match_upstream_events_and_ranges ... ok
+test extension::indexed_tests::overlap_index_matches_all_small_subsets_activation_orders_and_predicates ... ok
+
+test result: ok. 78 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.83s
+

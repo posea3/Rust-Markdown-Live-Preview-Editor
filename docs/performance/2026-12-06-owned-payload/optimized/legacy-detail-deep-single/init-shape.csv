@@ -1,0 +1,3 @@
+"fixture","kind","sample","phase","call","complete","source_bytes","node_bytes","nodes","node_capacity","spine_capacity","link_capacity","cow_capacity","alignment_capacity","heading_capacity"
+"deep-single","sample","0","load","1","True","1000000","48","410257","524288","16","0","0","0","0"
+"deep-single","sample","0","edit","2","True","1000001","48","410245","524288","16","0","0","0","0"

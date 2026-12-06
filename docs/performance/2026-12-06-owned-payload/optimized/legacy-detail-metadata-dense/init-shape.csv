@@ -1,0 +1,3 @@
+"fixture","kind","sample","phase","call","complete","source_bytes","node_bytes","nodes","node_capacity","spine_capacity","link_capacity","cow_capacity","alignment_capacity","heading_capacity"
+"metadata-dense","sample","0","load","1","True","1000010","48","750005","786432","4","0","4","0","0"
+"metadata-dense","sample","0","edit","2","True","1000011","48","750006","786432","4","0","4","0","0"
