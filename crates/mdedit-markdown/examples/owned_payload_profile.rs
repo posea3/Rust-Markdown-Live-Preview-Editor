@@ -202,3 +202,29 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("DONE,1,{run}");
     Ok(())
 }
+
+#[cfg(test)]
+mod payload_tests {
+    use super::phase8_fixture::Fixture;
+    #[test]
+    fn owned_payload_families_are_fixed_megabyte_sources() {
+        for (name, digest) in [
+            ("metadata-scalars", 13_093_739_464_081_912_405_u64),
+            ("deep-single", 17_458_143_016_544_949_631),
+            ("deep-wide", 6_096_538_394_494_865_189),
+        ] {
+            let fixture = Fixture::from_name(name).expect("payload fixture missing");
+            assert_eq!(fixture.name(), name);
+            assert_eq!(fixture.source().len(), 1_000_000);
+            assert_eq!(
+                fixture
+                    .source()
+                    .bytes()
+                    .fold(0xcbf29ce484222325_u64, |hash, byte| (hash
+                        ^ u64::from(byte))
+                    .wrapping_mul(0x100000001b3)),
+                digest
+            );
+        }
+    }
+}

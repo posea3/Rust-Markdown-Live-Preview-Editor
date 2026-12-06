@@ -1,4 +1,4 @@
-//! Bounded shallow child buffers; deep frames keep the original Vec path.
+//! Bounded child buffers; frames deeper than the window keep the original Vec path.
 use super::{
     Event, OpenNode, Range, RawFallbackReason, Revision, SyntaxKind, SyntaxNode, SyntaxSnapshot,
     TextRange, TextSize, checked_range, node_from_event, node_from_tag,
@@ -6,7 +6,7 @@ use super::{
 #[cfg(feature = "parse-allocation-profiling")]
 use super::{builder, ownership};
 
-const DEPTH: usize = 8;
+const DEPTH: usize = 16;
 const INLINE: usize = 4;
 
 #[derive(Default)]
@@ -319,5 +319,59 @@ mod tests {
             assert!(buffer.spilled.is_empty());
             assert!(buffer.inline.iter().all(Option::is_none));
         }
+    }
+
+    #[cfg(feature = "payload-diagnostics")]
+    #[test]
+    fn sixteen_frame_window_has_exact_small_children_and_legacy_deep_fallback() {
+        for depth in [8, 14, 15, 16, 17, 257] {
+            for count in [0, 1, 4, 5, 33] {
+                let mut events = vec![(Event::Start(Tag::Paragraph), 0..1); depth];
+                for _ in 0..count {
+                    events.push((Event::Text("x".into()), 0..1));
+                }
+                events.extend(vec![(Event::End(TagEnd::Paragraph), 0..1); depth]);
+                let old = super::super::build_snapshot_legacy(
+                    Revision::initial(),
+                    "x",
+                    events.clone(),
+                    #[cfg(feature = "parse-allocation-profiling")]
+                    None,
+                    #[cfg(feature = "parse-allocation-profiling")]
+                    None,
+                );
+                let new = build(
+                    Revision::initial(),
+                    "x",
+                    events,
+                    #[cfg(feature = "parse-allocation-profiling")]
+                    None,
+                    #[cfg(feature = "parse-allocation-profiling")]
+                    None,
+                );
+                assert_eq!(old.root(), new.root());
+                assert_eq!(old.status(), new.status());
+                let mut node = new.root();
+                for _ in 0..depth {
+                    node = &node.children()[0];
+                }
+                assert_eq!(node.children().len(), count);
+                if depth < 16 && count <= 4 {
+                    assert_eq!(node.child_capacity(), count, "depth={depth},count={count}");
+                } else if depth >= 16 {
+                    let mut legacy = old.root();
+                    for _ in 0..depth {
+                        legacy = &legacy.children()[0];
+                    }
+                    assert_eq!(node.child_capacity(), legacy.child_capacity());
+                }
+            }
+        }
+        #[cfg(target_pointer_width = "64")]
+        {
+            assert_eq!(size_of::<OpenNode>(), 56);
+            assert_eq!(size_of::<[Children; DEPTH]>(), 3584);
+        }
+        assert!(size_of::<[Children; DEPTH]>() <= 4096);
     }
 }

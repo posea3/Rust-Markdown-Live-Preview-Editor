@@ -19,7 +19,7 @@ foreach($kind in 'parse-cpu','parse-allocation','constructor-cpu','constructor-g
    if($kind.StartsWith('legacy-',[StringComparison]::Ordinal)){
     & (Join-Path $PSScriptRoot profile-phase8-owned-pipeline.ps1) -Fixtures @($fixture) -Samples 1 -Warmups 0 -NoLayout -BinaryPath $binary -OutputDirectory $dir
     $p=@(Import-Csv (Join-Path $dir processes.csv));if($p.Count-ne 1-or $p[0].status-cne 'completed'-or $p[0].exit_code-ne '0'){throw 'Owned payload legacy process failed'}
-    foreach($extract in 'allocations','init-allocations','ownership','builder','storage'){& (Join-Path $PSScriptRoot ('extract-phase8-'+$extract+'.ps1')) -Directory $dir|Out-Null}
+    if($kind-ceq 'legacy-detail'){foreach($extract in 'allocations','init-allocations','ownership','builder','storage'){& (Join-Path $PSScriptRoot ('extract-phase8-'+$extract+'.ps1')) -Directory $dir|Out-Null}}
    }else{
     $iterations=if($kind-ceq 'parse-cpu'){16}elseif($kind-ceq 'constructor-cpu'){32}else{1}
     & (Join-Path $PSScriptRoot profile-phase8-owned-payload.ps1) -Binary $binary -BuildManifest (Join-Path $buildRoot ($kind+'-build.json')) -Directory $dir -Fixture $fixture -Route $build.route -Policy $Policy -Iterations $iterations
