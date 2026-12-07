@@ -59,7 +59,7 @@ fn emit_proof(
     } = state.edit_cost_proof(session, expected, caret)?;
     let status = if projected { "projected" } else { "raw" };
     println!(
-        "PROOF,3,{},{kind},{sample},{point},{},{},{caret},{source_digest},{},{display_digest},{projection_digest},{caret_digest},{stops},{widgets},{affinity_checks},{projected_bytes},{projection_capacity},{stop_capacity},{status},{widget_heap_bytes},{display_capacity},{reveal_heap_bytes},{extension_heap_bytes},{extension_digest}",
+        "PROOF,4,{},{kind},{sample},{point},{},{},{caret},{source_digest},{},{display_digest},{projection_digest},{caret_digest},{stops},{widgets},{affinity_checks},{projected_bytes},{projection_capacity},{stop_capacity},{status},{widget_heap_bytes},{display_capacity},{reveal_heap_bytes},{extension_heap_bytes},{extension_digest}",
         config.run_id,
         session.document().revision().get(),
         expected.len(),
@@ -78,8 +78,10 @@ pub(crate) fn maybe_run() -> Result<bool, Box<dyn Error>> {
         return Ok(false);
     }
     let config = Config::parse(&args)?;
-    mdedit_live::cost_profile::with_group_baseline(config.policy == "baseline", || {
-        mdedit_markdown::cost_profile::with_baseline(config.policy == "baseline", || run(config))
+    mdedit_live::cost_profile::with_group_baseline(false, || {
+        mdedit_markdown::cost_profile::with_parser_baseline(config.policy == "baseline", || {
+            run(config)
+        })
     })?;
     Ok(true)
 }
@@ -98,7 +100,7 @@ fn run(config: Config) -> Result<(), Box<dyn Error>> {
     let source_digest = digest_bytes(original.as_bytes());
     let role = if config.stages { "stages" } else { "total" };
     println!(
-        "HELLO,3,{},{},{},{role},{},{},{},{source_digest},{},{}",
+        "HELLO,4,{},{},{},{role},{},{},{},{source_digest},{},{}",
         config.run_id,
         std::process::id(),
         config.fixture,
@@ -128,7 +130,7 @@ fn run(config: Config) -> Result<(), Box<dyn Error>> {
     capture::context("control", 0);
     measure("control_empty", || std::hint::black_box(()));
     capture::finish_root();
-    println!("CONTROL,3,{},empty,0", config.run_id);
+    println!("CONTROL,4,{},empty,0", config.run_id);
     capture::context("control", 1);
     let busy = measure("control_busy", || {
         let start = Instant::now();
@@ -139,14 +141,14 @@ fn run(config: Config) -> Result<(), Box<dyn Error>> {
         value
     });
     capture::finish_root();
-    println!("CONTROL,3,{},busy,{busy}", config.run_id);
+    println!("CONTROL,4,{},busy,{busy}", config.run_id);
     capture::context("control", 2);
     let heap = measure("control_heap", || {
         let bytes = std::hint::black_box(vec![0x5a_u8; 4096]);
         digest_bytes(&bytes)
     });
     capture::finish_root();
-    println!("CONTROL,3,{},heap,{heap}", config.run_id);
+    println!("CONTROL,4,{},heap,{heap}", config.run_id);
     let snapshot = session.document().snapshot();
     capture::context("control", 3);
     let flattened = measure("flatten", || std::hint::black_box(snapshot.text()));
@@ -155,7 +157,7 @@ fn run(config: Config) -> Result<(), Box<dyn Error>> {
         return Err("Edit-cost isolated source copy differs".into());
     }
     println!(
-        "CONTROL,3,{},flatten,{}",
+        "CONTROL,4,{},flatten,{}",
         config.run_id,
         digest_bytes(flattened.as_bytes())
     );
@@ -216,7 +218,7 @@ fn run(config: Config) -> Result<(), Box<dyn Error>> {
     mdedit_markdown::cost_profile::set_observer(previous_markdown);
     capture::uninstall();
     println!(
-        "DONE,3,{},{},{}",
+        "DONE,4,{},{},{}",
         config.run_id, config.samples, config.warmups
     );
     io::stdout().flush()?;

@@ -90,6 +90,9 @@ mod firstpass;
 mod linklabel;
 #[cfg(feature = "mdedit-profiling")]
 mod mdedit_profile;
+#[cfg(feature = "mdedit-storage-profiling")]
+#[doc(hidden)]
+pub mod mdedit_storage;
 
 #[cfg(feature = "mdedit-allocation-profiling")]
 mod mdedit_allocations;

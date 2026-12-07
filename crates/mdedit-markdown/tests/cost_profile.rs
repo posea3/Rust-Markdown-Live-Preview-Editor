@@ -183,3 +183,25 @@ fn scan_buffer_reuse_matches_heap_policy_for_dense_and_conflicting_input() {
         assert!(after.profile_heap_capacity() < before.profile_heap_capacity());
     }
 }
+#[test]
+fn parser_storage_policy_is_independent_nested_and_panic_safe() {
+    use mdedit_markdown::cost_profile;
+    assert!(!cost_profile::is_parser_baseline());
+    cost_profile::with_parser_baseline(true, || {
+        assert!(cost_profile::is_parser_baseline());
+        assert!(pulldown_cmark::mdedit_storage::is_baseline());
+        assert!(!cost_profile::is_baseline());
+        cost_profile::with_parser_baseline(false, || {
+            assert!(!cost_profile::is_parser_baseline());
+            assert!(!pulldown_cmark::mdedit_storage::is_baseline());
+        });
+        assert!(cost_profile::is_parser_baseline());
+        let _ = std::panic::catch_unwind(|| {
+            cost_profile::with_parser_baseline(false, || panic!("restore"));
+        });
+        assert!(cost_profile::is_parser_baseline());
+        assert!(pulldown_cmark::mdedit_storage::is_baseline());
+    });
+    assert!(!cost_profile::is_parser_baseline());
+    assert!(!pulldown_cmark::mdedit_storage::is_baseline());
+}

@@ -108,7 +108,7 @@ impl State {
         }
         writeln!(
             io::stdout().lock(),
-            "{point},3,{},{seq},{parent},{stage},{},{}",
+            "{point},4,{},{seq},{parent},{stage},{},{}",
             self.run_id,
             self.kind,
             self.sample
@@ -315,7 +315,7 @@ pub(super) fn finish_root() {
             let s = record.source;
             write!(
                 output,
-                "ROW,3,{},{},{},{},{},{},{}",
+                "ROW,4,{},{},{},{},{},{},{}",
                 state.run_id,
                 record.seq,
                 record.parent,

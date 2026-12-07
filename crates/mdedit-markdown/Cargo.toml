@@ -9,7 +9,7 @@ repository.workspace = true
 
 [features]
 # Numeric actual-host diagnostics; no logs or event buffering.
-cost-profiling = []
+cost-profiling = ["pulldown-cmark/mdedit-storage-profiling"]
 # Diagnostic serial scan timings; omitted from default builds.
 extension-profiling = []
 # Buffered event diagnostics; normal parsing remains streaming.

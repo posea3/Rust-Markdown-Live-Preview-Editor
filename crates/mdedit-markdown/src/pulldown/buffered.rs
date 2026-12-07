@@ -1,0 +1,263 @@
+//! Bounded shallow child buffers; deep frames keep the original Vec path.
+use super::{
+    Event, OpenNode, Range, RawFallbackReason, Revision, SyntaxKind, SyntaxNode, SyntaxSnapshot,
+    TextRange, TextSize, checked_range, node_from_event, node_from_tag,
+};
+#[cfg(feature = "parse-allocation-profiling")]
+use super::{builder, ownership};
+
+const DEPTH: usize = 8;
+const INLINE: usize = 4;
+
+#[derive(Default)]
+struct Children {
+    inline: [Option<SyntaxNode>; INLINE],
+    len: usize,
+    spilled: Vec<SyntaxNode>,
+}
+impl Children {
+    fn push(&mut self, child: SyntaxNode) {
+        if self.spilled.capacity() != 0 {
+            self.spilled.push(child);
+        } else if self.len < INLINE {
+            self.inline[self.len] = Some(child);
+            self.len += 1;
+        } else {
+            let mut values = Vec::with_capacity(INLINE * 2);
+            for value in &mut self.inline {
+                values.push(value.take().expect("buffered child exists"));
+            }
+            values.push(child);
+            self.spilled = values;
+        }
+    }
+    fn finish(mut self) -> Vec<SyntaxNode> {
+        if self.spilled.capacity() != 0 {
+            return self.spilled;
+        }
+        let mut values = Vec::with_capacity(self.len);
+        for value in &mut self.inline[..self.len] {
+            values.push(value.take().expect("buffered child exists"));
+        }
+        values
+    }
+}
+
+pub(super) fn build<'a>(
+    revision: Revision,
+    source: &'a str,
+    events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
+    #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
+    #[cfg(feature = "parse-allocation-profiling")] builder_profile: Option<&builder::Counters>,
+) -> SyntaxSnapshot {
+    #[cfg(feature = "cost-profiling")]
+    let mut work = crate::cost_profile::ParseWork {
+        events: 0,
+        nodes: 1,
+    };
+    let Ok(source_len) = TextSize::try_from_usize(source.len()) else {
+        unreachable!("DocumentSnapshot already enforces the mdedit source-size limit");
+    };
+    let whole_range =
+        TextRange::new(TextSize::ZERO, source_len).expect("whole source range is ordered");
+    // Keep OpenNode and its heap Vec identical to the legacy baseline. Only a
+    // fixed number of shallow frames use extra stack scratch.
+    let mut children: [Children; DEPTH] = std::array::from_fn(|_| Children::default());
+    let mut stack = builder_work!(
+        builder_profile,
+        Stack,
+        vec![OpenNode {
+            node: SyntaxNode::new(SyntaxKind::Document, whole_range),
+            expected_end: None
+        }]
+    );
+    for (event, byte_range) in events {
+        #[cfg(feature = "cost-profiling")]
+        {
+            work.events += 1;
+        }
+        let Some(range) = checked_range(source, byte_range) else {
+            return SyntaxSnapshot::raw_fallback(
+                revision,
+                source_len,
+                RawFallbackReason::InvalidSourceRange,
+            );
+        };
+        let child = match event {
+            Event::Start(tag) => {
+                #[cfg(feature = "cost-profiling")]
+                {
+                    work.nodes += 1;
+                }
+                let expected_end = tag.to_end();
+                let node = builder_work!(
+                    builder_profile,
+                    Payload,
+                    node_from_tag(
+                        tag,
+                        range,
+                        #[cfg(feature = "parse-allocation-profiling")]
+                        profile
+                    )
+                );
+                builder_work!(
+                    builder_profile,
+                    Stack,
+                    stack.push(OpenNode {
+                        node,
+                        expected_end: Some(expected_end)
+                    })
+                );
+                continue;
+            }
+            Event::End(end) => {
+                if stack.len() == 1 {
+                    return SyntaxSnapshot::raw_fallback(
+                        revision,
+                        source_len,
+                        RawFallbackReason::UnbalancedEvents,
+                    );
+                }
+                let mut open = stack.pop().expect("non-root frame exists");
+                if open.expected_end != Some(end) {
+                    return SyntaxSnapshot::raw_fallback(
+                        revision,
+                        source_len,
+                        RawFallbackReason::MismatchedEndTag,
+                    );
+                }
+                let depth = stack.len();
+                if depth < DEPTH {
+                    let values = builder_work!(
+                        builder_profile,
+                        Children,
+                        std::mem::take(&mut children[depth]).finish()
+                    );
+                    open.node = open.node.with_children(values);
+                }
+                open.node
+            }
+            leaf => {
+                #[cfg(feature = "cost-profiling")]
+                {
+                    work.nodes += 1;
+                }
+                builder_work!(
+                    builder_profile,
+                    Payload,
+                    node_from_event(
+                        leaf,
+                        range,
+                        #[cfg(feature = "parse-allocation-profiling")]
+                        profile
+                    )
+                )
+            }
+        };
+        let depth = stack.len() - 1;
+        builder_work!(builder_profile, Children, {
+            if depth < DEPTH {
+                children[depth].push(child);
+            } else {
+                stack
+                    .last_mut()
+                    .expect("document root remains")
+                    .node
+                    .push_child(child);
+            }
+        });
+    }
+    if stack.len() != 1 {
+        return SyntaxSnapshot::raw_fallback(
+            revision,
+            source_len,
+            RawFallbackReason::UnbalancedEvents,
+        );
+    }
+    let root = stack.pop().expect("document root exists").node;
+    let values = builder_work!(
+        builder_profile,
+        Children,
+        std::mem::take(&mut children[0]).finish()
+    );
+    SyntaxSnapshot::parsed(revision, source_len, root.with_children(values))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::SyntaxMetadata;
+    use pulldown_cmark::{Tag, TagEnd};
+
+    #[test]
+    fn small_and_spilled_children_keep_owned_values_and_order() {
+        let range = TextRange::new(TextSize::ZERO, TextSize::new(1)).unwrap();
+        for n in [0_usize, 1, 2, 3, 4, 5, 257] {
+            let mut values = Children::default();
+            let mut expected = Vec::new();
+            for i in 0..n {
+                let node = SyntaxNode::new(SyntaxKind::InlineCode, range).with_metadata(
+                    SyntaxMetadata::InlineCode {
+                        content: format!("한글-{i}"),
+                    },
+                );
+                expected.push(node.clone());
+                values.push(node);
+            }
+            let actual = values.finish();
+            assert_eq!(actual, expected);
+            assert_eq!(actual.clone(), expected);
+            assert!(actual.capacity() <= n.max(1).next_power_of_two());
+        }
+        if cfg!(target_pointer_width = "64") {
+            assert_eq!(size_of::<OpenNode>(), 56);
+        }
+        assert!(size_of::<[Children; DEPTH]>() <= 4096);
+    }
+
+    #[test]
+    fn deep_frames_and_early_fallback_match_the_legacy_builder() {
+        let mut nested = Vec::new();
+        for _ in 0..257 {
+            nested.push((Event::Start(Tag::Paragraph), 0..1));
+        }
+        nested.push((Event::Text("x".into()), 0..1));
+        for _ in 0..257 {
+            nested.push((Event::End(TagEnd::Paragraph), 0..1));
+        }
+        for events in [
+            nested,
+            vec![(Event::End(TagEnd::Paragraph), 0..1)],
+            vec![
+                (Event::Start(Tag::Strong), 0..1),
+                (Event::End(TagEnd::Paragraph), 0..1),
+            ],
+            vec![
+                (Event::Start(Tag::Paragraph), 0..1),
+                (Event::Text("x".into()), 0..2),
+            ],
+            vec![(Event::Start(Tag::Paragraph), 0..1)],
+        ] {
+            let old = super::super::build_snapshot_legacy(
+                Revision::initial(),
+                "x",
+                events.clone(),
+                #[cfg(feature = "parse-allocation-profiling")]
+                None,
+                #[cfg(feature = "parse-allocation-profiling")]
+                None,
+            );
+            let new = build(
+                Revision::initial(),
+                "x",
+                events,
+                #[cfg(feature = "parse-allocation-profiling")]
+                None,
+                #[cfg(feature = "parse-allocation-profiling")]
+                None,
+            );
+            assert_eq!(old.status(), new.status());
+            assert_eq!(old.root(), new.root());
+        }
+    }
+}

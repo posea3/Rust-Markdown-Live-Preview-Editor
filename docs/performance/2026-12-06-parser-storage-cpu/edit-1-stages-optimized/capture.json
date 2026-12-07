@@ -1,0 +1,17 @@
+{
+  "warmups": 0,
+  "fixture": "mixed-1mb",
+  "started_utc": "2026-12-05T15:46:05.7990736+00:00",
+  "samples": 1,
+  "formal": true,
+  "binary_sha256": "CBFCEBD651BDFB9E6E0AE094113C9DC5E58C7EF736042E7A562B81606A554F6B",
+  "measurement": "cpu",
+  "source_commit": "8e7f0f8e41d099925bdba2b75d135c9a0bf1ec76",
+  "features": "edit-cost-profiling",
+  "policy": "optimized",
+  "allocation_counter": false,
+  "run_id": "09c9f53797f34669a231758a54d9f59e",
+  "schema": 1,
+  "role": "stages",
+  "protocol": 4
+}
