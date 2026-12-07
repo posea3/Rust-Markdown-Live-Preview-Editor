@@ -1,0 +1,5 @@
+"fixture","kind","sample","phase","call","category","complete","nodes","elements","slots","one","wide"
+"metadata-dense","sample","0","load","1","paragraph_other","True","2","250001","262145","1","1"
+"metadata-dense","sample","0","load","1","other","True","250003","3","3","1","1"
+"metadata-dense","sample","0","edit","2","paragraph_other","True","2","250002","262145","1","1"
+"metadata-dense","sample","0","edit","2","other","True","250004","3","3","1","1"

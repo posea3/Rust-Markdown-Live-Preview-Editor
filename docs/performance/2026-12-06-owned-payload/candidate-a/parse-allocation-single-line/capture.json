@@ -1,0 +1,20 @@
+{
+  "tool_sha256": {
+    "scripts/profile-phase8-owned-payload.ps1": "6F0139BA5E8D54FC9F0304F6BBEEFEE4DA020CD7127EAABDE02157C8A03DE447",
+    "scripts/phase8-owned-payload.ps1": "A1AA63EF1C160DD9D2537C2CA599E482ED3A7BF66D8ABD494C239822CFEA4C60"
+  },
+  "binary_sha256": "5C00D535949B6F31F5220D3BAC2029CD815B27B58FB42FCFF8FAC30E726BDF98",
+  "fixture": "single-line",
+  "mode": "allocation",
+  "kind": "parse-allocation",
+  "route": "parse",
+  "formal": true,
+  "source_commit": "ccd7c9049d3d3c29471009116ff5ebaa5f6ccc37",
+  "started_utc": "2026-12-06T08:07:54.5061154+00:00",
+  "pid": 11984,
+  "iterations": 1,
+  "protocol": 1,
+  "run_id": "4c5be77891c14fc8864a441a3a34bdc8",
+  "schema": 1,
+  "policy": "optimized"
+}

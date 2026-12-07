@@ -244,6 +244,29 @@ jobs:
       - name: Parser copy text canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-06-parser-copy-text-cpu/audit-evidence.ps1
+      - name: Owned payload protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-markdown --features payload-diagnostics --lib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --example owned_payload_profile --features payload-diagnostics,request-profiling
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy -p mdedit-markdown --all-targets --features payload-diagnostics,request-profiling,constructor-profiling -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-owned-payload.ps1
+          ./scripts/tests/phase8-diagnostic-scratch.ps1
+          ./scripts/tests/phase8-owned-payload-shutdown.ps1
+      - name: Owned payload acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-owned-payload-evidence.ps1
+          ./scripts/tests/phase8-owned-payload-review.ps1
+      - name: Owned payload archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-owned-payload-audit.ps1
+      - name: Owned payload canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-06-owned-payload/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

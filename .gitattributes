@@ -36,3 +36,7 @@ docs/performance/2026-12-06-parser-copy-text-cpu/** -text whitespace=cr-at-eol
 docs/performance/2026-12-06-parser-copy-text-allocation/** -text whitespace=cr-at-eol
 docs/performance/2026-12-06-parser-copy-text-diagnostics/** -text whitespace=cr-at-eol
 docs/performance/2026-12-06-parser-copy-text-ordinary/** -text whitespace=cr-at-eol
+
+docs/performance/2026-12-06-owned-payload/** -text whitespace=cr-at-eol
+scripts/phase8-owned-payload-inventory.json -text whitespace=cr-at-eol
+docs/performance/2026-12-06-owned-payload/checks/*.log -text whitespace=cr-at-eol,-blank-at-eof

@@ -138,3 +138,112 @@ fn math_first_paragraphs_keep_empty_wide_unicode_order_and_plain_policy() {
     plain.push_child(SyntaxNode::new(SyntaxKind::Text, range));
     assert_eq!(plain.children.capacity(), 4);
 }
+
+#[test]
+fn finite_scalar_and_empty_payloads_keep_values_without_metadata_boxes() {
+    const ORDERED: &SyntaxMetadata = CommonMetadata::OrderedOne.value();
+    assert_eq!(ORDERED, &SyntaxMetadata::List { start: Some(1) });
+    use crate::{SyntaxCodeBlockKind as Code, SyntaxMetadataBlockKind as Block};
+    let mut empty = String::with_capacity(64);
+    empty.clear();
+    let values = vec![
+        SyntaxMetadata::List { start: Some(1) },
+        SyntaxMetadata::CodeBlock {
+            kind: Code::Indented,
+        },
+        SyntaxMetadata::CodeBlock {
+            kind: Code::Fenced { info: empty },
+        },
+        SyntaxMetadata::MetadataBlock { kind: Block::Yaml },
+        SyntaxMetadata::MetadataBlock {
+            kind: Block::Pluses,
+        },
+        SyntaxMetadata::InlineCode {
+            content: String::new(),
+        },
+        SyntaxMetadata::InlineMath {
+            content: String::new(),
+        },
+        SyntaxMetadata::DisplayMath {
+            content: String::new(),
+        },
+        SyntaxMetadata::FootnoteDefinition {
+            label: String::new(),
+        },
+        SyntaxMetadata::FootnoteReference {
+            label: String::new(),
+        },
+        SyntaxMetadata::Table {
+            alignments: Vec::with_capacity(8),
+        },
+    ];
+    for value in values.into_iter().chain(
+        [
+            SyntaxBlockQuoteKind::Note,
+            SyntaxBlockQuoteKind::Tip,
+            SyntaxBlockQuoteKind::Important,
+            SyntaxBlockQuoteKind::Warning,
+            SyntaxBlockQuoteKind::Caution,
+        ]
+        .map(|kind| SyntaxMetadata::BlockQuote { kind: Some(kind) }),
+    ) {
+        let expected = value.clone();
+        let node = SyntaxNode::new(SyntaxKind::Text, TextRange::empty(TextSize::ZERO))
+            .with_metadata(value);
+        assert_eq!(node.metadata(), &expected);
+        assert_eq!(node.clone(), node);
+        assert_eq!(format!("{:?}", node.metadata()), format!("{expected:?}"));
+        assert!(
+            node.metadata.is_none(),
+            "retained metadata box for {expected:?}"
+        );
+        assert_eq!(node.common_metadata.value(), &expected);
+    }
+    #[cfg(target_pointer_width = "64")]
+    assert_eq!(size_of::<SyntaxNode>(), 48);
+}
+
+#[test]
+fn nonempty_public_strings_and_uncommon_values_remain_independently_owned() {
+    use crate::SyntaxCodeBlockKind;
+    for value in [
+        SyntaxMetadata::List { start: Some(2) },
+        SyntaxMetadata::List {
+            start: Some(u64::MAX),
+        },
+        SyntaxMetadata::CodeBlock {
+            kind: SyntaxCodeBlockKind::Fenced {
+                info: "한🙂rust".into(),
+            },
+        },
+        SyntaxMetadata::InlineCode {
+            content: "owned".into(),
+        },
+        SyntaxMetadata::InlineMath {
+            content: "owned".into(),
+        },
+        SyntaxMetadata::DisplayMath {
+            content: "owned".into(),
+        },
+        SyntaxMetadata::FootnoteDefinition {
+            label: "owned".into(),
+        },
+        SyntaxMetadata::FootnoteReference {
+            label: "owned".into(),
+        },
+    ] {
+        let expected = value.clone();
+        let node = SyntaxNode::new(SyntaxKind::Text, TextRange::empty(TextSize::ZERO))
+            .with_metadata(value);
+        assert!(node.metadata.is_some());
+        let mut clone = node.metadata().clone();
+        drop(node);
+        assert_eq!(clone, expected);
+        if let SyntaxMetadata::InlineCode { content } = &mut clone {
+            content.push('!');
+        }
+        if let SyntaxMetadata::InlineCode { content } = &expected {
+            assert_eq!(content, "owned");
+        }
+    }
+}

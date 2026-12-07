@@ -1,0 +1,25 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error[E0609]: no field `metadata_vector_bytes` on type `Census`
+   --> crates\mdedit-markdown\src\payload_profile.rs:114:22
+    |
+114 | ...   assert_eq!(c.metadata_vector_bytes,2*size_of::<crate::SyntaxTableAlignment>());assert_eq!(c.private_text,[0,1,0,16]);assert_eq!(c.s...
+    |                    ^^^^^^^^^^^^^^^^^^^^^ unknown field
+    |
+help: a field with a similar name exists
+    |
+114 -         assert_eq!(c.metadata_vector_bytes,2*size_of::<crate::SyntaxTableAlignment>());assert_eq!(c.private_text,[0,1,0,16]);assert_eq!(c.strings.iter().map(|s|s.fields).sum::<usize>(),0);
+114 +         assert_eq!(c.metadata_bytes,2*size_of::<crate::SyntaxTableAlignment>());assert_eq!(c.private_text,[0,1,0,16]);assert_eq!(c.strings.iter().map(|s|s.fields).sum::<usize>(),0);
+    |
+
+error[E0609]: no field `private_text` on type `Census`
+   --> crates\mdedit-markdown\src\payload_profile.rs:114:101
+    |
+114 | ...   assert_eq!(c.metadata_vector_bytes,2*size_of::<crate::SyntaxTableAlignment>());assert_eq!(c.private_text,[0,1,0,16]);assert_eq!(c.s...
+    |                                                                                                   ^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `nodes`, `metadata_boxes`, `metadata_bytes`, `max_depth`, `strings`, `children`
+
+For more information about this error, try `rustc --explain E0609`.
+error: could not compile `mdedit-markdown` (lib test) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...

@@ -1,0 +1,3 @@
+PASS: 26 owned payload wire/census/corpus/feature cases
+PASS: 12 owned payload admission/ownership/retention/membership cases
+PASS: 6 diagnostic success/failure/ownership/link/boundary cases

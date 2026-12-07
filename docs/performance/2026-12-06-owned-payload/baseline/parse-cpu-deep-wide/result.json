@@ -1,0 +1,16 @@
+{
+  "fixture": "deep-wide",
+  "route": "parse",
+  "policy": "baseline",
+  "mode": "cpu",
+  "iterations": 16,
+  "warmups": 1,
+  "work_wall_ns": 1853097700,
+  "process_ns": 1859375000.0,
+  "observed_peak_working_set_bytes": 67100672,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "7260284651854113558",
+  "growth": null,
+  "census": null
+}

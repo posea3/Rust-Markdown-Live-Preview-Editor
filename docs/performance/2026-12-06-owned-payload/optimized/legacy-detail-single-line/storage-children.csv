@@ -1,0 +1,5 @@
+"fixture","kind","sample","phase","call","category","complete","nodes","elements","slots","one","wide"
+"single-line","sample","0","load","1","paragraph_other","True","1","1","1","1","0"
+"single-line","sample","0","load","1","other","True","2","1","1","1","0"
+"single-line","sample","0","edit","2","paragraph_other","True","1","1","1","1","0"
+"single-line","sample","0","edit","2","other","True","2","1","1","1","0"

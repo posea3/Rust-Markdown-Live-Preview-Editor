@@ -1,0 +1,5 @@
+"fixture","kind","sample","phase","call","category","complete","nodes","elements","slots","one","wide"
+"deep-single","sample","0","load","1","paragraph_other","True","51282","51282","51282","51282","0"
+"deep-single","sample","0","load","1","other","True","358975","358974","373228","307692","1"
+"deep-single","sample","0","edit","2","paragraph_other","True","51282","51282","51282","51282","0"
+"deep-single","sample","0","edit","2","other","True","358963","358962","373216","307680","1"

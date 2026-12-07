@@ -1,0 +1,22 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.52s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-1c12e45e7d152a69.exe)
+
+running 1 test
+test syntax::metadata_storage_tests::finite_scalar_and_empty_payloads_keep_values_without_metadata_boxes ... FAILED
+
+failures:
+
+---- syntax::metadata_storage_tests::finite_scalar_and_empty_payloads_keep_values_without_metadata_boxes stdout ----
+
+thread 'syntax::metadata_storage_tests::finite_scalar_and_empty_payloads_keep_values_without_metadata_boxes' panicked at crates\mdedit-markdown\src\syntax\metadata_storage_tests.rs:194:9:
+retained metadata box for List { start: Some(1) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    syntax::metadata_storage_tests::finite_scalar_and_empty_payloads_keep_values_without_metadata_boxes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p mdedit-markdown --lib`

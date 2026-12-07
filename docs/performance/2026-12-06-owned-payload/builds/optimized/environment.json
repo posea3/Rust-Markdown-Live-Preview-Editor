@@ -1,0 +1,10 @@
+{
+  "source_commit": "5fc1d2781f4ec4de957caa97497dd0b3caba33d8",
+  "cpu": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz",
+  "logical_processors": 4,
+  "created_utc": "2026-12-06T10:01:32.8211543+00:00",
+  "schema": 1,
+  "lock_sha256": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)\nbinary: rustc\ncommit-hash: 1159e78c4747b02ef996e55082b704c09b970588\ncommit-date: 2025-09-14\nhost: x86_64-pc-windows-msvc\nrelease: 1.90.0\nLLVM version: 20.1.8"
+}

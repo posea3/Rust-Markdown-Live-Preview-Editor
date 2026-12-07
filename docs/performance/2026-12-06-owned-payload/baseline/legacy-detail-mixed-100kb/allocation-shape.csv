@@ -1,0 +1,3 @@
+"fixture","kind","sample","phase","call","complete","nodes","child_slots","metadata_nodes","node_bytes","metadata_bytes","metadata_heap_bytes"
+"mixed-100kb","sample","0","load","1","True","19827","21336","3017","48","88","151712"
+"mixed-100kb","sample","0","edit","2","True","19827","21336","3016","48","88","151712"

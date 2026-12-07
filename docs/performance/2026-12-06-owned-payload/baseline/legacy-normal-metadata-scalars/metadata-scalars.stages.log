@@ -1,0 +1,16 @@
+begin,metadata-scalars,sample,0,load,document
+begin,metadata-scalars,sample,0,load,snapshot
+begin,metadata-scalars,sample,0,load,parse
+begin,metadata-scalars,sample,0,load,scan
+begin,metadata-scalars,sample,0,load,blocks
+begin,metadata-scalars,sample,0,load,delimiters
+begin,metadata-scalars,sample,0,load,projection
+begin,metadata-scalars,sample,0,edit,transaction
+begin,metadata-scalars,sample,0,edit,snapshot
+begin,metadata-scalars,sample,0,edit,parse
+begin,metadata-scalars,sample,0,edit,scan
+begin,metadata-scalars,sample,0,edit,blocks
+begin,metadata-scalars,sample,0,edit,delimiters
+begin,metadata-scalars,sample,0,edit,projection
+begin,metadata-scalars,sample,0,edit,caret_stops
+complete,metadata-scalars

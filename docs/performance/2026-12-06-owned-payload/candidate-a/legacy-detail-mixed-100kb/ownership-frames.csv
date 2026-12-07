@@ -1,0 +1,3 @@
+"fixture","kind","sample","phase","call","complete","declared_cells","emitted_cells","calls","input_bytes","output_capacity","allocations","deallocations","reallocations","bytes_allocated","bytes_deallocated","bytes_reallocated"
+"mixed-100kb","sample","0","edit","2","True","5","5","2155","9051","26722","431","0","0","1724","0","0"
+"mixed-100kb","sample","0","load","1","True","5","5","2155","9051","26722","431","0","0","1724","0","0"

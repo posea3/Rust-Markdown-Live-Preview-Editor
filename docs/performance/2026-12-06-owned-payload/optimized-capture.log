@@ -1,0 +1,43 @@
+Captured owned payload cpu/mixed-10kb/parse/optimized/efa4481e74f648139e9b66fa0908c4d5
+Captured owned payload cpu/mixed-100kb/parse/optimized/3696e7eb6148429f94b5cad7a3415675
+Captured owned payload cpu/mixed-1mb/parse/optimized/d0b872eb10ae4da892776d04c1c4bf04
+Captured owned payload cpu/mixed-10mb/parse/optimized/fe75f8873aa94f94887ac287e65ac306
+Captured owned payload cpu/single-line/parse/optimized/3459eedb7cf5427d90ced37a921d8a01
+Captured owned payload cpu/metadata-dense/parse/optimized/baaafea13ee04f2985ec65b6a5b4b76c
+Captured owned payload cpu/metadata-scalars/parse/optimized/e58a4dc5b9a84506b4d6987a44612172
+Captured owned payload cpu/deep-single/parse/optimized/6316dd2546b0473e904f424f1fa7d414
+Captured owned payload cpu/deep-wide/parse/optimized/e0b4cdbf6f214c9e83856671dd794283
+Captured owned payload allocation/mixed-10kb/parse/optimized/0d10ddf7f7294c67ac4bce2810445af9
+Captured owned payload allocation/mixed-100kb/parse/optimized/3f7cd91852944e1699d278cf11a76944
+Captured owned payload allocation/mixed-1mb/parse/optimized/a0cae4efcf6e47e38f6787b51534a02f
+Captured owned payload allocation/mixed-10mb/parse/optimized/3b5b77be88584c7ea870b1f98dbe3cd7
+Captured owned payload allocation/single-line/parse/optimized/388f60d8034d4efc8996079dac8b5a82
+Captured owned payload allocation/metadata-dense/parse/optimized/9ba3fba2e3a04058a66f0a3850e0016f
+Captured owned payload allocation/metadata-scalars/parse/optimized/1089caed254d40a9a499873c9548e9b8
+Captured owned payload allocation/deep-single/parse/optimized/01ab300ae31042a99df45f612e5d4bc9
+Captured owned payload allocation/deep-wide/parse/optimized/81cdbbb4ef9b4eb78369bb067b2a4d8f
+Captured owned payload cpu/mixed-1mb/constructor/optimized/6e6a44edea3d480685eb5cae5265af0b
+Captured owned payload cpu/metadata-dense/constructor/optimized/05e5b7829ed9456ea7b0da7bf43cf6df
+Captured owned payload cpu/single-line/constructor/optimized/a0671c6db2634741af9b8c1f702258fe
+Captured owned payload growth/mixed-1mb/growth/optimized/f8f84362879843769963659e26e8399e
+Captured owned payload growth/metadata-dense/growth/optimized/7e357975c6a6499397282f1b41a16218
+Captured owned payload growth/single-line/growth/optimized/fe704c5bb6ee42f5bc8763653642e317
+mixed-10kb: completed, 0.86s, peak 5.8 MiB
+mixed-100kb: completed, 0.84s, peak 9.9 MiB
+mixed-1mb: completed, 1.52s, peak 41.5 MiB
+mixed-10mb: completed, 7.52s, peak 352 MiB
+single-line: completed, 1.79s, peak 24.8 MiB
+metadata-dense: completed, 1.24s, peak 86.4 MiB
+metadata-scalars: completed, 1.29s, peak 39.5 MiB
+deep-single: completed, 2.88s, peak 101.9 MiB
+deep-wide: completed, 2.59s, peak 86.2 MiB
+mixed-10kb: completed, 1.24s, peak 5.9 MiB
+mixed-100kb: completed, 1.33s, peak 9.9 MiB
+mixed-1mb: completed, 1.79s, peak 41.7 MiB
+mixed-10mb: completed, 7.88s, peak 351.8 MiB
+single-line: completed, 1.94s, peak 24.9 MiB
+metadata-dense: completed, 1.78s, peak 86.2 MiB
+metadata-scalars: completed, 1.86s, peak 38.9 MiB
+deep-single: completed, 3.34s, peak 101.8 MiB
+deep-wide: completed, 3s, peak 86.4 MiB
+Completed fixed42process owned payload optimized schedule

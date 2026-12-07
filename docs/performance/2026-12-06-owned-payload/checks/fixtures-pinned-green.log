@@ -1,0 +1,9 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.20s
+     Running unittests examples\owned_payload_profile.rs (target\debug\examples\owned_payload_profile-1c4cd38b563229d2.exe)
+
+running 1 test
+test phase8_fixture::payload_tests::owned_payload_families_are_fixed_megabyte_sources ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

@@ -1,0 +1,18 @@
+mixed-100kb: completed, 1.03s, peak 10.2 MiB
+mixed-1mb: completed, 1.33s, peak 41.6 MiB
+mixed-10mb: completed, 6.67s, peak 351.9 MiB
+single-line: completed, 1.6s, peak 24.8 MiB
+metadata-dense: completed, 1.4s, peak 86.3 MiB
+metadata-scalars: completed, 1.32s, peak 43 MiB
+deep-single: completed, 2.74s, peak 106.7 MiB
+deep-wide: completed, 2.49s, peak 88.6 MiB
+mixed-10kb: completed, 1.65s, peak 5.9 MiB
+mixed-100kb: completed, 1.22s, peak 10.2 MiB
+mixed-1mb: completed, 1.73s, peak 41.7 MiB
+mixed-10mb: completed, 7.84s, peak 351.9 MiB
+single-line: completed, 2.02s, peak 24.8 MiB
+metadata-dense: completed, 1.77s, peak 86.4 MiB
+metadata-scalars: completed, 1.77s, peak 43.7 MiB
+deep-single: completed, 3.31s, peak 106.6 MiB
+deep-wide: completed, 3.14s, peak 88.4 MiB
+Completed remaining17process baseline schedule; no timed attempt replaced

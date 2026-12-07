@@ -1,0 +1,20 @@
+{
+  "run_id": "4fd03a950655444d806ee80d1f046c74",
+  "route": "parse",
+  "pid": 5720,
+  "fixture": "deep-wide",
+  "source_commit": "f0d77895f7180d4babab8b58004e70ea565a90c8",
+  "formal": true,
+  "kind": "parse-cpu",
+  "schema": 1,
+  "iterations": 16,
+  "policy": "baseline",
+  "binary_sha256": "57B5F0DB41BA93D19E20377D7EEDB7F555E22D5E0BE37AD4EE65A020D337B562",
+  "started_utc": "2026-12-06T07:57:19.2168983+00:00",
+  "mode": "cpu",
+  "tool_sha256": {
+    "scripts/phase8-owned-payload.ps1": "A1AA63EF1C160DD9D2537C2CA599E482ED3A7BF66D8ABD494C239822CFEA4C60",
+    "scripts/profile-phase8-owned-payload.ps1": "6F0139BA5E8D54FC9F0304F6BBEEFEE4DA020CD7127EAABDE02157C8A03DE447"
+  },
+  "protocol": 1
+}
