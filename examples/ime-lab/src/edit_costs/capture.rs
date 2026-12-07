@@ -1,5 +1,6 @@
 use super::{Config, ScopeStack};
 use mdedit_core::source_text_profile::{self, SourceTextStats};
+use mdedit_live::cost_profile::{self, WorkStats};
 use std::{
     cell::RefCell,
     io::{self, Write},
@@ -71,6 +72,7 @@ pub(crate) struct Record {
     pub(crate) stage: &'static str,
     pub(crate) wall_ns: u64,
     pub(crate) source: SourceTextStats,
+    pub(crate) work: WorkStats,
     pub(crate) allocation: AllocationCounts,
 }
 
@@ -105,7 +107,7 @@ impl State {
         }
         writeln!(
             io::stdout().lock(),
-            "{point},1,{},{seq},{parent},{stage},{},{}",
+            "{point},2,{},{seq},{parent},{stage},{},{}",
             self.run_id,
             self.kind,
             self.sample
@@ -146,6 +148,8 @@ pub(crate) fn projection_observer(stage: &'static str, begin: bool) {
         "project_blocks" => "projection.project_blocks",
         "project_styles" => "projection.project_styles",
         "project_widgets" => "projection.project_widgets",
+        "caret.prepare" | "caret.materialize" | "caret.compact" | "reveal.btree"
+        | "reveal.assign" | "reveal.sort" | "reveal.collect" => stage,
         _ => panic!("unknown projection diagnostic stage"),
     };
     if begin {
@@ -197,6 +201,7 @@ struct Ticket {
     stage: &'static str,
     start: Instant,
     source: SourceTextStats,
+    work: WorkStats,
     allocation: AllocationCounts,
 }
 
@@ -217,6 +222,7 @@ impl Scope {
             let parent = state.stack.begin(seq).expect("bounded scope begin");
             state.boundary("BEGIN", seq, parent, stage);
             let source = source_text_profile::snapshot();
+            let work = cost_profile::work_snapshot();
             let allocation = AllocationCounts::snapshot();
             Some(Ticket {
                 seq,
@@ -224,6 +230,7 @@ impl Scope {
                 stage,
                 start: Instant::now(),
                 source,
+                work,
                 allocation,
             })
         });
@@ -240,6 +247,9 @@ impl Drop for Scope {
             let source = source_text_profile::snapshot()
                 .checked_delta_since(ticket.source)
                 .expect("source counter epoch/reset/overflow");
+            let work = cost_profile::work_snapshot()
+                .checked_delta_since(ticket.work)
+                .expect("work counter epoch/reset/overflow");
             ACTIVE.with_borrow_mut(|active| {
                 let state = active.as_mut().expect("active measured scope");
                 state.stack.end(ticket.seq).expect("ordered scope end");
@@ -253,6 +263,7 @@ impl Drop for Scope {
                     stage: ticket.stage,
                     wall_ns,
                     source,
+                    work,
                     allocation,
                 };
                 state.count += 1;
@@ -279,7 +290,7 @@ pub(super) fn finish_root() {
             let s = record.source;
             write!(
                 output,
-                "ROW,1,{},{},{},{},{},{},{}",
+                "ROW,2,{},{},{},{},{},{},{}",
                 state.run_id,
                 record.seq,
                 record.parent,
@@ -300,7 +311,7 @@ pub(super) fn finish_root() {
                 a.bytes_reallocated
             )
             .expect("write allocation counters");
-            writeln!(
+            write!(
                 output,
                 ",{},{},{},{},{},{}",
                 s.calls,
@@ -311,6 +322,20 @@ pub(super) fn finish_root() {
                 u8::from(s.overflowed)
             )
             .expect("write source counters");
+            let w = record.work;
+            writeln!(
+                output,
+                ",{},{},{},{},{},{},{},{}",
+                w.generation,
+                w.grapheme_passes,
+                w.grapheme_bytes,
+                w.boundary_emits,
+                w.owner_queries,
+                w.reveal_groups,
+                w.reveal_slots,
+                u8::from(w.overflowed)
+            )
+            .expect("write traversal counters");
         }
         output.flush().expect("flush deferred records");
         state.count = 0;

@@ -1,0 +1,17 @@
+{
+  "warmups": 1,
+  "source_commit": "ff1df85738fe950e343cfae603860789a056421a",
+  "features": "edit-cost-profiling",
+  "formal": true,
+  "fixture": "mixed-10kb",
+  "binary_sha256": "91920160AD730809EBDAF5B22D73EBA641484812995535F0C515E4C2908D30FD",
+  "allocation_counter": false,
+  "run_id": "5c1755b587e4484697cbef27bf0cc15e",
+  "started_utc": "2026-12-04T09:55:13.4189816+00:00",
+  "measurement": "cpu",
+  "role": "total",
+  "samples": 3,
+  "policy": "baseline",
+  "schema": 1,
+  "protocol": 2
+}

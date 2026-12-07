@@ -82,12 +82,42 @@ impl ProjectedCaretStops {
                 stops: mapped.collect(),
             };
         }
-        // The filtered map iterator cannot supply an exact size hint. Count
-        // graphemes once to request exactly one stop per end plus source zero.
-        let capacity = projection.text().graphemes(true).count().saturating_add(1);
-        let mut stops = Vec::with_capacity(capacity);
-        stops.extend(mapped);
-
+        #[cfg(feature = "cost-profiling")]
+        let precount = crate::cost_profile::is_traversal_baseline();
+        #[cfg(not(feature = "cost-profiling"))]
+        let precount = false;
+        let capacity = {
+            #[cfg(feature = "cost-profiling")]
+            let _scope = crate::cost_profile::DetailScope::new("caret.prepare");
+            let capacity = if precount {
+                projection.text().graphemes(true).count().saturating_add(1)
+            } else {
+                0
+            };
+            #[cfg(feature = "cost-profiling")]
+            if precount {
+                crate::cost_profile::record_grapheme(projection.text().len(), 0);
+            }
+            capacity
+        };
+        let mut stops = {
+            #[cfg(feature = "cost-profiling")]
+            let _scope = crate::cost_profile::DetailScope::new("caret.materialize");
+            let mut stops = Vec::with_capacity(capacity);
+            stops.extend(mapped);
+            #[cfg(feature = "cost-profiling")]
+            crate::cost_profile::record_grapheme(projection.text().len(), stops.len());
+            stops
+        };
+        {
+            #[cfg(feature = "cost-profiling")]
+            let _scope = crate::cost_profile::DetailScope::new("caret.compact");
+            // Keep a single Unicode pass even on a giant combining line;
+            // discard geometric growth slack before retaining the frame.
+            if !precount {
+                stops.shrink_to_fit();
+            }
+        }
         Self { stops }
     }
 

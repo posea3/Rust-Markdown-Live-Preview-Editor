@@ -1,4 +1,6 @@
-use std::{collections::BTreeMap, error::Error, fmt};
+#[cfg(any(test, feature = "cost-profiling"))]
+use std::collections::BTreeMap;
+use std::{error::Error, fmt};
 
 use mdedit_core::{DocumentSnapshot, Revision, TextRange, TextSize};
 use mdedit_markdown::{
@@ -990,7 +992,8 @@ impl Projection {
         ));
         let reveal_groups =
             match projection_stage!(profile, "reveal_grouping", || group_reveal_delimiters(
-                &owners, delimiters
+                &owners,
+                delimiters.spans()
             ))
             .and_then(|grouped| {
                 projection_stage!(profile, "reveal_materialize", || materialize_reveal_groups(
@@ -1163,6 +1166,18 @@ impl Projection {
         self.text.capacity()
     }
 
+    /// Requested outer/group delimiter capacities; excludes unrelated projection storage.
+    #[cfg(feature = "cost-profiling")]
+    #[must_use]
+    pub fn profile_reveal_heap_capacity(&self) -> usize {
+        capacity_sum(
+            std::iter::once(capacity_bytes::<RevealGroup>(self.reveal_groups.capacity())).chain(
+                self.reveal_groups
+                    .iter()
+                    .map(|g| capacity_bytes::<DelimiterSpan>(g.delimiters.capacity())),
+            ),
+        )
+    }
     /// Requested widget Vec and recursively owned payload capacities. Excludes
     /// allocator overhead, other projection vectors and the source AST.
     #[cfg(feature = "cost-profiling")]
@@ -1295,17 +1310,110 @@ fn validate_inputs(
 type RevealGroupKey = (u32, u32, u32);
 type PendingRevealGroup = (SyntaxKind, TextRange, Vec<DelimiterSpan>);
 
+enum GroupedReveal {
+    #[cfg(feature = "cost-profiling")]
+    BTree(BTreeMap<RevealGroupKey, PendingRevealGroup>),
+    Sorted(Vec<PendingRevealGroup>),
+}
+
 fn group_reveal_delimiters(
     owners: &OwnerLookup<'_>,
-    delimiters: &DelimiterSnapshot,
+    delimiters: &[DelimiterSpan],
+) -> Result<GroupedReveal, ProjectionFallbackReason> {
+    #[cfg(feature = "cost-profiling")]
+    if crate::cost_profile::is_traversal_baseline() {
+        return group_reveal_btree(owners, delimiters).map(GroupedReveal::BTree);
+    }
+    // Resolve in original order so the first invalid owner still triggers
+    // the same fallback. Ordinals preserve stable equal-range delimiter order.
+    let mut entries = {
+        #[cfg(feature = "cost-profiling")]
+        let _scope = crate::cost_profile::DetailScope::new("reveal.assign");
+        let mut entries: Vec<(RevealGroupKey, DelimiterSpan, usize)> =
+            Vec::with_capacity(delimiters.len());
+        for (ordinal, delimiter) in delimiters.iter().enumerate() {
+            let owner = owners.smallest_containing(delimiter.owner(), delimiter.range());
+            let Some(owner) = owner else {
+                #[cfg(feature = "cost-profiling")]
+                crate::cost_profile::record_grouping(ordinal + 1, 0, 0);
+                return Err(ProjectionFallbackReason::UnownedDelimiter);
+            };
+            let owner_range = owner.range();
+            let key = (
+                owner_range.start().get(),
+                owner_range.end().get(),
+                syntax_kind_order(delimiter.owner()),
+            );
+            entries.push((key, *delimiter, ordinal));
+        }
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::record_grouping(entries.len(), 0, 0);
+        entries
+    };
+    {
+        #[cfg(feature = "cost-profiling")]
+        let _scope = crate::cost_profile::DetailScope::new("reveal.sort");
+        entries.sort_unstable_by_key(|(key, delimiter, ordinal)| {
+            (
+                *key,
+                delimiter.range().start().get(),
+                delimiter.range().end().get(),
+                *ordinal,
+            )
+        });
+    }
+    let grouped = {
+        #[cfg(feature = "cost-profiling")]
+        let _scope = crate::cost_profile::DetailScope::new("reveal.collect");
+        let count = entries
+            .iter()
+            .enumerate()
+            .filter(|(i, e)| *i == 0 || entries[*i - 1].0 != e.0)
+            .count();
+        let mut grouped = Vec::with_capacity(count);
+        let mut start = 0;
+        while start < entries.len() {
+            let key = entries[start].0;
+            let end = start + entries[start..].partition_point(|entry| entry.0 == key);
+            let range = TextRange::new(TextSize::new(key.0), TextSize::new(key.1))
+                .expect("validated owner range");
+            let spans = entries[start..end]
+                .iter()
+                .map(|entry| entry.1)
+                .collect::<Vec<_>>();
+            grouped.push((entries[start].1.owner(), range, spans));
+            start = end;
+        }
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::record_grouping(
+            0,
+            grouped.len(),
+            grouped.iter().map(|g| g.2.capacity()).sum(),
+        );
+        grouped
+    };
+    Ok(GroupedReveal::Sorted(grouped))
+}
+
+#[cfg(feature = "cost-profiling")]
+fn group_reveal_btree(
+    owners: &OwnerLookup<'_>,
+    delimiters: &[DelimiterSpan],
 ) -> Result<BTreeMap<RevealGroupKey, PendingRevealGroup>, ProjectionFallbackReason> {
+    #[cfg(feature = "cost-profiling")]
+    let _scope = crate::cost_profile::DetailScope::new("reveal.btree");
     let mut grouped: BTreeMap<RevealGroupKey, PendingRevealGroup> = BTreeMap::new();
 
-    for delimiter in delimiters.spans() {
+    for (ordinal, delimiter) in delimiters.iter().enumerate() {
         let Some(owner_range) = owners
             .smallest_containing(delimiter.owner(), delimiter.range())
             .map(SyntaxNode::range)
         else {
+            crate::cost_profile::record_grouping(
+                ordinal + 1,
+                grouped.len(),
+                grouped.values().map(|g| g.2.capacity()).sum(),
+            );
             return Err(ProjectionFallbackReason::UnownedDelimiter);
         };
         let key = (
@@ -1320,25 +1428,51 @@ fn group_reveal_delimiters(
             .push(*delimiter);
     }
 
+    #[cfg(feature = "cost-profiling")]
+    crate::cost_profile::record_grouping(
+        delimiters.len(),
+        grouped.len(),
+        grouped.values().map(|g| g.2.capacity()).sum(),
+    );
     Ok(grouped)
 }
 
 fn materialize_reveal_groups(
     source: &str,
-    grouped: BTreeMap<RevealGroupKey, PendingRevealGroup>,
+    grouped: GroupedReveal,
+    policy: RevealPolicy,
+    context: &RevealContext,
+) -> Result<Vec<RevealGroup>, ProjectionFallbackReason> {
+    match grouped {
+        #[cfg(feature = "cost-profiling")]
+        GroupedReveal::BTree(groups) => {
+            materialize_reveal_iter(source, groups.into_values(), false, policy, context)
+        }
+        GroupedReveal::Sorted(groups) => {
+            materialize_reveal_iter(source, groups, true, policy, context)
+        }
+    }
+}
+
+fn materialize_reveal_iter(
+    source: &str,
+    grouped: impl IntoIterator<Item = PendingRevealGroup>,
+    sorted: bool,
     policy: RevealPolicy,
     context: &RevealContext,
 ) -> Result<Vec<RevealGroup>, ProjectionFallbackReason> {
     let mut groups = grouped
-        .into_values()
+        .into_iter()
         .enumerate()
         .map(|(index, (owner, source_range, mut delimiters))| {
-            delimiters.sort_by_key(|delimiter| {
-                (
-                    delimiter.range().start().get(),
-                    delimiter.range().end().get(),
-                )
-            });
+            if !sorted {
+                delimiters.sort_by_key(|delimiter| {
+                    (
+                        delimiter.range().start().get(),
+                        delimiter.range().end().get(),
+                    )
+                });
+            }
             let id = RevealGroupId(
                 u32::try_from(index + 1)
                     .map_err(|_| ProjectionFallbackReason::OverlappingConcealment)?,

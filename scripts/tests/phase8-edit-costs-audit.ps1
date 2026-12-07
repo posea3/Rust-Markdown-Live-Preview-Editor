@@ -1,24 +1,30 @@
 #Requires -Version 7.3
-param([string]$CpuEvidence,[string]$AllocationEvidence)
+param([string]$CpuEvidence,[string]$AllocationEvidence,[ValidateSet(1,2)][int]$Protocol=1,[string]$ScratchRoot)
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $helper=Join-Path $repo scripts/phase8-edit-costs-audit.ps1
 if(Test-Path -LiteralPath $helper){. $helper}
-$root=Join-Path $repo ('target/phase-08-edit-source-costs/audit-model-'+[guid]::NewGuid().ToString('N'))
+$expectedColumns='cohort,measurement,fixture,role,policy,allocation_measured,seq,parent,kind,sample,stage,wall_ns,user_ns,kernel_ns,process_ns,observer_ns,allocations,deallocations,reallocations,bytes_allocated,bytes_deallocated,bytes_reallocated,source_calls,source_input_bytes,source_chunks,source_wall_ns,source_generation,source_overflowed'
+if($Protocol-eq 2){$expectedColumns+=',work_generation,grapheme_passes,grapheme_bytes,boundary_emits,owner_queries,reveal_groups,reveal_slots,work_overflowed'}
+if((@(Get-Phase8EditCostStageColumns -Protocol $Protocol)-join ',')-cne $expectedColumns){throw 'Edit-cost stable stage column contract differs'}
+if(-not $ScratchRoot){$ScratchRoot=if($Protocol-eq 2){'target/phase-08-grapheme-reveal-costs'}else{'target/phase-08-edit-source-costs'}}
+$testBoundary=if([IO.Path]::IsPathRooted($ScratchRoot)){[IO.Path]::GetFullPath($ScratchRoot)}else{[IO.Path]::GetFullPath((Join-Path $repo $ScratchRoot))}
+if(-not $testBoundary.StartsWith($repo+[IO.Path]::DirectorySeparatorChar,[StringComparison]::Ordinal)){throw 'Edit-cost test scratch outside repository'}
+$root=Join-Path $testBoundary ('audit-model-'+[guid]::NewGuid().ToString('N'))
 $cpu=Join-Path $root cpu;$allocation=Join-Path $root allocation
 foreach($dir in @($cpu,$allocation)){New-Item -ItemType Directory -Path $dir -Force|Out-Null;[IO.File]::WriteAllText((Join-Path $dir verification.json),'sentinel')}
-$failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $cpu -AllocationDirectory $allocation -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}
+$failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $cpu -AllocationDirectory $allocation -Repository $repo -Protocol $Protocol|Out-Null}catch{$failure=$_.Exception.Message}
 if(-not $failure-or $failure-notlike '*Edit-cost*'-or [IO.File]::ReadAllText((Join-Path $cpu verification.json))-cne 'sentinel'-or [IO.File]::ReadAllText((Join-Path $allocation verification.json))-cne 'sentinel'){throw "Ownership failure touched unowned outputs or failed for unrelated reason: $failure"}
 $cases=1
-foreach($kind in @('cpu','allocation')){[IO.File]::WriteAllText((Join-Path (Join-Path $root $kind) '.edit-cost-archive'),('phase8-edit-costs-v1/'+$kind))}
-$failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $cpu -AllocationDirectory $allocation -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}
+foreach($kind in @('cpu','allocation')){[IO.File]::WriteAllText((Join-Path (Join-Path $root $kind) '.edit-cost-archive'),('phase8-edit-costs-v'+$Protocol+'/'+$kind))}
+$failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $cpu -AllocationDirectory $allocation -Repository $repo -Protocol $Protocol|Out-Null}catch{$failure=$_.Exception.Message}
 if(-not $failure-or $failure-notlike '*Edit-cost*'-or (Test-Path -LiteralPath (Join-Path $cpu verification.json))-or (Test-Path -LiteralPath (Join-Path $allocation verification.json))){throw 'Owned invalid archive retained a certificate'};$cases++
 foreach($dir in @($cpu,$allocation)){[IO.File]::WriteAllText((Join-Path $dir verification.json),'sentinel')}
 $outside=Join-Path $root external;New-Item -ItemType Directory $outside|Out-Null;[IO.File]::WriteAllText((Join-Path $outside external.txt),'preserve')
 $linked=$false
 try{$type=if($IsWindows){'Junction'}else{'SymbolicLink'};New-Item -ItemType $type -Path (Join-Path $cpu linked) -Target $outside -ErrorAction Stop|Out-Null;$linked=$true}catch{Write-Output 'SKIP link creation unavailable in this host'}
 if($linked){
- $failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $cpu -AllocationDirectory $allocation -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}
+ $failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $cpu -AllocationDirectory $allocation -Repository $repo -Protocol $Protocol|Out-Null}catch{$failure=$_.Exception.Message}
  if(-not $failure-or $failure-notlike '*Edit-cost*'-or [IO.File]::ReadAllText((Join-Path $cpu verification.json))-cne 'sentinel'-or [IO.File]::ReadAllText((Join-Path $outside external.txt))-cne 'preserve'){throw 'Linked tree touched unowned output'};$cases++
 }
 if($CpuEvidence-and $AllocationEvidence){
@@ -26,8 +32,13 @@ if($CpuEvidence-and $AllocationEvidence){
  $copyRoot=Join-Path $root valid;New-Item -ItemType Directory $copyRoot|Out-Null
  Copy-Item -LiteralPath $canonicalCpu -Destination (Join-Path $copyRoot cpu) -Recurse -Force;Copy-Item -LiteralPath $canonicalAllocation -Destination (Join-Path $copyRoot allocation) -Recurse -Force
  $cc=Join-Path $copyRoot cpu;$aa=Join-Path $copyRoot allocation
- $verified=Invoke-Phase8EditCostAudit -CpuDirectory $cc -AllocationDirectory $aa -Repository $repo
+ $verified=Invoke-Phase8EditCostAudit -CpuDirectory $cc -AllocationDirectory $aa -Repository $repo -Protocol $Protocol
+ if($Protocol-eq 2){Assert-Phase8TraversalPublishedVerdict $verified}
  if($verified.cohorts-ne 24){throw 'Verbatim positive archive membership differs'};$cases++
+ foreach($dir in @($cc,$aa)){
+  if($Protocol-eq 1-and (Get-Content (Join-Path $dir proofs.csv) -TotalCount 1)-like '*reveal_heap_bytes*'){throw 'Edit-cost V1 exported an unmeasured retained metric'}
+  if(((Get-Content (Join-Path $dir stages.csv) -TotalCount 1)-replace '"','')-cne $expectedColumns){throw 'Edit-cost actual stage CSV column order differs'}
+ }
  foreach($fault in @('raw','raw-extra','hidden','cohort','kind','source','recipe','lock','tool','row-missing','row-replay','proof','outcome','lifetime','manifest-traversal')){
   $caseRoot=Join-Path $root $fault;New-Item -ItemType Directory $caseRoot|Out-Null
   Copy-Item -LiteralPath $canonicalCpu -Destination (Join-Path $caseRoot cpu) -Recurse -Force;Copy-Item -LiteralPath $canonicalAllocation -Destination (Join-Path $caseRoot allocation) -Recurse -Force
@@ -51,7 +62,7 @@ if($CpuEvidence-and $AllocationEvidence){
    manifest-traversal{$path=Join-Path $left raw.manifest.json;$m=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;$m.files['../outside']='0'*64;$m|ConvertTo-Json -Depth 5|Set-Content $path}
   }
   if($rehash.Count){$path=Join-Path $left raw.manifest.json;$m=Get-Content $path -Raw|ConvertFrom-Json -AsHashtable;foreach($file in $rehash){$m.files[$file]=(Get-FileHash (Join-Path $left $file)).Hash};$m|ConvertTo-Json -Depth 5|Set-Content $path}
-  $failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $left -AllocationDirectory $right -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}
+  $failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory $left -AllocationDirectory $right -Repository $repo -Protocol $Protocol|Out-Null}catch{$failure=$_.Exception.Message}
   if(-not $failure-or $failure-notlike '*Edit-cost*'-or (Test-Path -LiteralPath (Join-Path $left verification.json))-or (Test-Path -LiteralPath (Join-Path $right verification.json))){throw "Archive mutation accepted/stale/unrelated failure: $fault / $failure"};$cases++
  }
  # Inject only an OS-style move failure; all archive parsing, files and moves
@@ -66,7 +77,7 @@ if($CpuEvidence-and $AllocationEvidence){
   Microsoft.PowerShell.Management\Move-Item -LiteralPath $LiteralPath -Destination $Destination
  }
  $failure=$null
- try{Invoke-Phase8EditCostAudit -CpuDirectory (Join-Path $publishRoot cpu) -AllocationDirectory (Join-Path $publishRoot allocation) -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}finally{Remove-Item -LiteralPath Function:Move-Item}
+ try{Invoke-Phase8EditCostAudit -CpuDirectory (Join-Path $publishRoot cpu) -AllocationDirectory (Join-Path $publishRoot allocation) -Repository $repo -Protocol $Protocol|Out-Null}catch{$failure=$_.Exception.Message}finally{Remove-Item -LiteralPath Function:Move-Item}
  if($failure-notlike '*simulated publication*'-or $script:editPublishMoves-ne 12){throw "Publication fault did not reach the second certificate: $failure"}
  foreach($kind in @('cpu','allocation')){
   $path=Join-Path $publishRoot $kind
@@ -93,7 +104,7 @@ if($CpuEvidence-and $AllocationEvidence){
    }
    $pins|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $pinsPath
   }
-  $failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory (Join-Path $caseRoot cpu) -AllocationDirectory (Join-Path $caseRoot allocation) -Repository $repo|Out-Null}catch{$failure=$_.Exception.Message}
+  $failure=$null;try{Invoke-Phase8EditCostAudit -CpuDirectory (Join-Path $caseRoot cpu) -AllocationDirectory (Join-Path $caseRoot allocation) -Repository $repo -Protocol $Protocol|Out-Null}catch{$failure=$_.Exception.Message}
   if(-not $failure-or $failure-notlike '*Edit-cost*'-or (Test-Path (Join-Path $caseRoot cpu/pair-complete.json))){throw "Cross-run semantic mismatch certified: $fault / $failure"};$cases++
  }
 }

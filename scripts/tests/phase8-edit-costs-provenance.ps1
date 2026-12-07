@@ -1,4 +1,5 @@
 #Requires -Version 7.3
+param([string]$ScratchRoot='target/phase-08-edit-source-costs')
 $ErrorActionPreference='Stop'
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $helper=Join-Path $repo scripts/phase8-edit-costs-provenance.ps1
@@ -30,7 +31,7 @@ $paths=@(git -C $repo ls-tree -r --name-only $producer -- Cargo.toml rust-toolch
 # production uses a tar archive. Do not regenerate from the code under test.
 $hashes=Get-Content (Join-Path $PSScriptRoot fixtures/edit-costs-source-86f84.json) -Raw|ConvertFrom-Json -AsHashtable
 if($hashes['Cargo.toml']-cne 'A1A58F23F710FD05E3C4DDE140F60C634E0EF55AD01F49C8698147242254ED6C'){throw 'Literal source fixture differs'}
-$root=Join-Path $repo ('target/phase-08-edit-source-costs/provenance-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $root|Out-Null
+$root=Join-Path $repo ($ScratchRoot+'/provenance-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $root|Out-Null
 $binary=Join-Path $root synthetic.bin;[IO.File]::WriteAllBytes($binary,[byte[]]@(1,2,3))
 $build=@{schema=1;protocol=1;source_commit=$producer;source_sha256=$hashes;measurement='cpu';features='edit-cost-profiling';binary_sha256=(Get-FileHash $binary).Hash;lock_sha256=('B'*64);recipe_sha256=('C'*64)}
 $manifest=Join-Path $root build.json;$build|ConvertTo-Json -Depth 8|Set-Content $manifest

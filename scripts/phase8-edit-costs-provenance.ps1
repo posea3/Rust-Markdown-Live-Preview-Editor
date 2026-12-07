@@ -23,14 +23,14 @@ function Get-Phase8EditCostSourcePins {
  return $pins
 }
 function Assert-Phase8EditCostProducer {
- param($Build,[string]$Repository)
+ param($Build,[string]$Repository,[ValidateSet(1,2)][int]$Protocol=1)
  $commit=[string]$Build.source_commit
  $paths=@(Get-Phase8EditCostSources $Repository $commit)
  $driver='examples/ime-lab/src/edit_costs/driver.rs'
  if($driver-cnotin $paths){throw 'Edit-cost producer handshake missing'}
  $wire=Read-Phase8GitBytes $Repository @('show',($commit+':'+$driver)) 'Edit-cost producer unavailable'
  $matches=[regex]::Matches([Text.Encoding]::UTF8.GetString($wire),'"HELLO,([0-9]+),')
- if($matches.Count-ne 1-or $matches[0].Groups[1].Value-cne '1'){throw 'Edit-cost producer protocol differs'}
+ if($matches.Count-ne 1-or $matches[0].Groups[1].Value-cne [string]$Protocol){throw 'Edit-cost producer protocol differs'}
  if($Build.source_sha256-isnot [Collections.IDictionary]-or (Compare-Object @($Build.source_sha256.Keys|Sort-Object) $paths)){throw 'Edit-cost source inventory differs'}
  $cacheKey=[IO.Path]::GetFullPath($Repository)+'/'+$commit
  if(-not $script:editCostSourceCache.ContainsKey($cacheKey)){
@@ -43,21 +43,21 @@ function Assert-Phase8EditCostProducer {
  }
 }
 function Read-Phase8EditCostBuild {
- param([string]$Manifest,[string]$Binary,[string]$Repository,[string]$Measurement)
+ param([string]$Manifest,[string]$Binary,[string]$Repository,[string]$Measurement,[ValidateSet(1,2)][int]$Protocol=1)
  $build=Get-Content -LiteralPath $Manifest -Raw|ConvertFrom-Json -AsHashtable
  $features=@(Get-Phase8EditCostFeatures $Measurement)-join ','
- if($build.schema-ne 1-or $build.protocol-ne 1-or $build.measurement-cne $Measurement-or $build.features-cne $features-or $build.lock_sha256-cnotmatch '^[A-Fa-f0-9]{64}$'-or $build.recipe_sha256-cnotmatch '^[A-Fa-f0-9]{64}$'-or $build.binary_sha256-cne (Get-FileHash -LiteralPath $Binary).Hash){throw 'Edit-cost frozen build identity differs'}
- Assert-Phase8EditCostProducer $build $Repository
+ if($build.schema-ne 1-or $build.protocol-ne $Protocol-or $build.measurement-cne $Measurement-or $build.features-cne $features-or $build.lock_sha256-cnotmatch '^[A-Fa-f0-9]{64}$'-or $build.recipe_sha256-cnotmatch '^[A-Fa-f0-9]{64}$'-or $build.binary_sha256-cne (Get-FileHash -LiteralPath $Binary).Hash){throw 'Edit-cost frozen build identity differs'}
+ Assert-Phase8EditCostProducer $build $Repository -Protocol $Protocol
  return $build
 }
 function Get-Phase8EditCostFeatures {
- param([string]$Measurement)
+ param([string]$Measurement,[ValidateSet(1,2)][int]$Protocol=1)
  if($Measurement-ceq 'cpu'){@('edit-cost-profiling')}
  elseif($Measurement-ceq 'allocation'){@('allocation-profiling','edit-cost-allocation-profiling','edit-cost-profiling')}
  else{throw 'Edit-cost measurement kind differs'}
 }
 function Get-Phase8EditCostArtifact {
- param([AllowEmptyCollection()][string[]]$Lines,[string]$Measurement)
+ param([AllowEmptyCollection()][string[]]$Lines,[string]$Measurement,[ValidateSet(1,2)][int]$Protocol=1)
  $expected=@(Get-Phase8EditCostFeatures $Measurement)
  $records=@($Lines|ForEach-Object {$_|ConvertFrom-Json})
  $finished=@($records|Where-Object reason -CEQ build-finished)
