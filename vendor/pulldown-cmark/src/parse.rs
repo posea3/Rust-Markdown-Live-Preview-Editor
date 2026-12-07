@@ -347,6 +347,13 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
         self.mdedit_init_allocations
     }
 
+    /// Opt-in original-parser tree growth census, including initialization only
+    /// when read immediately after construction. Not physical copy/CPU data.
+    #[cfg(feature = "mdedit-copy-profiling")]
+    pub fn mdedit_growth_profile(&self) -> crate::GrowthProfile {
+        self.tree.growth_profile()
+    }
+
     /// Returns a reference to the internal `RefDefs` object, which provides access
     /// to the internal map of reference definitions.
     pub fn reference_definitions(&self) -> &RefDefs<'_> {

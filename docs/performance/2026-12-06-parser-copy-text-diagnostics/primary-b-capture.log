@@ -1,0 +1,49 @@
+Completed edit-cost process: a961f6119fc04da986a1bc1bad868f2b / 8 scopes (formal=True)
+Captured cpu/control-10kb-baseline
+Completed edit-cost process: aeb1f92f7d6b410987002108bb749224 / 8 scopes (formal=True)
+Captured cpu/control-10kb-optimized
+Completed edit-cost process: 1a8409651a52415db096e7c046a2a0f4 / 8 scopes (formal=True)
+Captured cpu/control-100kb-optimized
+Completed edit-cost process: 71672dd1d5134d19b047ad3e97b7f2d0 / 8 scopes (formal=True)
+Captured cpu/control-100kb-baseline
+Completed edit-cost process: 1c53c863cb124baeb15d8308829f933e / 5 scopes (formal=True)
+Captured cpu/edit-0-total-baseline
+Completed edit-cost process: 39982ad9895544b29ddf321e24e35093 / 5 scopes (formal=True)
+Captured cpu/edit-0-total-optimized
+Completed edit-cost process: 43e4c85d7526474fac442aae47e46fe6 / 55 scopes (formal=True)
+Captured cpu/edit-0-stages-baseline
+Completed edit-cost process: 2f010567835649a4ba8bb848a97259b4 / 55 scopes (formal=True)
+Captured cpu/edit-0-stages-optimized
+Completed edit-cost process: a7b5c296617644de88d9cc1a1a0c6d71 / 55 scopes (formal=True)
+Captured cpu/edit-1-stages-optimized
+Completed edit-cost process: d7116515216d416ca68bd5511fcbd852 / 55 scopes (formal=True)
+Captured cpu/edit-1-stages-baseline
+Completed edit-cost process: 86e705e7d0e94b698247c25563403c10 / 5 scopes (formal=True)
+Captured cpu/edit-1-total-optimized
+Completed edit-cost process: 63a54d398ad044b4bf6b8d8c314b0a52 / 5 scopes (formal=True)
+Captured cpu/edit-1-total-baseline
+Completed edit-cost process: ca2a36ce41364500b1093124a8465851 / 8 scopes (formal=True)
+Captured allocation/control-10kb-baseline
+Completed edit-cost process: e179065a2eb346cdaac57760b9671da9 / 8 scopes (formal=True)
+Captured allocation/control-10kb-optimized
+Completed edit-cost process: 890f6a2149354c93922faf703b413488 / 8 scopes (formal=True)
+Captured allocation/control-100kb-optimized
+Completed edit-cost process: 059653dee3f2443db43eaa56a2236a56 / 8 scopes (formal=True)
+Captured allocation/control-100kb-baseline
+Completed edit-cost process: cd98629acc104dd6a85e5cb02d5a5911 / 5 scopes (formal=True)
+Captured allocation/edit-0-total-baseline
+Completed edit-cost process: 09adfb742ccf4062a16c222b020259da / 5 scopes (formal=True)
+Captured allocation/edit-0-total-optimized
+Completed edit-cost process: ba97438aff194dd3a92b2109f2052ca0 / 55 scopes (formal=True)
+Captured allocation/edit-0-stages-baseline
+Completed edit-cost process: 31cd523a80964ac9a0d63bc41bf83836 / 55 scopes (formal=True)
+Captured allocation/edit-0-stages-optimized
+Completed edit-cost process: b4c7af391a2e43ada37af3abd112fdbc / 55 scopes (formal=True)
+Captured allocation/edit-1-stages-optimized
+Completed edit-cost process: cc7c266d8723406cb629f3d7f1a638fe / 55 scopes (formal=True)
+Captured allocation/edit-1-stages-baseline
+Completed edit-cost process: b4b984d962044002a291699bfb66368c / 5 scopes (formal=True)
+Captured allocation/edit-1-total-optimized
+Completed edit-cost process: 034d313278de4f8caaa993436f10428b / 5 scopes (formal=True)
+Captured allocation/edit-1-total-baseline
+Completed full24process parser copy text schedules

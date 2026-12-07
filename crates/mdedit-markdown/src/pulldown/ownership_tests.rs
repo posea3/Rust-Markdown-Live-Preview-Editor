@@ -127,9 +127,24 @@ fn all_metadata_fields_reuse_boxed_buffers_and_keep_borrowed_inline_values_owned
         ] {
             let work = profile.get(field, representation);
             assert!(work.calls > 0);
+            let inline_link = representation != Representation::Boxed
+                && matches!(
+                    field,
+                    Field::LinkDestination
+                        | Field::LinkTitle
+                        | Field::LinkReference
+                        | Field::ImageDestination
+                        | Field::ImageTitle
+                        | Field::ImageReference
+                );
+            let expected_capacity = if inline_link {
+                15 * work.calls
+            } else {
+                work.input_bytes
+            };
             assert_eq!(
-                work.output_capacity, work.input_bytes,
-                "metadata capacity exceeds owned bytes"
+                work.output_capacity, expected_capacity,
+                "output capacity must distinguish fixed inline storage from exact owned heap"
             );
         }
         let cloned = nodes.clone();

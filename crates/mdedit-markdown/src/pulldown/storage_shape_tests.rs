@@ -3,6 +3,41 @@ use crate::{SyntaxKind, SyntaxMetadata, SyntaxNode, SyntaxSnapshot};
 use mdedit_core::{Revision, TextRange, TextSize};
 
 #[test]
+fn private_link_census_distinguishes_inline_values_from_heap_payloads() {
+    use crate::{SyntaxLinkMetadata, SyntaxLinkType, metadata_text::MetadataText};
+    use pulldown_cmark::CowStr;
+    let range = TextRange::empty(TextSize::ZERO);
+    let mut root = SyntaxNode::new(SyntaxKind::Document, range);
+    let inline = SyntaxLinkMetadata::new(
+        SyntaxLinkType::Inline,
+        MetadataText::from_cow(CowStr::Borrowed("note"), true),
+        MetadataText::from_cow(CowStr::Borrowed("1234567890123456"), true),
+        MetadataText::from_cow(CowStr::Borrowed(""), true),
+    );
+    let heap = SyntaxLinkMetadata::new(
+        SyntaxLinkType::Inline,
+        "note".to_owned(),
+        "1234567890123456".to_owned(),
+        String::new(),
+    );
+    assert_eq!(inline, heap);
+    root.push_child(
+        SyntaxNode::new(SyntaxKind::Link, range).with_metadata(SyntaxMetadata::Link(inline)),
+    );
+    root.push_child(
+        SyntaxNode::new(SyntaxKind::Image, range).with_metadata(SyntaxMetadata::Image(heap)),
+    );
+    let profile = Profile::collect(&SyntaxSnapshot::parsed(
+        Revision::initial(),
+        TextSize::ZERO,
+        root,
+    ));
+    assert_eq!(profile.link_text, [1, 3, 4, 36]);
+    assert_eq!(profile.metadata[9].boxes, 1);
+    assert_eq!(profile.metadata[10].boxes, 1);
+}
+
+#[test]
 fn storage_shapes_count_metadata_values_and_actual_backing_independently() {
     let range = TextRange::empty(TextSize::ZERO);
     let values = [

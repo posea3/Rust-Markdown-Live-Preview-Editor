@@ -1,0 +1,39 @@
+Retained attemptA cpu/control-10kb-baseline: validated=True
+Retained attemptA cpu/control-10kb-optimized: validated=True
+Retained attemptA cpu/control-100kb-optimized: validated=True
+Retained attemptA cpu/control-100kb-baseline: validated=True
+Retained attemptA cpu/edit-0-total-baseline: validated=True
+Retained attemptA cpu/edit-0-total-optimized: validated=True
+Retained attemptA cpu/edit-0-stages-baseline: validated=True
+Retained attemptA cpu/edit-0-stages-optimized: validated=True
+Retained attemptA cpu/edit-1-stages-optimized: validated=True
+Retained attemptA cpu/edit-1-stages-baseline: validated=True
+Retained attemptA cpu/edit-1-total-optimized: validated=True
+Retained attemptA cpu/edit-1-total-baseline: validated=True
+Retained attemptA allocation/control-10kb-baseline: validated=True
+Retained attemptA allocation/control-10kb-optimized: validated=False
+Completed edit-cost process: b7887f7c79d744c2b615f2d6a14a6b1f / 8 scopes (formal=True)
+Retained attemptA allocation/control-100kb-optimized: validated=True
+Completed edit-cost process: ec7c37819f8f417ca3cfa47dca2c15bd / 8 scopes (formal=True)
+Retained attemptA allocation/control-100kb-baseline: validated=True
+Completed edit-cost process: cf46c9b7df3342aebf7e4ac7d1d73efb / 5 scopes (formal=True)
+Retained attemptA allocation/edit-0-total-baseline: validated=True
+Completed edit-cost process: 3dfb319b37374ee3a423b1dd9575d7d1 / 5 scopes (formal=True)
+Retained attemptA allocation/edit-0-total-optimized: validated=True
+Completed edit-cost process: 9a72c7dbe0e24e34b3aeaf0c593e5a64 / 55 scopes (formal=True)
+Retained attemptA allocation/edit-0-stages-baseline: validated=True
+Completed edit-cost process: bacdf347917145b982a91982c3f33fe8 / 55 scopes (formal=True)
+Retained attemptA allocation/edit-0-stages-optimized: validated=True
+Completed edit-cost process: fd6555864ae34748a86c52ca8ab6aee3 / 55 scopes (formal=True)
+Retained attemptA allocation/edit-1-stages-optimized: validated=True
+Completed edit-cost process: d17258cbfc264c6cb10735cdacc7ccc1 / 55 scopes (formal=True)
+Retained attemptA allocation/edit-1-stages-baseline: validated=True
+Completed edit-cost process: d56e002a82d04803b5ab5077c075c522 / 5 scopes (formal=True)
+Retained attemptA allocation/edit-1-total-optimized: validated=True
+Completed edit-cost process: 3c4673c0c51142e39983a90a609b6ca9 / 5 scopes (formal=True)
+Retained attemptA allocation/edit-1-total-baseline: validated=True
+Add-Type: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\profile-phase8-native.ps1:36
+Line |
+  36 |  … as [type])){Add-Type -Path @((Join-Path $PSScriptRoot 'phase8-native- …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot add type. The type name 'Phase8NativeFixture' already exists.

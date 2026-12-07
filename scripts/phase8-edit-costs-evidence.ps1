@@ -12,7 +12,7 @@ function Get-Phase8EditCostSchedule {
  }
 }
 function Get-Phase8EditCostComparison {
- param([object[]]$Roots,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([object[]]$Roots,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  $schedule=@(Get-Phase8EditCostSchedule);$map=@{}
  if($Roots.Count-ne 24){throw 'Edit-cost complete CPU/allocation membership differs'}
  foreach($r in $Roots){
@@ -44,7 +44,7 @@ function Get-Phase8EditCostComparison {
    $samePolicy=@($group|Where-Object policy -CEQ $policy)
    foreach($field in @('inline_groups','reveal_slots','scan_match_slots')){if(@($samePolicy|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost equivalent output storage differs across roles/blocks/kinds'}}
   }}
-  if($Protocol-eq 4){foreach($field in @('inline_groups','reveal_slots','scan_match_slots','reveal_heap_bytes','extension_heap_bytes')){
+  if($Protocol-ge 4){foreach($field in @('inline_groups','reveal_slots','scan_match_slots','reveal_heap_bytes','extension_heap_bytes')){
    if(@($group|ForEach-Object {[string]$_.$field}|Select-Object -Unique).Count-ne 1){throw 'Edit-cost PR39 group/scan baseline differs across parser policies'}
   }}
  }
@@ -60,10 +60,12 @@ function Get-Phase8EditCostComparison {
  $total=@($pairs|Where-Object role -CEQ total)
  $baseline=([decimal]$total[0].baseline_cpu_ms+[decimal]$total[1].baseline_cpu_ms)/2;$optimized=([decimal]$total[0].optimized_cpu_ms+[decimal]$total[1].optimized_cpu_ms)/2
  $accepted=@($total|Where-Object {-not $_.cpu_non_regression-or -not $_.allocation_reduction-or -not $_.capacity_non_regression}).Count-eq 0-and $optimized-$baseline-le 31.25
- [pscustomobject]@{complete=$true;cohorts=24;optimization_accepted=$accepted;cpu_speedup_claim=($accepted-and $baseline-gt 0-and @($total|Where-Object cpu_saved_ms -LE 31.25).Count-eq 0-and ($baseline-$optimized)/$baseline-ge 0.1);median_baseline_cpu_ms=$baseline;median_optimized_cpu_ms=$optimized;total_pairs=$total;pairs=$pairs.ToArray();max_cpu_increase_ms=31.25;required_cpu_saving_ms_exclusive=31.25;required_cpu_reduction_percent=10}
+ $result=[pscustomobject]@{complete=$true;cohorts=24;optimization_accepted=$accepted;cpu_speedup_claim=($accepted-and $baseline-gt 0-and @($total|Where-Object cpu_saved_ms -LE 31.25).Count-eq 0-and ($baseline-$optimized)/$baseline-ge 0.1);median_baseline_cpu_ms=$baseline;median_optimized_cpu_ms=$optimized;total_pairs=$total;pairs=$pairs.ToArray();max_cpu_increase_ms=31.25;required_cpu_saving_ms_exclusive=31.25;required_cpu_reduction_percent=10}
+ if($Protocol-eq 5){$result|Add-Member matched_cpu_thresholds_met $result.cpu_speedup_claim;$result.cpu_speedup_claim=$false;$result|Add-Member cpu_baseline_kind 'shared-private-text-adapter'}
+ $result
 }
 function Assert-Phase8EditCostProofAgreement {
- param([object[]]$Proofs,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([object[]]$Proofs,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  if(-not $Proofs.Count){throw 'Edit-cost proof states missing'}
  $states=@{};$retained=@{};$retentionRows=@{}
  $retainedFields=@('projection_capacity','stop_capacity','widget_heap_bytes','display_capacity','reveal_heap_bytes')+$(if($Protocol-ge 3){@('extension_heap_bytes')}else{@()})
@@ -92,7 +94,7 @@ function Assert-Phase8EditCostProofAgreement {
   $a=$retentionRows[$key+'/baseline'];$b=$retentionRows[$key+'/optimized']
   if($null-eq $a-or $null-eq $b){throw 'Edit-cost retained proof policy membership differs'}
   foreach($field in $retainedFields){if([long]$b.$field-gt [long]$a.$field){throw "Edit-cost paired original/edited retained budget regressed: $field"}}
-  if($Protocol-eq 4){foreach($field in @('reveal_heap_bytes','extension_heap_bytes')){if([long]$a.$field-ne [long]$b.$field){throw 'Edit-cost PR39 original/edited group/scan proof differs across parser policies'}}}
+  if($Protocol-ge 4){foreach($field in @('reveal_heap_bytes','extension_heap_bytes')){if([long]$a.$field-ne [long]$b.$field){throw 'Edit-cost PR39 original/edited group/scan proof differs across parser policies'}}}
  }}
 }
 

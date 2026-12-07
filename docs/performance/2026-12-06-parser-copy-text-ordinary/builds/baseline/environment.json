@@ -1,0 +1,8 @@
+{
+  "harness_commit": "c08d9609b60dbd336ad2d65b2d50b84ff84a8383",
+  "product_commit": "b263f6db7b7f84f200f526e9175b8f9a2e5a2ff3",
+  "rustc": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "logical_processors": 4,
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "schema": 1
+}

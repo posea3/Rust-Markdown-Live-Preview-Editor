@@ -13,9 +13,9 @@ function ConvertTo-Phase8EditCostDigest {
  return $number
 }
 function Get-Phase8EditCostScanSlots {
- param([long]$Accepted,[string]$Policy,[ValidateSet(3,4)][int]$Protocol=3)
+ param([long]$Accepted,[string]$Policy,[ValidateSet(3,4,5)][int]$Protocol=3)
  if($Accepted-le 0-or $Policy-cnotin @('baseline','optimized')){throw 'Edit-cost frozen scan storage policy differs'}
- if($Protocol-eq 4-or $Policy-ceq 'optimized'){return $Accepted}
+ if($Protocol-ge 4-or $Policy-ceq 'optimized'){return $Accepted}
  # Frozen x64 Rust1.90 Vec<72-byte match>: four slots, then doubling.
  [decimal]$slots=4;while($slots-lt $Accepted){$slots*=2}
  if($slots-gt [long]::MaxValue){throw 'Edit-cost frozen scan capacity overflows'}
@@ -29,7 +29,7 @@ function Get-Phase8EditCostExtensionMinimum {
  return [long]$matches*72
 }
 function Assert-Phase8EditCostHello {
- param([string]$Line,[string]$RunId,[long]$ProcessId,[string]$Fixture,[string]$Role,[string]$Policy,[string]$Measurement,[int]$Samples,[int]$Warmups,[long]$SourceBytes,[string]$SourceDigest,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([string]$Line,[string]$RunId,[long]$ProcessId,[string]$Fixture,[string]$Role,[string]$Policy,[string]$Measurement,[int]$Samples,[int]$Warmups,[long]$SourceBytes,[string]$SourceDigest,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  if($RunId-cnotmatch '^[a-f0-9]{32}$'-or $ProcessId-le 0-or $Fixture-cnotin @('mixed-10kb','mixed-100kb','mixed-1mb')-or $Role-cnotin @('total','stages')-or $Policy-cnotin @('baseline','optimized')-or $Measurement-cnotin @('cpu','allocation')-or $Samples-lt 1-or $Samples-gt 10-or $Warmups-lt 0-or $Warmups-gt 3){throw 'Edit-cost expected identity differs'}
  $null=ConvertTo-Phase8EditCostDigest $SourceDigest
  $expected=@('HELLO',[string]$Protocol,$RunId,[string]$ProcessId,$Fixture,$Role,$Policy,$Measurement,[string]$SourceBytes,$SourceDigest,[string]$Samples,[string]$Warmups)-join ','
@@ -39,7 +39,7 @@ function New-Phase8EditCostScopeState {
  @{last=0L;stack=[Collections.Generic.List[object]]::new()}
 }
 function Assert-Phase8EditCostBoundary {
- param([hashtable]$State,[string]$Kind,[long]$Seq,[long]$Parent,[string]$Stage,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([hashtable]$State,[string]$Kind,[long]$Seq,[long]$Parent,[string]$Stage,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  $roots=@('control_empty','control_busy','control_heap','flatten','edit_total')
  $children=@('source_release','parse','scan','blocks','delimiters','projection','caret_stops','frame_copy','display_copy','overlay_match')
  if($Kind-cnotin @('begin','end')-or $Seq-le 0-or $Parent-lt 0){throw 'Edit-cost boundary fields differ'}
@@ -70,7 +70,7 @@ function Get-Phase8EditCostCpuDelta {
  [pscustomobject]@{user_ns=$user;kernel_ns=$kernel;process_ns=($user+$kernel)}
 }
 function Read-Phase8EditCostRecords {
- param([string[]]$Lines,[object[]]$Cpu,$Capture,$Process,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([string[]]$Lines,[object[]]$Cpu,$Capture,$Process,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  . (Join-Path $PSScriptRoot phase8-native-models.ps1)
  $m=$Capture;$p=$Process;$run=[string]$m.run_id
  if(($Protocol-ge 2-and $m.protocol-ne $Protocol)-or ($Protocol-eq 1-and $m.ContainsKey('protocol')-and $m.protocol-ne 1)){throw 'Edit-cost capture protocol differs'}
@@ -184,7 +184,7 @@ function Read-Phase8EditCostRecords {
 }
 
 function Assert-Phase8TraversalWork {
- param($Scopes,$Proofs,$Capture,[ValidateSet(2,3,4)][int]$Protocol=2)
+ param($Scopes,$Proofs,$Capture,[ValidateSet(2,3,4,5)][int]$Protocol=2)
  $fields=@('grapheme_passes','grapheme_bytes','boundary_emits','owner_queries','reveal_groups','reveal_slots')
  if($Protocol-ge 3){$fields+=@('inline_groups');Assert-Phase8MarkdownWork $Scopes $Proofs $Capture -Protocol $Protocol}
  foreach($s in $Scopes){
@@ -222,7 +222,7 @@ function Assert-Phase8TraversalWork {
 }
 
 function Assert-Phase8MarkdownWork {
- param($Scopes,$Proofs,$Capture,[ValidateSet(3,4)][int]$Protocol=3)
+ param($Scopes,$Proofs,$Capture,[ValidateSet(3,4,5)][int]$Protocol=3)
  $fields=@('parse_events','parse_nodes','scan_candidates','scan_accepted','scan_match_slots')
  foreach($s in $Scopes){
   if($s.markdown_generation-ne 1-or $s.markdown_overflowed-ne 0){throw 'Edit-cost markdown epoch/overflow differs'}

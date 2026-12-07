@@ -1,0 +1,16 @@
+begin,single-line,sample,0,load,document
+begin,single-line,sample,0,load,snapshot
+begin,single-line,sample,0,load,parse
+begin,single-line,sample,0,load,scan
+begin,single-line,sample,0,load,blocks
+begin,single-line,sample,0,load,delimiters
+begin,single-line,sample,0,load,projection
+begin,single-line,sample,0,edit,transaction
+begin,single-line,sample,0,edit,snapshot
+begin,single-line,sample,0,edit,parse
+begin,single-line,sample,0,edit,scan
+begin,single-line,sample,0,edit,blocks
+begin,single-line,sample,0,edit,delimiters
+begin,single-line,sample,0,edit,projection
+begin,single-line,sample,0,edit,caret_stops
+complete,single-line

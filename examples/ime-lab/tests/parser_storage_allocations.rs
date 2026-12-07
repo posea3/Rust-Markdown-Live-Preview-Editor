@@ -32,6 +32,7 @@ fn buffered_children_remove_intermediate_requests_and_preserve_owned_metadata() 
         requests(new)
     );
     assert!(new.bytes_allocated < old.bytes_allocated);
+    #[cfg(target_pointer_width = "64")]
     assert_eq!(size_of::<mdedit_markdown::SyntaxNode>(), 48);
     for source in [
         "```rust\r\nx\r\n```\r\n\n$$\nx^2\n$$\n",

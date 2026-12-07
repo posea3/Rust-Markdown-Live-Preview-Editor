@@ -2,19 +2,23 @@
 . (Join-Path $PSScriptRoot phase8-edit-costs-evidence.ps1)
 . (Join-Path $PSScriptRoot phase8-edit-costs-provenance.ps1)
 function Get-Phase8EditCostStageColumns {
- param([ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  'cohort','measurement','fixture','role','policy','allocation_measured','seq','parent','kind','sample','stage','wall_ns','user_ns','kernel_ns','process_ns','observer_ns','allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated','bytes_reallocated','source_calls','source_input_bytes','source_chunks','source_wall_ns','source_generation','source_overflowed'
  if($Protocol-ge 2){'work_generation','grapheme_passes','grapheme_bytes','boundary_emits','owner_queries','reveal_groups','reveal_slots','work_overflowed'}
  if($Protocol-ge 3){'inline_groups','markdown_generation','parse_events','parse_nodes','scan_candidates','scan_accepted','scan_match_slots','markdown_overflowed'}
 }
 function Get-Phase8EditCostToolFiles {
- param([ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  @('scripts/build-phase8-edit-costs.ps1','scripts/profile-phase8-edit-costs.ps1','scripts/phase8-edit-costs.ps1','scripts/phase8-edit-costs-provenance.ps1','scripts/phase8-edit-costs-evidence.ps1','scripts/phase8-edit-costs-audit.ps1','scripts/phase8-evidence-identities.ps1','scripts/phase8-native-models.ps1','scripts/phase8-native-models.cs','scripts/tests/phase8-edit-costs.ps1','scripts/tests/phase8-edit-costs-reader.ps1','scripts/tests/phase8-edit-costs-provenance.ps1','scripts/tests/phase8-edit-costs-evidence.ps1','scripts/tests/phase8-edit-costs-audit.ps1','scripts/tests/fixtures/edit-costs-source-86f84.json','docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1')
  @('scripts/tests/phase8-edit-costs-boundary.ps1','scripts/tests/phase8-edit-costs-runner.ps1','scripts/tests/phase8-edit-costs-proof-states.ps1','scripts/tests/phase8-edit-costs-publication.ps1','scripts/tests/phase8-edit-costs-parent-counters.ps1','scripts/phase8-edit-costs-diagnostics.ps1','scripts/phase8-edit-costs-diagnostics-inventory.json','scripts/tests/phase8-edit-costs-diagnostics.ps1')
  if($Protocol-ge 3){'scripts/tests/phase8-group-parse-scan-protocol.ps1','scripts/tests/phase8-group-parse-scan-evidence.ps1','scripts/tests/phase8-group-parse-scan-audit.ps1','docs/performance/2026-12-04-group-parse-scan-cpu/audit-evidence.ps1','scripts/phase8-group-parse-scan-diagnostics.ps1','scripts/phase8-group-parse-scan-diagnostics-inventory.json','scripts/tests/phase8-group-parse-scan-diagnostics.ps1'}
  if($Protocol-ge 3){'scripts/tests/phase8-group-parse-scan-review.ps1'}
  if($Protocol-eq 4){'scripts/tests/phase8-parser-storage-protocol.ps1','scripts/tests/phase8-parser-storage-evidence.ps1','scripts/phase8-parser-storage-evidence.ps1','scripts/build-phase8-parser-storage-diagnostics.ps1'}
  if($Protocol-eq 4){'scripts/tests/phase8-parser-storage-build.ps1','scripts/tests/phase8-parser-storage-review.ps1'}
+ if($Protocol-eq 5){'scripts/tests/phase8-parser-copy-text-protocol.ps1','scripts/tests/phase8-parser-copy-text-evidence.ps1','scripts/tests/phase8-parser-copy-text-markers.ps1','scripts/tests/phase8-parser-copy-kernels.ps1','scripts/phase8-parser-copy-text-evidence.ps1','scripts/phase8-parser-copy-kernels.ps1','scripts/build-phase8-parser-copy-kernels.ps1','scripts/profile-phase8-parser-copy-kernels.ps1','scripts/phase8-parser-storage-diagnostics.ps1'}
+ if($Protocol-eq 5){'scripts/phase8-parser-copy-text-diagnostics.ps1','scripts/phase8-parser-copy-text-diagnostics-inventory.json','scripts/tests/phase8-parser-copy-text-diagnostics.ps1','scripts/tests/phase8-parser-copy-text-audit.ps1','scripts/tests/phase8-parser-copy-text-review.ps1','docs/performance/2026-12-06-parser-copy-text-cpu/audit-evidence.ps1','scripts/profile-phase8.ps1','scripts/phase8-csv-records.ps1','scripts/extract-phase8-allocations.ps1','scripts/extract-phase8-init-allocations.ps1','scripts/extract-phase8-ownership.ps1','scripts/extract-phase8-builder.ps1','scripts/extract-phase8-storage.ps1','scripts/phase8-storage-models.ps1'}
+ if($Protocol-eq 5){'scripts/phase8-parser-copy-ordinary.ps1','scripts/build-phase8-parser-copy-ordinary.ps1','scripts/tests/phase8-parser-copy-text-final.ps1'}
+ if($Protocol-eq 5){'scripts/phase8-parser-copy-ordinary-inventory.json','scripts/tests/phase8-parser-copy-ordinary.ps1'}
  if($Protocol-eq 4){'scripts/phase8-parser-storage-diagnostics.ps1','scripts/phase8-parser-storage-diagnostics-inventory.json','scripts/tests/phase8-parser-storage-diagnostics.ps1','scripts/tests/phase8-parser-storage-audit.ps1','docs/performance/2026-12-06-parser-storage-cpu/audit-evidence.ps1','scripts/profile-phase8.ps1','scripts/phase8-csv-records.ps1','scripts/extract-phase8-allocations.ps1','scripts/extract-phase8-init-allocations.ps1','scripts/extract-phase8-ownership.ps1','scripts/extract-phase8-builder.ps1','scripts/extract-phase8-storage.ps1','scripts/phase8-storage-models.ps1'}
  if($Protocol-ge 2){'scripts/tests/phase8-grapheme-reveal-protocol.ps1','scripts/tests/phase8-grapheme-reveal-evidence.ps1','scripts/tests/phase8-grapheme-reveal-audit.ps1','docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1'}
  if($Protocol-ge 2){'scripts/tests/phase8-grapheme-reveal-review.ps1'}
@@ -25,7 +29,7 @@ function Get-Phase8EditCostRawFiles {
  foreach($s in @(Get-Phase8EditCostSchedule)){foreach($name in @('.edit-cost-run','capture.json','process.json','cpu.csv','stdout.log','stderr.log')){$s.cohort+'/'+$name}}
 }
 function Assert-Phase8EditCostOwnedRoot {
- param([string]$Directory,[string]$Measurement,[string]$Repository,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([string]$Directory,[string]$Measurement,[string]$Repository,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  $root=[IO.Path]::GetFullPath($Directory)
  $boundary=[IO.Path]::GetFullPath($Repository).TrimEnd([IO.Path]::DirectorySeparatorChar)
  if(-not $root.StartsWith($boundary+[IO.Path]::DirectorySeparatorChar,[StringComparison]::Ordinal)){throw 'Edit-cost archive outside repository boundary'}
@@ -54,7 +58,7 @@ function Remove-Phase8EditCostCertificates {
  }}
 }
 function Read-Phase8EditCostArchive {
- param([string]$Directory,[string]$Measurement,[string]$Repository,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([string]$Directory,[string]$Measurement,[string]$Repository,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  $raw=@(Get-Phase8EditCostRawFiles);$derived=@('verification.json','comparison.json','roots.csv','stages.csv','proofs.csv','cohorts.csv')
  $allowed=@($raw)+@('raw.manifest.json','validation.json')+$derived+@($derived|ForEach-Object {'.'+$_+'.pending'})
  if($Measurement-ceq 'cpu'){$allowed+=@('audit-evidence.ps1','pair-complete.json','.pair-complete.json.pending')}
@@ -94,6 +98,10 @@ function Read-Phase8EditCostArchive {
    . (Join-Path $PSScriptRoot phase8-parser-storage-evidence.ps1)
    Assert-Phase8ParserStorageBaselineOccurrence $r.rows $s.cohort $s.fixture $s.role
   }
+  if($Protocol-eq 5-and $Measurement-ceq 'allocation'-and $s.policy-ceq 'baseline'){
+   . (Join-Path $PSScriptRoot phase8-parser-copy-text-evidence.ps1)
+   Assert-Phase8ParserCopyTextBaselineOccurrence $r.rows $s.cohort $s.fixture $s.role
+  }
   $json=[Text.Json.JsonDocument]::Parse($captureText)
   try{$started=[DateTimeOffset]::Parse($json.RootElement.GetProperty('started_utc').GetString(),[Globalization.CultureInfo]::InvariantCulture).ToFileTime()}finally{$json.Dispose()}
   if($started-gt [long]$p.process_creation_100ns){throw 'Edit-cost capture starts after process creation'}
@@ -114,7 +122,7 @@ function Read-Phase8EditCostArchive {
  [pscustomobject]@{roots=$roots.ToArray();stages=$stages.ToArray();proofs=$proofs.ToArray();lifetimes=$lifetimes.ToArray();environment_sha256=(Get-FileHash (Join-Path $Directory environment.json)).Hash;builds=$builds;raw_files=$raw.Count;tools=$tools.Count}
 }
 function Invoke-Phase8EditCostAudit {
- param([string]$CpuDirectory,[string]$AllocationDirectory,[string]$Repository,[ValidateSet(1,2,3,4)][int]$Protocol=1)
+ param([string]$CpuDirectory,[string]$AllocationDirectory,[string]$Repository,[ValidateSet(1,2,3,4,5)][int]$Protocol=1)
  # Validate both complete trees and ownership before invalidating either root.
  $left=Assert-Phase8EditCostOwnedRoot $CpuDirectory cpu $Repository -Protocol $Protocol;$right=Assert-Phase8EditCostOwnedRoot $AllocationDirectory allocation $Repository -Protocol $Protocol
  if($left-ceq $right-or $left.StartsWith($right+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)-or $right.StartsWith($left+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Edit-cost archive roots overlap'}
@@ -132,6 +140,10 @@ function Invoke-Phase8EditCostAudit {
   if($Protocol-eq 4){
    . (Join-Path $PSScriptRoot phase8-parser-storage-evidence.ps1)
    Assert-Phase8ParserStorageBaseline (@($cpu.roots)+@($allocation.roots))
+  }
+  if($Protocol-eq 5){
+   . (Join-Path $PSScriptRoot phase8-parser-copy-text-evidence.ps1)
+   Assert-Phase8ParserCopyTextBaseline (@($cpu.roots)+@($allocation.roots))
   }
   $comparison=Get-Phase8EditCostComparison (@($cpu.roots)+@($allocation.roots)) -Protocol $Protocol
   for($i=0;$i-lt 2;$i++){

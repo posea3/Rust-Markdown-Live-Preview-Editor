@@ -5,7 +5,7 @@ param(
  [ValidateSet('total','stages')][string]$Role='total',
  [ValidateSet('baseline','optimized')][string]$Policy='baseline',
  [ValidateSet('cpu','allocation')][string]$Measurement='cpu',
- [ValidateRange(1,10)][int]$Samples=1,[ValidateRange(0,3)][int]$Warmups=0,[switch]$AllowDirty,[string]$BuildManifest,[ValidateSet(1,2,3,4)][int]$Protocol=1
+ [ValidateRange(1,10)][int]$Samples=1,[ValidateRange(0,3)][int]$Warmups=0,[switch]$AllowDirty,[string]$BuildManifest,[ValidateSet(1,2,3,4,5)][int]$Protocol=1
 )
 $ErrorActionPreference='Stop'
 $Fixture=$Fixture.ToLowerInvariant();$Role=$Role.ToLowerInvariant();$Policy=$Policy.ToLowerInvariant();$Measurement=$Measurement.ToLowerInvariant()

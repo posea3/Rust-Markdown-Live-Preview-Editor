@@ -26,6 +26,21 @@ pub fn is_parser_baseline() -> bool {
 pub fn with_parser_baseline<T>(baseline: bool, work: impl FnOnce() -> T) -> T {
     pulldown_cmark::mdedit_storage::with_baseline(baseline, work)
 }
+thread_local! { static TEXT_BASELINE: Cell<bool> = const { Cell::new(false) }; }
+#[must_use]
+pub fn is_text_baseline() -> bool {
+    TEXT_BASELINE.get()
+}
+pub fn with_text_baseline<T>(baseline: bool, work: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            TEXT_BASELINE.set(self.0);
+        }
+    }
+    let _restore = Restore(TEXT_BASELINE.replace(baseline));
+    work()
+}
 pub(crate) struct Scope {
     observer: Option<Observer>,
     stage: &'static str,

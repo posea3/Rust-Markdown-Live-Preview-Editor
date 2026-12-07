@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "formal": true,
+  "tool_sha256": {
+    "scripts/profile-phase8-parser-copy-kernels.ps1": "D70BD785845638F15ED64DD9D15C8AB6F0BE3EC6DF10C9133B0931A85C3697DF",
+    "scripts/phase8-parser-copy-kernels.ps1": "9F098D36CD74B2E5617C6FDD749BAB23A3EB84EAB7168F29AAC7A9E3C8848FB2"
+  },
+  "binary_sha256": "C11559C396B021D514413B8F799BECD9218C0B557D72878C0986D17BA548DDD4",
+  "iterations": 16,
+  "run_id": "7f9b0cf9e61b49249daf905cbdaf0c19",
+  "source_commit": "b263f6db7b7f84f200f526e9175b8f9a2e5a2ff3",
+  "fixture": "single-line",
+  "protocol": 1,
+  "policy": "baseline",
+  "started_utc": "2026-12-05T22:24:37.7907772+00:00",
+  "pid": 17604,
+  "mode": "cpu",
+  "route": "parse"
+}

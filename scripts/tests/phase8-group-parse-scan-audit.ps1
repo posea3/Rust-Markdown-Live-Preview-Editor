@@ -1,5 +1,5 @@
 #Requires -Version 7.3
-param([string]$CpuEvidence,[string]$AllocationEvidence,[ValidateSet(3,4)][int]$Protocol=3,[string]$ScratchRoot='target/phase-08-group-parse-scan-costs')
+param([string]$CpuEvidence,[string]$AllocationEvidence,[ValidateSet(3,4,5)][int]$Protocol=3,[string]$ScratchRoot='target/phase-08-group-parse-scan-costs')
 $ErrorActionPreference='Stop'
 if(-not $CpuEvidence-or -not $AllocationEvidence){throw 'Group parse scan real evidence required'}
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent

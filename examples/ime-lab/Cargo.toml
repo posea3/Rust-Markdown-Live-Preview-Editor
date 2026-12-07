@@ -15,6 +15,8 @@ parse-allocation-profiling = ["allocation-profiling", "mdedit-markdown/parse-all
 # Actual host refresh diagnostics, with separate ordinary and request allocators.
 edit-cost-profiling = ["mdedit-core/source-text-profiling", "mdedit-live/cost-profiling", "mdedit-markdown/cost-profiling"]
 edit-cost-allocation-profiling = ["edit-cost-profiling", "allocation-profiling"]
+parser-copy-profiling = ["mdedit-markdown/cost-profiling"]
+parser-copy-diagnostics = ["parser-copy-profiling", "mdedit-markdown/copy-diagnostics"]
 
 [dependencies]
 accesskit = "0.25.1"
@@ -39,4 +41,9 @@ workspace = true
 
 [[example]]
 name = "phase8_profile"
+test = true
+
+[[example]]
+name = "parser_copy_profile"
+required-features = ["parser-copy-profiling"]
 test = true
