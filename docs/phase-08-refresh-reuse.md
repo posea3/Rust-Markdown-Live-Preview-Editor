@@ -8,7 +8,7 @@ The [corrected raw archive](performance/2026-12-03-refresh-reuse-corrected/READM
 
 `refresh_layout_with_widgets` refreshes the live frame, synchronizes widgets, collects/commits their reservations, then refreshes layout again if reservations changed. Previously a reservation-only cache miss rebuilt parse, extension scan, blocks, delimiters, projection and grapheme caret stops.
 
-A separately preserved development diagnostic at producer `0fc425d` records two builds per 1 MB edit: first live refresh 187.500 ms UI CPU, second 203.125 ms. Each includes parse 46.875 ms, projection 62.500 ms and caret stops 31.250 ms. These inclusive diagnostic observations selected the candidate; they are not the matched experiment below.
+A development diagnostic at producer `0fc425d` observed two builds per 1 MB edit: first live refresh 187.500 ms UI CPU, second 203.125 ms. Each included parse 46.875 ms, projection 62.500 ms and caret stops 31.250 ms. Only these observations are retained here; its raw files were temporary task artifacts and were removed during cleanup. They selected the candidate and are separate from the tracked matched experiments below.
 
 The new path requires an existing valid Projected frame with identical document revision, complete SelectionSet and CompositionKey, and changed normalized reservations. It takes the frame by ownership, captures the old same-source reflow/display offset while the old overlay remains available, replaces reservations/key, reconstructs reservation/composition overlays and computes the new offset. Projection and caret-stop storage stay owned by that frame. Reconstruction errors leave no cached frame; a fresh build can recover.
 

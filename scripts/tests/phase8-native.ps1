@@ -65,6 +65,18 @@ function New-Good($name,$role='total',$retry=$false){
 }
 function Extract($dir){& (Join-Path $repo 'scripts/extract-phase8-native.ps1') -Directory $dir|Out-Null}
 $cases=0
+$dir=New-Good good-hidden-ownership total
+Extract $dir
+$hiddenPaths=@($dir)+@('.native-profile-run','capture.json','verification.json','intervals.csv','summary.csv','preparation-summary.csv'|ForEach-Object {Join-Path $dir $_}|Where-Object {Test-Path -LiteralPath $_})
+$originalAttributes=@{}
+try{
+ foreach($path in $hiddenPaths){$originalAttributes[$path]=[IO.File]::GetAttributes($path);[IO.File]::SetAttributes($path,($originalAttributes[$path]-bor [IO.FileAttributes]::Hidden))}
+ Extract $dir
+ if(-not(Test-Path -LiteralPath (Join-Path $dir verification.json))){throw 'Hidden owned native run lost certification'}
+}finally{
+ foreach($path in $hiddenPaths){if(Test-Path -LiteralPath $path){[IO.File]::SetAttributes($path,$originalAttributes[$path])}}
+}
+$cases++
 foreach($pair in @(@('mixed-100kb','control-normal-mixed-100kb-current'),@('mixed-1mb','factor-normal-0-current'))){
  $fixture=Get-Phase8NativeFixture $pair[0]
  $identity=Get-Content -LiteralPath (Join-Path $repo ('docs/performance/2026-12-01-parse-latency/'+$pair[1]+'/latency-identity.json')) -Raw|ConvertFrom-Json

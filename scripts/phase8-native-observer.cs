@@ -21,9 +21,10 @@ public sealed class Phase8NativeObserver : IDisposable {
     struct Counts { public long tu,tk,pu,pk,qpc; }
     sealed class Span { public long id,parent; public string kind,stage; public int sample; }
     readonly NamedPipeServerStream pipe;
-    readonly string directory,run,fixture,role,binary,source,preparation,anchorLayout,refreshReuse;
+    readonly string directory,run,fixture,role,binary,source,preparation,anchorLayout,refreshReuse,firstRefresh,action;
     static readonly string[] WorkNames={"anchor_map","anchor_cursor","anchor_runs","map_check","map_endpoint","map_reservation","map_composition","reservation_source","overlay_lookup","refresh_build","reservation_rebuild","reservation_reuse","composition_reuse","refresh_unchanged"};
-    readonly int samples,warmups;
+    readonly string[] workNames;
+    readonly int samples,warmups,protocol;
     readonly StreamWriter trace,frames,contexts,details;
     readonly Stack<Span> stack=new Stack<Span>();
     IntPtr thread=IntPtr.Zero;
@@ -35,12 +36,20 @@ public sealed class Phase8NativeObserver : IDisposable {
     int frameCount,rootCount,resetCount;
     int workIndex;
     bool mappingSent;
-    public Phase8NativeObserver(string name,string directory,string run,string fixture,string role,int samples,int warmups,string binary,string source,string preparation,string anchorLayout,string refreshReuse) {
+    public Phase8NativeObserver(string name,string directory,string run,string fixture,string role,int samples,int warmups,string binary,string source,string preparation,string anchorLayout,string refreshReuse)
+        : this(name,directory,run,fixture,role,samples,warmups,binary,source,preparation,anchorLayout,refreshReuse,"baseline","edit",5) { }
+    public Phase8NativeObserver(string name,string directory,string run,string fixture,string role,int samples,int warmups,string binary,string source,string preparation,string anchorLayout,string refreshReuse,string firstRefresh,string action,int protocol) {
         this.directory=directory;this.run=run;this.fixture=fixture;this.role=role;this.samples=samples;this.warmups=warmups;this.binary=binary;this.source=source;
         this.preparation=preparation;
         this.anchorLayout=anchorLayout;
         this.refreshReuse=refreshReuse;
+        this.firstRefresh=firstRefresh;this.action=action;this.protocol=protocol;
+        Check(protocol==5||protocol==6,"observer protocol differs");
         Check(preparation=="indexed"&&anchorLayout=="optimized"&&(refreshReuse=="baseline"||refreshReuse=="optimized"),"refresh-reuse policy differs");
+        if(protocol==6)Check(refreshReuse=="optimized"&&(firstRefresh=="baseline"||firstRefresh=="optimized")&&(action=="edit"||action=="selection"),"first-refresh policy/action differs");
+        else Check(firstRefresh=="baseline"&&action=="edit","protocol5 contains protocol6 arguments");
+        workNames=WorkNames;
+        if(protocol==6){var extra=new[]{"source_prepare","source_reuse","source_release","source_snapshot","source_check","refresh_projection"};workNames=new string[WorkNames.Length+extra.Length];Array.Copy(WorkNames,workNames,WorkNames.Length);Array.Copy(extra,0,workNames,WorkNames.Length,extra.Length);}
         pipe=new NamedPipeServerStream(name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
         trace=new StreamWriter(Path.Combine(directory,"native.csv"),false,new UTF8Encoding(false)){AutoFlush=true};
         frames=new StreamWriter(Path.Combine(directory,"frames.csv"),false,new UTF8Encoding(false)){AutoFlush=true};
@@ -78,7 +87,8 @@ public sealed class Phase8NativeObserver : IDisposable {
             var writer=new StreamWriter(pipe,new UTF8Encoding(false),4096,true){AutoFlush=true};
             var pending=reader.ReadLineAsync();Await(pending,process,watch);string hello=pending.Result;
             Check(hello!=null&&hello.Length<1024,"missing handshake");string[] h=hello.Split(',');
-            Check(h.Length==14&&h[0]=="hello"&&h[1]=="5"&&h[2]==run&&Number(h[3])==process.Id&&h[5]==fixture&&h[6]==role&&Number(h[7])==samples&&Number(h[8])==warmups&&h[11]==preparation&&h[12]==anchorLayout&&h[13]==refreshReuse,"handshake differs");
+            Check(h.Length==(protocol==6?16:14)&&h[0]=="hello"&&h[1]==protocol.ToString(System.Globalization.CultureInfo.InvariantCulture)&&h[2]==run&&Number(h[3])==process.Id&&h[5]==fixture&&h[6]==role&&Number(h[7])==samples&&Number(h[8])==warmups&&h[11]==preparation&&h[12]==anchorLayout&&h[13]==refreshReuse,"handshake differs");
+            if(protocol==6)Check(h[14]==firstRefresh&&h[15]==action,"observed first-refresh policy/action differs");
             var identity=Phase8NativeFixture.Get(fixture);Check(Number(h[9])==identity.source_bytes&&h[10]==identity.source_digest,"fixture identity differs");
             uint client;Check(GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(),out client)&&client==(uint)process.Id,"pipe client PID differs");
             uint windowPid;threadId=GetWindowThreadProcessId(new IntPtr(Number(h[4])),out windowPid);Check(threadId!=0&&windowPid==(uint)process.Id,"window ownership differs");
@@ -86,7 +96,9 @@ public sealed class Phase8NativeObserver : IDisposable {
             FT pc,pe,pk,pu,tc=default(FT),te,tk,tu;
             Check(GetProcessTimes(process.Handle,out pc,out pe,out pk,out pu)&&GetThreadTimes(thread,out tc,out te,out tk,out tu),"initial counters unavailable");
             processCreation=pc.Value;threadCreation=tc.Value;
-            Save(Path.Combine(directory,"metadata.json"),new{schema=5,preparation=preparation,anchor_layout=anchorLayout,refresh_reuse=refreshReuse,run_id=run,fixture=fixture,role=role,samples=samples,warmups=warmups,source_bytes=identity.source_bytes,source_digest=identity.source_digest,pid=process.Id,client_pid=client,window_pid=windowPid,thread_id=threadId,process_creation_100ns=processCreation.ToString(),thread_creation_100ns=threadCreation.ToString(),stopwatch_frequency=Stopwatch.Frequency,logical_processors=Environment.ProcessorCount,binary_sha256=binary,source_commit=source});
+            var metadata=new Dictionary<string,object>{{"schema",protocol},{"preparation",preparation},{"anchor_layout",anchorLayout},{"refresh_reuse",refreshReuse},{"run_id",run},{"fixture",fixture},{"role",role},{"samples",samples},{"warmups",warmups},{"source_bytes",identity.source_bytes},{"source_digest",identity.source_digest},{"pid",process.Id},{"client_pid",client},{"window_pid",windowPid},{"thread_id",threadId},{"process_creation_100ns",processCreation.ToString()},{"thread_creation_100ns",threadCreation.ToString()},{"stopwatch_frequency",Stopwatch.Frequency},{"logical_processors",Environment.ProcessorCount},{"binary_sha256",binary},{"source_commit",source}};
+            if(protocol==6){metadata.Add("first_refresh",firstRefresh);metadata.Add("action",action);}
+            Save(Path.Combine(directory,"metadata.json"),metadata);
             writer.WriteLine("ok,hello");
             while(true){
                 pending=reader.ReadLineAsync();Await(pending,process,watch);string line=pending.Result;
@@ -105,14 +117,14 @@ public sealed class Phase8NativeObserver : IDisposable {
                     if(stack.Count==0){lastRoot=span;framePending=span.kind!="control";}
                     writer.WriteLine("ok,"+span.id);
                 }else if(p[0]=="work"){
-                    Check(p.Length==7&&stack.Count==0&&framePending&&!mappingSent&&workIndex<WorkNames.Length&&contextKey=="frame,"+lastRoot.kind+","+lastRoot.sample&&p[1]==lastRoot.kind&&Number(p[2])==lastRoot.sample,"work boundary/identity differs");
-                    Check(p[3]==WorkNames[workIndex]&&Number(p[4])<=1000000,"work membership differs");
+                    Check(p.Length==7&&stack.Count==0&&framePending&&!mappingSent&&workIndex<workNames.Length&&contextKey=="frame,"+lastRoot.kind+","+lastRoot.sample&&p[1]==lastRoot.kind&&Number(p[2])==lastRoot.sample,"work boundary/identity differs");
+                    Check(p[3]==workNames[workIndex]&&Number(p[4])<=1000000,"work membership differs");
                     Number(p[5]);Number(p[6]);
                     if(role=="total")Check(p[4]=="0"&&p[5]=="0"&&p[6]=="0","total contains helper work");
                     details.WriteLine(string.Join(",","work",run,p[1],p[2],"frame",p[3],p[4],p[5],p[6],"0","0"));workIndex++;writer.WriteLine("ok,work");
                 }else if(p[0]=="mapping"){
                     Check(p.Length==7&&stack.Count==0&&!mappingSent&&p[1]==lastRoot.kind&&Number(p[2])==lastRoot.sample&&contextKey==p[3]+","+lastRoot.kind+","+lastRoot.sample,"mapping boundary/identity differs");
-                    Check((p[3]=="frame"&&framePending&&workIndex==WorkNames.Length||p[3]=="reset"&&resetPending&&workIndex==0)&&Number(p[4])<=250000&&p[5]==p[6]&&p[5]!="0","independent mapping proof differs");
+                    Check((p[3]=="frame"&&framePending&&workIndex==workNames.Length||p[3]=="reset"&&resetPending&&workIndex==0)&&Number(p[4])<=250000&&p[5]==p[6]&&p[5]!="0","independent mapping proof differs");
                     ulong fingerprint;Check(ulong.TryParse(p[5],out fingerprint),"mapping digest differs");
                     details.WriteLine(string.Join(",","mapping",run,p[1],p[2],p[3],"anchors",p[4],"0","0",p[5],p[6]));mappingSent=true;writer.WriteLine("ok,mapping");
                 }else if(p[0]=="context"){
@@ -124,7 +136,7 @@ public sealed class Phase8NativeObserver : IDisposable {
                 }else if(p[0]=="frame"||p[0]=="reset"){
                     bool reset=p[0]=="reset";
                     Check(p.Length==11&&stack.Count==0&&(reset?resetPending:framePending)&&p[1]==lastRoot.kind&&Number(p[2])==lastRoot.sample&&p[7]=="1"&&p[8]=="1"&&p[10]=="1"&&contextKey==p[0]+","+p[1]+","+p[2],"frame/present identity differs");
-                    Check(mappingSent&&(reset?workIndex==0:workIndex==WorkNames.Length),"frame preparation proof missing");
+                    Check(mappingSent&&(reset?workIndex==0:workIndex==workNames.Length),"frame preparation proof missing");
                     frames.WriteLine(run+","+string.Join(",",p));contextKey="";
                     mappingSent=false;workIndex=0;
                     if(reset){resetPending=false;resetCount++;}else{frameCount++;framePending=false;resetPending=lastRoot.kind!="startup";}

@@ -1390,9 +1390,7 @@ fn reveal_interaction_range(source: &str, groups: &mut [RevealGroup], interactio
     let candidates = ranges
         .iter()
         .enumerate()
-        .filter_map(|(index, range)| {
-            ranges_overlap_nonempty(*range, interaction).then_some(index)
-        })
+        .filter_map(|(index, range)| ranges_overlap_nonempty(*range, interaction).then_some(index))
         .collect::<Vec<_>>();
 
     let reveal = candidates

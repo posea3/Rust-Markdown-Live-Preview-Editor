@@ -1,0 +1,3 @@
+"block","action","baseline_cohort","optimized_cohort","baseline_preparations","optimized_preparations","baseline_reuses","optimized_reuses","baseline_releases","optimized_releases","baseline_projection_builds","optimized_projection_builds","matched"
+"0","edit","native-0-stages-baseline","native-0-stages-optimized","1","1","0","0","1","1","1","1","True"
+"1","edit","native-1-stages-baseline","native-1-stages-optimized","1","1","0","0","1","1","1","1","True"

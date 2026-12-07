@@ -27,29 +27,30 @@ pub(super) fn build_reference(
         );
     }
 
-    let reveal_groups = match build_reveal_groups(&source, syntax.root(), delimiters, policy, context) {
-        Ok(groups) => groups,
-        Err(ProjectionFallbackReason::UnownedDelimiter) => {
-            return Projection::raw(
-                document.revision(),
-                syntax.source_len(),
-                source,
-                blocks,
-                syntax,
-                ProjectionFallbackReason::UnownedDelimiter,
-            );
-        }
-        Err(reason) => {
-            return Projection::raw(
-                document.revision(),
-                syntax.source_len(),
-                source,
-                blocks,
-                syntax,
-                reason,
-            );
-        }
-    };
+    let reveal_groups =
+        match build_reveal_groups(&source, syntax.root(), delimiters, policy, context) {
+            Ok(groups) => groups,
+            Err(ProjectionFallbackReason::UnownedDelimiter) => {
+                return Projection::raw(
+                    document.revision(),
+                    syntax.source_len(),
+                    source,
+                    blocks,
+                    syntax,
+                    ProjectionFallbackReason::UnownedDelimiter,
+                );
+            }
+            Err(reason) => {
+                return Projection::raw(
+                    document.revision(),
+                    syntax.source_len(),
+                    source,
+                    blocks,
+                    syntax,
+                    reason,
+                );
+            }
+        };
 
     let mut concealed = reveal_groups
         .iter()
