@@ -11,7 +11,9 @@ use mdedit_markdown::{
 
 #[cfg(all(test, feature = "cost-profiling"))]
 mod cost_tests;
+mod delimiter_storage;
 mod ownership;
+use delimiter_storage::DelimiterStorage;
 #[cfg(any(feature = "projection-profiling", feature = "cost-profiling"))]
 mod profile;
 macro_rules! projection_stage {
@@ -173,7 +175,7 @@ pub struct RevealGroup {
     id: RevealGroupId,
     owner: SyntaxKind,
     source_range: TextRange,
-    delimiters: Vec<DelimiterSpan>,
+    delimiters: DelimiterStorage,
     revealed: bool,
 }
 
@@ -1308,12 +1310,14 @@ fn validate_inputs(
 }
 
 type RevealGroupKey = (u32, u32, u32);
+#[cfg(any(test, feature = "cost-profiling"))]
 type PendingRevealGroup = (SyntaxKind, TextRange, Vec<DelimiterSpan>);
+type PackedRevealGroup = (SyntaxKind, TextRange, DelimiterStorage);
 
 enum GroupedReveal {
     #[cfg(feature = "cost-profiling")]
     BTree(BTreeMap<RevealGroupKey, PendingRevealGroup>),
-    Sorted(Vec<PendingRevealGroup>),
+    Sorted(Vec<PackedRevealGroup>),
 }
 
 fn group_reveal_delimiters(
@@ -1371,16 +1375,26 @@ fn group_reveal_delimiters(
             .filter(|(i, e)| *i == 0 || entries[*i - 1].0 != e.0)
             .count();
         let mut grouped = Vec::with_capacity(count);
+        #[cfg(feature = "cost-profiling")]
+        let force_heap = crate::cost_profile::is_group_baseline();
+        #[cfg(not(feature = "cost-profiling"))]
+        let force_heap = false;
         let mut start = 0;
         while start < entries.len() {
             let key = entries[start].0;
             let end = start + entries[start..].partition_point(|entry| entry.0 == key);
             let range = TextRange::new(TextSize::new(key.0), TextSize::new(key.1))
                 .expect("validated owner range");
-            let spans = entries[start..end]
-                .iter()
-                .map(|entry| entry.1)
-                .collect::<Vec<_>>();
+            let spans = if !force_heap && end - start == 1 {
+                DelimiterStorage::One(entries[start].1)
+            } else {
+                DelimiterStorage::from(
+                    entries[start..end]
+                        .iter()
+                        .map(|entry| entry.1)
+                        .collect::<Vec<_>>(),
+                )
+            };
             grouped.push((entries[start].1.owner(), range, spans));
             start = end;
         }
@@ -1389,6 +1403,10 @@ fn group_reveal_delimiters(
             0,
             grouped.len(),
             grouped.iter().map(|g| g.2.capacity()).sum(),
+        );
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::record_inline_groups(
+            grouped.iter().filter(|g| g.2.is_inline()).count(),
         );
         grouped
     };
@@ -1445,9 +1463,15 @@ fn materialize_reveal_groups(
 ) -> Result<Vec<RevealGroup>, ProjectionFallbackReason> {
     match grouped {
         #[cfg(feature = "cost-profiling")]
-        GroupedReveal::BTree(groups) => {
-            materialize_reveal_iter(source, groups.into_values(), false, policy, context)
-        }
+        GroupedReveal::BTree(groups) => materialize_reveal_iter(
+            source,
+            groups
+                .into_values()
+                .map(|(kind, range, spans)| (kind, range, spans.into())),
+            false,
+            policy,
+            context,
+        ),
         GroupedReveal::Sorted(groups) => {
             materialize_reveal_iter(source, groups, true, policy, context)
         }
@@ -1456,7 +1480,7 @@ fn materialize_reveal_groups(
 
 fn materialize_reveal_iter(
     source: &str,
-    grouped: impl IntoIterator<Item = PendingRevealGroup>,
+    grouped: impl IntoIterator<Item = PackedRevealGroup>,
     sorted: bool,
     policy: RevealPolicy,
     context: &RevealContext,

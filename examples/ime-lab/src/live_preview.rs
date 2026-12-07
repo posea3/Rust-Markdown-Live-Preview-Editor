@@ -405,6 +405,8 @@ pub(crate) struct EditCostProof {
     pub(crate) widget_heap_bytes: usize,
     pub(crate) display_capacity: usize,
     pub(crate) reveal_heap_bytes: usize,
+    pub(crate) extension_heap_bytes: usize,
+    pub(crate) extension_digest: u64,
 }
 
 #[cfg(feature = "edit-cost-profiling")]
@@ -436,15 +438,36 @@ impl LivePreviewState {
         known
             .handle(EditorInput::SetSelection(session.selections().clone()))
             .map_err(|error| error.to_string())?;
-        let fresh = mdedit_live::cost_profile::with_baseline(true, || {
-            LivePreviewFrame::build(
-                &known,
-                &mut BlockCache::new(),
-                &self.reservations,
-                self.reservation_key.clone(),
-                Policy::current(),
-            )
-        })?;
+        let extension = self
+            .source
+            .as_ref()
+            .ok_or("missing prepared source")?
+            .data();
+        let extension_digest = digest_debug(&(
+            extension.extensions.matches(),
+            extension.extensions.issues(),
+        ));
+        let extension_heap_bytes = extension.extensions.profile_heap_capacity();
+        let (fresh, reference_extension_digest) =
+            mdedit_live::cost_profile::with_baseline(true, || {
+                mdedit_markdown::cost_profile::with_baseline(true, || {
+                    let source = PreparedSource::build(&known, &mut BlockCache::new())?;
+                    let data = source.data();
+                    let digest =
+                        digest_debug(&(data.extensions.matches(), data.extensions.issues()));
+                    let frame = LivePreviewFrame::from_source(
+                        &known,
+                        &source,
+                        &self.reservations,
+                        self.reservation_key.clone(),
+                        Policy::current(),
+                    )?;
+                    Ok::<_, String>((frame, digest))
+                })
+            })?;
+        if extension_digest != reference_extension_digest {
+            return Err("Edit-cost fresh extension semantics differ".into());
+        }
         let a = &frame.projection;
         let b = &fresh.projection;
         if frame.display_text != fresh.display_text
@@ -503,6 +526,8 @@ impl LivePreviewState {
             widget_heap_bytes: a.profile_widget_heap_capacity(),
             display_capacity: frame.display_text.capacity(),
             reveal_heap_bytes: a.profile_reveal_heap_capacity(),
+            extension_heap_bytes,
+            extension_digest,
         })
     }
 }

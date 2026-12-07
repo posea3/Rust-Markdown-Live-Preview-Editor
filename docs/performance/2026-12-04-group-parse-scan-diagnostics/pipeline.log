@@ -1,0 +1,125 @@
+Completed edit-cost process: 4d399a69b7824a97a3970eb2ff1d189b / 55 scopes (formal=True)
+Completed edit-cost process: ab8fe23d69604973b3992d605e44f154 / 55 scopes (formal=True)
+Completed edit-cost process: 5ebd915ecaf54a99af83564f7a1c9272 / 55 scopes (formal=True)
+Completed edit-cost process: cea327d0b2834c51beb0865cac7b76cc / 55 scopes (formal=True)
+Completed edit-cost process: 6d997f7276f342619226f84655f8348a / 8 scopes (formal=True)
+Completed edit-cost process: 1e913afe04124ce0a0acc88c75ab7fdc / 8 scopes (formal=True)
+Completed edit-cost process: 8b032332f73d412a8520a40042768253 / 8 scopes (formal=True)
+Completed edit-cost process: 7245f54e18284db19a01d2aa445c325d / 8 scopes (formal=True)
+Completed edit-cost process: 0b9ecff892ad4cd68a29c96ba4c5e7e3 / 5 scopes (formal=True)
+Completed edit-cost process: b47139e571cd453185a609a31f2a4d31 / 5 scopes (formal=True)
+Completed edit-cost process: 3c7470e5b2844018b5643b2bed116206 / 55 scopes (formal=True)
+Completed edit-cost process: e0f0148ea1ad4299ba5a8862dc31d87d / 55 scopes (formal=True)
+Completed edit-cost process: 137749af1ebf47da8c6055487abcd482 / 55 scopes (formal=True)
+Completed edit-cost process: f26fbedc73e54685831bcc8834c85f05 / 55 scopes (formal=True)
+Completed edit-cost process: a1c4946a52784f0ea0691233e3831af6 / 5 scopes (formal=True)
+Completed edit-cost process: 6d71c11db8b54362b8f410c8a8f25b14 / 5 scopes (formal=True)
+Completed edit-cost process: 8ec4e2489bf947079f051c94cb3193e4 / 8 scopes (formal=True)
+Completed edit-cost process: 49a86d5144a9466f938fad586ba4230e / 8 scopes (formal=True)
+Completed edit-cost process: c3931a24fda64a3a9450e45465ad9535 / 8 scopes (formal=True)
+Completed edit-cost process: 7803ac92763443b68d6973ded2b3f89a / 8 scopes (formal=True)
+Completed edit-cost process: e867b97e59e542e0b1d0d8fc24d8f7f0 / 5 scopes (formal=True)
+Completed edit-cost process: a34f8cc02a3543bca5be8d59dda19c98 / 5 scopes (formal=True)
+Completed edit-cost process: 902a57825bc64f5183ea05fc20bb7945 / 55 scopes (formal=True)
+Completed edit-cost process: 5320261831694f11a9cb3f0a2c944288 / 55 scopes (formal=True)
+Completed edit-cost process: c3da7ddca5b549f68437e6b746467cda / 55 scopes (formal=True)
+Completed edit-cost process: 6c02ec6c62f845ed9292e878adf93b15 / 55 scopes (formal=True)
+Completed edit-cost process: 345ebd6135be4c5cb6402106b4c351fd / 5 scopes (formal=True)
+Completed edit-cost process: a5a9e68c3930401a89c39e0814315083 / 5 scopes (formal=True)
+{
+  "contexts": 4,
+  "protocol": 6,
+  "resets": 1.0,
+  "anchor_layout": "optimized",
+  "first_refresh": "optimized",
+  "fixture": "mixed-10kb",
+  "samples": 1.0,
+  "action": "edit",
+  "display_digest": "3673424580381738164",
+  "formal": true,
+  "startup": 1,
+  "mapping_proofs": 3,
+  "display_context_digest": "926970528606488535",
+  "warmups": 0.0,
+  "refresh_reuse": "optimized",
+  "run_id": "7ca20effcdd34a2cb9ef79e003652f24",
+  "role": "total",
+  "controls": 3,
+  "intervals": 5,
+  "preparation": "indexed",
+  "viewport": "960|680|4607182418800017408",
+  "counter_margin_ns": 31250000
+}
+{
+  "mapping_proofs": 3,
+  "viewport": "960|680|4607182418800017408",
+  "display_context_digest": "926970528606488535",
+  "role": "stages",
+  "anchor_layout": "optimized",
+  "action": "edit",
+  "resets": 1.0,
+  "run_id": "5625f9db6dce4ea3a8725b55f7646c03",
+  "samples": 1.0,
+  "counter_margin_ns": 31250000,
+  "formal": true,
+  "display_digest": "3673424580381738164",
+  "preparation": "indexed",
+  "refresh_reuse": "optimized",
+  "contexts": 4,
+  "warmups": 0.0,
+  "startup": 1,
+  "protocol": 6,
+  "fixture": "mixed-10kb",
+  "first_refresh": "optimized",
+  "controls": 3,
+  "intervals": 121
+}
+{
+  "first_refresh": "optimized",
+  "counter_margin_ns": 31250000,
+  "contexts": 4,
+  "anchor_layout": "optimized",
+  "samples": 1.0,
+  "run_id": "0dd659bf99a14091b5da471cd119fb27",
+  "fixture": "mixed-10kb",
+  "controls": 3,
+  "refresh_reuse": "optimized",
+  "display_context_digest": "6424751189726438832",
+  "viewport": "960|680|4607182418800017408",
+  "action": "selection",
+  "warmups": 0.0,
+  "mapping_proofs": 3,
+  "display_digest": "11255113881258294918",
+  "startup": 1,
+  "protocol": 6,
+  "formal": true,
+  "role": "total",
+  "intervals": 5,
+  "resets": 1.0,
+  "preparation": "indexed"
+}
+{
+  "samples": 1.0,
+  "intervals": 98,
+  "controls": 3,
+  "startup": 1,
+  "display_digest": "11255113881258294918",
+  "first_refresh": "optimized",
+  "display_context_digest": "6424751189726438832",
+  "refresh_reuse": "optimized",
+  "preparation": "indexed",
+  "anchor_layout": "optimized",
+  "viewport": "960|680|4607182418800017408",
+  "role": "stages",
+  "protocol": 6,
+  "resets": 1.0,
+  "formal": true,
+  "counter_margin_ns": 31250000,
+  "mapping_proofs": 3,
+  "contexts": 4,
+  "warmups": 0.0,
+  "run_id": "6cba00896980494c97dc86eafd454f06",
+  "action": "selection",
+  "fixture": "mixed-10kb"
+}
+PASS complete matched schedule/native smokes; package and audit before verdict

@@ -7,6 +7,8 @@
 //! conceal Markdown source markers.
 
 mod block;
+#[cfg(feature = "cost-profiling")]
+pub mod cost_profile;
 mod delimiter;
 mod dialect;
 mod extension;

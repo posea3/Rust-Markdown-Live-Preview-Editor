@@ -7,6 +7,23 @@ thread_local! {static OBSERVER:Cell<Option<Observer>>=const {Cell::new(None)};}
 thread_local! {static BASELINE:Cell<bool>=const {Cell::new(false)};}
 thread_local! {static TRAVERSAL_BASELINE:Cell<bool>=const {Cell::new(false)};}
 thread_local! {static DETAIL:Cell<Option<Observer>>=const {Cell::new(None)};}
+thread_local! {static GROUP_BASELINE:Cell<bool>=const {Cell::new(false)};}
+
+/// PR38 heap-per-group policy; independent of earlier traversal references.
+pub fn with_group_baseline<T>(baseline: bool, work: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            GROUP_BASELINE.set(self.0);
+        }
+    }
+    let _restore = Restore(GROUP_BASELINE.replace(baseline));
+    work()
+}
+#[must_use]
+pub fn is_group_baseline() -> bool {
+    is_traversal_baseline() || GROUP_BASELINE.get()
+}
 
 /// PR37 traversal reference, independent of the older whole-path reference.
 pub fn with_traversal_baseline<T>(baseline: bool, work: impl FnOnce() -> T) -> T {
@@ -52,11 +69,12 @@ pub struct WorkStats {
     pub owner_queries: u64,
     pub reveal_groups: u64,
     pub reveal_slots: u64,
+    pub inline_groups: u64,
     pub overflowed: bool,
 }
 thread_local! {static WORK:Cell<WorkStats>=const {Cell::new(WorkStats {
     generation:0,grapheme_passes:0,grapheme_bytes:0,boundary_emits:0,
-    owner_queries:0,reveal_groups:0,reveal_slots:0,overflowed:false,
+    owner_queries:0,reveal_groups:0,reveal_slots:0,inline_groups:0,overflowed:false,
 })};}
 impl WorkStats {
     #[must_use]
@@ -72,6 +90,7 @@ impl WorkStats {
             owner_queries: self.owner_queries.checked_sub(before.owner_queries)?,
             reveal_groups: self.reveal_groups.checked_sub(before.reveal_groups)?,
             reveal_slots: self.reveal_slots.checked_sub(before.reveal_slots)?,
+            inline_groups: self.inline_groups.checked_sub(before.inline_groups)?,
             overflowed: false,
         })
     }
@@ -109,6 +128,12 @@ pub(crate) fn record_grouping(queries: usize, groups: usize, slots: usize) {
     add(&mut s.owner_queries, queries, &mut s.overflowed);
     add(&mut s.reveal_groups, groups, &mut s.overflowed);
     add(&mut s.reveal_slots, slots, &mut s.overflowed);
+    WORK.set(s);
+}
+
+pub(crate) fn record_inline_groups(count: usize) {
+    let mut s = WORK.get();
+    add(&mut s.inline_groups, count, &mut s.overflowed);
     WORK.set(s);
 }
 

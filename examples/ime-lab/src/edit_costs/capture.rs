@@ -73,6 +73,7 @@ pub(crate) struct Record {
     pub(crate) wall_ns: u64,
     pub(crate) source: SourceTextStats,
     pub(crate) work: WorkStats,
+    pub(crate) markdown: mdedit_markdown::cost_profile::WorkStats,
     pub(crate) allocation: AllocationCounts,
 }
 
@@ -107,7 +108,7 @@ impl State {
         }
         writeln!(
             io::stdout().lock(),
-            "{point},2,{},{seq},{parent},{stage},{},{}",
+            "{point},3,{},{seq},{parent},{stage},{},{}",
             self.run_id,
             self.kind,
             self.sample
@@ -150,6 +151,23 @@ pub(crate) fn projection_observer(stage: &'static str, begin: bool) {
         "project_widgets" => "projection.project_widgets",
         "caret.prepare" | "caret.materialize" | "caret.compact" | "reveal.btree"
         | "reveal.assign" | "reveal.sort" | "reveal.collect" => stage,
+        "parse.source_text"
+        | "parse.parser_init"
+        | "parse.stream_build"
+        | "parse.source_drop"
+        | "scan.validation"
+        | "scan.source_text"
+        | "scan.protected_ranges"
+        | "scan.scanner.0"
+        | "scan.comments"
+        | "scan.wikilinks"
+        | "scan.highlights"
+        | "scan.callouts"
+        | "scan.block_ids"
+        | "scan.candidate_filter.0"
+        | "scan.pending_sort"
+        | "scan.conflict_merge"
+        | "scan.final_sort" => stage,
         _ => panic!("unknown projection diagnostic stage"),
     };
     if begin {
@@ -202,6 +220,7 @@ struct Ticket {
     start: Instant,
     source: SourceTextStats,
     work: WorkStats,
+    markdown: mdedit_markdown::cost_profile::WorkStats,
     allocation: AllocationCounts,
 }
 
@@ -223,6 +242,7 @@ impl Scope {
             state.boundary("BEGIN", seq, parent, stage);
             let source = source_text_profile::snapshot();
             let work = cost_profile::work_snapshot();
+            let markdown = mdedit_markdown::cost_profile::snapshot();
             let allocation = AllocationCounts::snapshot();
             Some(Ticket {
                 seq,
@@ -231,6 +251,7 @@ impl Scope {
                 start: Instant::now(),
                 source,
                 work,
+                markdown,
                 allocation,
             })
         });
@@ -250,6 +271,9 @@ impl Drop for Scope {
             let work = cost_profile::work_snapshot()
                 .checked_delta_since(ticket.work)
                 .expect("work counter epoch/reset/overflow");
+            let markdown = mdedit_markdown::cost_profile::snapshot()
+                .checked_delta_since(ticket.markdown)
+                .expect("markdown counter epoch/reset/overflow");
             ACTIVE.with_borrow_mut(|active| {
                 let state = active.as_mut().expect("active measured scope");
                 state.stack.end(ticket.seq).expect("ordered scope end");
@@ -264,6 +288,7 @@ impl Drop for Scope {
                     wall_ns,
                     source,
                     work,
+                    markdown,
                     allocation,
                 };
                 state.count += 1;
@@ -290,7 +315,7 @@ pub(super) fn finish_root() {
             let s = record.source;
             write!(
                 output,
-                "ROW,2,{},{},{},{},{},{},{}",
+                "ROW,3,{},{},{},{},{},{},{}",
                 state.run_id,
                 record.seq,
                 record.parent,
@@ -323,7 +348,7 @@ pub(super) fn finish_root() {
             )
             .expect("write source counters");
             let w = record.work;
-            writeln!(
+            write!(
                 output,
                 ",{},{},{},{},{},{},{},{}",
                 w.generation,
@@ -336,6 +361,20 @@ pub(super) fn finish_root() {
                 u8::from(w.overflowed)
             )
             .expect("write traversal counters");
+            let m = record.markdown;
+            writeln!(
+                output,
+                ",{},{},{},{},{},{},{},{}",
+                w.inline_groups,
+                m.generation,
+                m.parse_events,
+                m.parse_nodes,
+                m.scan_candidates,
+                m.scan_accepted,
+                m.scan_match_slots,
+                u8::from(m.overflowed)
+            )
+            .expect("write markdown counters");
         }
         output.flush().expect("flush deferred records");
         state.count = 0;
