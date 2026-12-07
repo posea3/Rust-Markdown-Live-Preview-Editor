@@ -10,6 +10,8 @@ repository.workspace = true
 [features]
 # Diagnostic stderr timings for serial headless profiling; disabled by default.
 projection-profiling = []
+# Numeric host diagnostics: optional stage observer and requested capacities.
+cost-profiling = []
 
 [dependencies]
 mdedit-core = { path = "../mdedit-core" }

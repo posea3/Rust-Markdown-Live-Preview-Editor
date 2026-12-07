@@ -1,0 +1,15 @@
+{
+  "started_utc": "2026-12-03T23:43:14.8707757+00:00",
+  "binary_sha256": "D1F158FF0DF1B30649652E2D267C30DEADE973841422D1AD2E12DE4F65ECC491",
+  "schema": 1,
+  "role": "total",
+  "formal": false,
+  "measurement": "cpu",
+  "features": "edit-cost-profiling",
+  "policy": "baseline",
+  "run_id": "01045f32372640b9b2b87e89d530553f",
+  "warmups": 0,
+  "samples": 1,
+  "source_commit": "unbound-development",
+  "fixture": "mixed-10kb"
+}

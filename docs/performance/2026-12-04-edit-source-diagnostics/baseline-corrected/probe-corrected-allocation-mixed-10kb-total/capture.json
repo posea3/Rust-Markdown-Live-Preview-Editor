@@ -1,0 +1,16 @@
+{
+  "allocation_counter": true,
+  "fixture": "mixed-10kb",
+  "role": "total",
+  "source_commit": "e96355d699de079e38077e53d8ad4dd6f3affc01",
+  "schema": 1,
+  "features": "edit-cost-allocation-profiling",
+  "binary_sha256": "840597A67DB0ECA25D58BFE186AA65388408B10734D453BC6954B27A818D7743",
+  "policy": "baseline",
+  "measurement": "allocation",
+  "run_id": "eba8ba3dd89344fe8f042bab252f4a5c",
+  "samples": 1,
+  "formal": true,
+  "warmups": 0,
+  "started_utc": "2026-12-04T00:52:16.7450953+00:00"
+}

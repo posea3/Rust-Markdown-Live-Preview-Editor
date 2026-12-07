@@ -19,6 +19,8 @@ impl BuildProfile {
 
     #[inline]
     pub(super) fn measure<T>(&self, _stage: &'static str, work: impl FnOnce() -> T) -> T {
+        #[cfg(feature = "cost-profiling")]
+        let _cost_scope = crate::cost_profile::StageScope::new(_stage);
         #[cfg(feature = "projection-profiling")]
         let start = {
             eprintln!("projection-begin,{},{}", self.call, _stage);

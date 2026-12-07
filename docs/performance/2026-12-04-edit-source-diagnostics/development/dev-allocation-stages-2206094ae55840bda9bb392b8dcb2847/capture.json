@@ -1,0 +1,16 @@
+{
+  "warmups": 0,
+  "features": "edit-cost-allocation-profiling",
+  "policy": "baseline",
+  "measurement": "allocation",
+  "source_commit": "unbound-development",
+  "schema": 1,
+  "allocation_counter": true,
+  "role": "stages",
+  "fixture": "mixed-10kb",
+  "formal": false,
+  "started_utc": "2026-12-03T23:50:19.1455693+00:00",
+  "samples": 1,
+  "binary_sha256": "644DC9F3AD6A80C2882C7895A694995EEB671BD7B6290C9D5DBD9854CB0657C1",
+  "run_id": "cf9cbcb242f84d60afc8d6674f9e9898"
+}
