@@ -726,18 +726,34 @@ fn range_contains(outer: TextRange, inner: TextRange) -> bool {
 
 pub(crate) fn collect_protected_ranges(node: &SyntaxNode) -> Vec<(TextRange, SyntaxKind)> {
     let mut ranges = Vec::new();
-    collect_protected_ranges_into(node, &mut ranges);
+    collect_protected_ranges_into(node, &mut ranges, false);
     ranges
 }
 
-fn collect_protected_ranges_into(node: &SyntaxNode, ranges: &mut Vec<(TextRange, SyntaxKind)>) {
-    if is_protected_kind(node.kind()) {
+pub(crate) fn collect_obsidian_protected_ranges(node: &SyntaxNode) -> Vec<(TextRange, SyntaxKind)> {
+    let mut ranges = Vec::new();
+    collect_protected_ranges_into(node, &mut ranges, true);
+    ranges
+}
+
+fn collect_protected_ranges_into(
+    node: &SyntaxNode,
+    ranges: &mut Vec<(TextRange, SyntaxKind)>,
+    math: bool,
+) {
+    if is_protected_kind(node.kind())
+        || (math
+            && matches!(
+                node.kind(),
+                SyntaxKind::InlineMath | SyntaxKind::DisplayMath
+            ))
+    {
         ranges.push((node.range(), node.kind()));
         return;
     }
 
     for child in node.children() {
-        collect_protected_ranges_into(child, ranges);
+        collect_protected_ranges_into(child, ranges, math);
     }
 }
 
@@ -751,8 +767,6 @@ pub(crate) const fn is_protected_kind(kind: SyntaxKind) -> bool {
             | SyntaxKind::Html
             | SyntaxKind::InlineHtml
             | SyntaxKind::MetadataBlock
-            | SyntaxKind::InlineMath
-            | SyntaxKind::DisplayMath
     )
 }
 
