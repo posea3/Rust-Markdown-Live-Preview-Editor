@@ -525,7 +525,7 @@ fn resolve_list_item(
     let bytes = line.as_bytes();
 
     let mut cursor = 0;
-    while cursor < bytes.len() && cursor < 3 && bytes[cursor] == b' ' {
+    while cursor < bytes.len() && matches!(bytes[cursor], b' ' | b'\t') {
         cursor += 1;
     }
     let marker_start = cursor;
@@ -908,6 +908,22 @@ mod tests {
             slices(ordered, &ordered_snapshot, DelimiterKind::ListMarker),
             vec!["10.", "11)"]
         );
+
+        let nested = "- level 1\n  - level 2\n    - level 3\n      - level 4\n";
+        let nested_snapshot = resolve(nested, MarkdownDialect::commonmark());
+        assert_eq!(
+            slices(nested, &nested_snapshot, DelimiterKind::ListMarker),
+            vec!["-", "-", "-", "-"]
+        );
+        assert!(nested_snapshot.issues().is_empty());
+
+        let deep_ordered = "100. outer\n     - nested five spaces\n       - nested seven spaces\n";
+        let deep_ordered_snapshot = resolve(deep_ordered, MarkdownDialect::commonmark());
+        assert_eq!(
+            slices(deep_ordered, &deep_ordered_snapshot, DelimiterKind::ListMarker),
+            vec!["100.", "-", "-"]
+        );
+        assert!(deep_ordered_snapshot.issues().is_empty());
     }
 
     #[test]

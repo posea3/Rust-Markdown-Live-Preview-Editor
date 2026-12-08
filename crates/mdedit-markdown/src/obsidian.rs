@@ -1,3 +1,6 @@
+use std::ops::Range;
+
+use crate::extension::collect_protected_ranges;
 use crate::{
     ExtensionCandidate, ExtensionId, ExtensionOverlapPolicy, ExtensionScanContext, ExtensionSet,
     SyntaxExtension,
@@ -22,26 +25,34 @@ impl SyntaxExtension for ObsidianSyntaxExtension {
 
     fn scan(&self, context: &ExtensionScanContext<'_>) -> Vec<ExtensionCandidate> {
         let source = context.source();
+        // 보호 영역(코드·HTML·프론트매터·수식)을 한 번 수집해 짝 없는 리터럴 기호가
+        // 보호 영역 바깥의 정상 Obsidian 문법을 삼키지 않도록 경계로 사용한다.
+        let mut protected: Vec<Range<usize>> = collect_protected_ranges(context.syntax().root())
+            .into_iter()
+            .map(|(range, _)| range.as_usize_range())
+            .collect();
+        protected.sort_unstable_by_key(|range| (range.start, range.end));
+
         let mut matches = Vec::new();
 
         #[cfg(feature = "cost-profiling")]
         crate::cost_profile::measure("scan.comments", || {
-            scan_comments(context, source, &mut matches)
+            scan_comments(context, source, &protected, &mut matches)
         });
         #[cfg(not(feature = "cost-profiling"))]
-        scan_comments(context, source, &mut matches);
+        scan_comments(context, source, &protected, &mut matches);
         #[cfg(feature = "cost-profiling")]
         crate::cost_profile::measure("scan.wikilinks", || {
-            scan_wikilinks(context, source, &mut matches)
+            scan_wikilinks(context, source, &protected, &mut matches)
         });
         #[cfg(not(feature = "cost-profiling"))]
-        scan_wikilinks(context, source, &mut matches);
+        scan_wikilinks(context, source, &protected, &mut matches);
         #[cfg(feature = "cost-profiling")]
         crate::cost_profile::measure("scan.highlights", || {
-            scan_highlights(context, source, &mut matches)
+            scan_highlights(context, source, &protected, &mut matches)
         });
         #[cfg(not(feature = "cost-profiling"))]
-        scan_highlights(context, source, &mut matches);
+        scan_highlights(context, source, &protected, &mut matches);
         #[cfg(feature = "cost-profiling")]
         crate::cost_profile::measure("scan.callouts", || {
             scan_callouts(context, source, &mut matches)
@@ -67,11 +78,33 @@ pub fn obsidian_extension_set() -> ExtensionSet {
 fn scan_comments(
     context: &ExtensionScanContext<'_>,
     source: &str,
+    protected: &[Range<usize>],
     output: &mut Vec<ExtensionCandidate>,
 ) {
     let mut cursor = 0;
     while let Some(open) = find_unescaped(source, "%%", cursor) {
-        let Some(close) = find_unescaped(source, "%%", open + 2) else {
+        if let Some(region) = protected_containing(protected, open) {
+            // 같은 보호 영역 안에서 온전히 닫히는 경우만 기존 억제 진단을 위해 후보를 남기고,
+            // 닫히지 않는 짝 없는 `%%`는 보호 영역 끝으로 건너뛰어 바깥 주석을 보호한다.
+            let Some(close) = find_unescaped_bounded(source, "%%", open + 2, region.end) else {
+                cursor = region.end.max(open + 2);
+                continue;
+            };
+            let end = close + 2;
+            if let Some(range) = context.source_range(open, end) {
+                output.push(
+                    ExtensionCandidate::new(COMMENT, range)
+                        .with_priority(300)
+                        .with_overlap_policy(ExtensionOverlapPolicy::Exclusive),
+                );
+            }
+            cursor = end;
+            continue;
+        }
+
+        let Some(close) =
+            find_unescaped_outside_protected(source, "%%", open + 2, source.len(), protected)
+        else {
             break;
         };
         let end = close + 2;
@@ -89,12 +122,43 @@ fn scan_comments(
 fn scan_wikilinks(
     context: &ExtensionScanContext<'_>,
     source: &str,
+    protected: &[Range<usize>],
     output: &mut Vec<ExtensionCandidate>,
 ) {
     let mut cursor = 0;
     while let Some(open) = find_unescaped(source, "[[", cursor) {
-        let Some(close) = find_unescaped(source, "]]", open + 2) else {
-            break;
+        let line_end = source[open + 2..]
+            .find(['\n', '\r'])
+            .map_or(source.len(), |offset| open + 2 + offset);
+
+        let close = if let Some(region) = protected_containing(protected, open) {
+            // 인라인 코드(예: `` `[[` ``) 등 보호 영역 내부에서 닫히지 않는 `[[`가
+            // 같은 줄/다음 줄의 진짜 위키링크 `]]`와 잘못 짝지어지는 것을 차단한다.
+            let bound = line_end.min(region.end);
+            let Some(close) = find_unescaped_bounded(source, "]]", open + 2, bound) else {
+                cursor = bound.max(open + 2);
+                continue;
+            };
+            if let Some(nested_open) = find_unescaped_bounded(source, "[[", open + 2, close) {
+                cursor = nested_open;
+                continue;
+            }
+            close
+        } else {
+            let Some(close) =
+                find_unescaped_outside_protected(source, "]]", open + 2, line_end, protected)
+            else {
+                cursor = line_end.max(open + 2);
+                continue;
+            };
+            // 같은 줄에서 닫히기 전에 또 다른 `[[`가 나오면 안쪽 `[[`부터 다시 매칭한다.
+            if let Some(nested_open) =
+                find_unescaped_outside_protected(source, "[[", open + 2, close, protected)
+            {
+                cursor = nested_open;
+                continue;
+            }
+            close
         };
 
         let embed =
@@ -103,7 +167,7 @@ fn scan_wikilinks(
         let end = close + 2;
         let body = &source[open + 2..close];
 
-        if body.is_empty() {
+        if body.trim().is_empty() {
             cursor = end;
             continue;
         }
@@ -151,16 +215,30 @@ fn scan_wikilinks(
 fn scan_highlights(
     context: &ExtensionScanContext<'_>,
     source: &str,
+    protected: &[Range<usize>],
     output: &mut Vec<ExtensionCandidate>,
 ) {
     let mut cursor = 0;
     while let Some(open) = find_unescaped(source, "==", cursor) {
         let line_end = source[open + 2..]
-            .find('\n')
+            .find(['\n', '\r'])
             .map_or(source.len(), |offset| open + 2 + offset);
-        let Some(close) = find_unescaped_bounded(source, "==", open + 2, line_end) else {
-            cursor = open + 2;
-            continue;
+
+        let close = if let Some(region) = protected_containing(protected, open) {
+            let bound = line_end.min(region.end);
+            let Some(close) = find_unescaped_bounded(source, "==", open + 2, bound) else {
+                cursor = bound.max(open + 2);
+                continue;
+            };
+            close
+        } else {
+            let Some(close) =
+                find_unescaped_outside_protected(source, "==", open + 2, line_end, protected)
+            else {
+                cursor = open + 2;
+                continue;
+            };
+            close
         };
 
         let end = close + 2;
@@ -315,6 +393,36 @@ fn block_id_start(line: &str) -> Option<usize> {
     }
 
     Some(caret)
+}
+
+fn protected_containing(protected: &[Range<usize>], pos: usize) -> Option<&Range<usize>> {
+    let idx = protected.partition_point(|range| range.start <= pos);
+    if idx > 0 {
+        let range = &protected[idx - 1];
+        if pos < range.end {
+            return Some(range);
+        }
+    }
+    None
+}
+
+fn find_unescaped_outside_protected(
+    source: &str,
+    needle: &str,
+    from: usize,
+    end: usize,
+    protected: &[Range<usize>],
+) -> Option<usize> {
+    let mut cursor = from;
+    while cursor < end {
+        let index = find_unescaped_bounded(source, needle, cursor, end)?;
+        if let Some(region) = protected_containing(protected, index) {
+            cursor = region.end.max(index + needle.len());
+            continue;
+        }
+        return Some(index);
+    }
+    None
 }
 
 fn find_unescaped(source: &str, needle: &str, from: usize) -> Option<usize> {
@@ -483,5 +591,92 @@ mod tests {
 
         assert_eq!(callouts.len(), 1);
         assert_eq!(callouts[0].attribute("title"), Some("Custom title"));
+    }
+
+    #[test]
+    fn unmatched_delimiters_in_code_do_not_swallow_following_wikilinks_comments_or_highlights() {
+        let source = concat!(
+            "- **퀵 스위처**: `Ctrl+P` · 본문에서 `[[` 또는 `#` 입력\n",
+            "- **링크 이동**: `Ctrl+Click`으로 [[지식 그래프]] · [[한글 IME 테스트]] · [[지식 그래프#핵심 설계|섹션 이동]] · [[미해결 노트]]\n",
+            "코드 `[[` 같은 줄의 [[인라인 뒤 링크]] 와 [[미완성 [[중첩 복구]]\n",
+            "코드 `%%` 뒤의 %% 진짜 주석 %% 유지\n",
+            "코드 `==` 같은 줄의 ==진짜 강조== 유지\n",
+            "```md\n",
+            "%% 코드블록 안 짝 없는 주석 기호\n",
+            "```\n",
+            "%% 코드블록 뒤 주석 %%\n",
+        );
+        let snapshot = scan(source);
+
+        let links: Vec<&str> = matches(&snapshot, WIKILINK)
+            .into_iter()
+            .filter_map(|item| item.attribute("target"))
+            .collect();
+        assert_eq!(
+            links,
+            vec![
+                "지식 그래프",
+                "한글 IME 테스트",
+                "지식 그래프#핵심 설계",
+                "미해결 노트",
+                "인라인 뒤 링크",
+                "중첩 복구",
+            ]
+        );
+
+        let comments: Vec<&str> = matches(&snapshot, COMMENT)
+            .into_iter()
+            .map(|item| &source[item.range().as_usize_range()])
+            .collect();
+        assert_eq!(comments, vec!["%% 진짜 주석 %%", "%% 코드블록 뒤 주석 %%"]);
+
+        let highlights: Vec<&str> = matches(&snapshot, HIGHLIGHT)
+            .into_iter()
+            .map(|item| &source[item.range().as_usize_range()])
+            .collect();
+        assert_eq!(highlights, vec!["==진짜 강조=="]);
+    }
+
+    #[test]
+    fn math_spans_protect_internal_delimiters_and_do_not_swallow_following_markup() {
+        let source = concat!(
+            "Inline math $a == b == c$ and ==real highlight==\n",
+            "Display math:\n\n",
+            "$$\n",
+            "x[[0]] + y == z == w %% comment\n",
+            "$$\n\n",
+            "After math [[Valid Link]] and %% Valid Comment %%\n",
+        );
+        let snapshot = scan(source);
+
+        let links: Vec<&str> = matches(&snapshot, WIKILINK)
+            .into_iter()
+            .filter_map(|item| item.attribute("target"))
+            .collect();
+        assert_eq!(links, vec!["Valid Link"]);
+
+        let highlights: Vec<&str> = matches(&snapshot, HIGHLIGHT)
+            .into_iter()
+            .map(|item| &source[item.range().as_usize_range()])
+            .collect();
+        assert_eq!(highlights, vec!["==real highlight=="]);
+
+        let comments: Vec<&str> = matches(&snapshot, COMMENT)
+            .into_iter()
+            .map(|item| &source[item.range().as_usize_range()])
+            .collect();
+        assert_eq!(comments, vec!["%% Valid Comment %%"]);
+    }
+
+    #[test]
+    fn wikilinks_do_not_span_multiple_lines() {
+        let source = "Unclosed [[first line\nsecond line]] and [[Real Link]]\n";
+        let snapshot = scan(source);
+
+        let links: Vec<&str> = matches(&snapshot, WIKILINK)
+            .into_iter()
+            .filter_map(|item| item.attribute("target"))
+            .collect();
+        assert_eq!(links, vec!["Real Link"]);
     }
 }

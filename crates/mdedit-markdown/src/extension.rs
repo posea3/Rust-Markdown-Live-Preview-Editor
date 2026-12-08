@@ -724,7 +724,7 @@ fn range_contains(outer: TextRange, inner: TextRange) -> bool {
     outer.start() <= inner.start() && inner.end() <= outer.end()
 }
 
-fn collect_protected_ranges(node: &SyntaxNode) -> Vec<(TextRange, SyntaxKind)> {
+pub(crate) fn collect_protected_ranges(node: &SyntaxNode) -> Vec<(TextRange, SyntaxKind)> {
     let mut ranges = Vec::new();
     collect_protected_ranges_into(node, &mut ranges);
     ranges
@@ -741,7 +741,7 @@ fn collect_protected_ranges_into(node: &SyntaxNode, ranges: &mut Vec<(TextRange,
     }
 }
 
-const fn is_protected_kind(kind: SyntaxKind) -> bool {
+pub(crate) const fn is_protected_kind(kind: SyntaxKind) -> bool {
     matches!(
         kind,
         SyntaxKind::RawSource
@@ -751,6 +751,8 @@ const fn is_protected_kind(kind: SyntaxKind) -> bool {
             | SyntaxKind::Html
             | SyntaxKind::InlineHtml
             | SyntaxKind::MetadataBlock
+            | SyntaxKind::InlineMath
+            | SyntaxKind::DisplayMath
     )
 }
 
