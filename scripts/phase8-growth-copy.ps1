@@ -75,6 +75,7 @@ function Get-Phase8GrowthCopyAdmittedSchedule {
 function Register-Phase8GrowthCopyAttemptIdentity {
  param([string]$RunId,[long]$ChildPid,[long]$Creation,[bool]$Failed,
   [Collections.Generic.HashSet[string]]$RunIds,[Collections.Generic.HashSet[string]]$Lifetimes)
+ if($RunId-cnotmatch '\A[a-f0-9]{32}\z'){throw 'Growth/copy canonical run identity required'}
  if(-not $RunIds.Add($RunId)){throw 'Growth/copy duplicate run identity'}
  if($ChildPid-lt 0-or $Creation-lt 0){throw 'Growth/copy negative process identity'}
  if($ChildPid-gt 0-and $Creation-gt 0){

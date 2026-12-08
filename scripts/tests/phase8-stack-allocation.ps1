@@ -8,6 +8,29 @@ function Cases {
  }
 }
 $r=@(Cases);if(-not (Get-Phase8StackAllocationComparison $r).accepted){throw 'Unchanged allocation control rejected'};$cases=1
+foreach($reduction in 'string','child','box','vector','private'){
+ $r=@(Cases);$a=$r[0];$b=$r[1]
+ switch($reduction){
+  string{$a.census.strings[0][7]='8'}
+  child{$a.census.children[0][6]='3'}
+  box{$a.census.head[4]='2';$a.census.head[5]='176'}
+  vector{$a.census.head[9]='32';$b.census.head[9]='16'}
+  private{$a.census.head[13]='32';$b.census.head[13]='16'}
+ }
+ if(-not (Get-Phase8StackAllocationComparison $r).accepted){throw "Retained $reduction reduction rejected"};$cases++
+}
+foreach($fault in 'string-fields','string-bytes','child-elements','node-count','depth','offsetting'){
+ $r=@(Cases);$a=$r[0];$b=$r[1]
+ switch($fault){
+  string-fields{$b.census.strings[0][4]='2'}
+  string-bytes{$b.census.strings[0][6]='3'}
+  child-elements{$b.census.children[0][5]='2'}
+  node-count{$b.census.head[3]='5'}
+  depth{$b.census.head[8]='2'}
+  offsetting{$a.census.strings[0][7]='8';$b.census.strings[1][7]='5'}
+ }
+ if((Get-Phase8StackAllocationComparison $r).accepted){throw "Semantic/independent-budget $fault accepted"};$cases++
+}
 foreach($fault in 'bytes','requests','proof','backing','string','child','missing'){
  $r=@(Cases);$b=$r[1]
  switch($fault){bytes{$b.bytes_allocated++}requests{$b.requests++}proof{$b.syntax_digest='456'}backing{$b.census.head[5]='176'}string{$b.census.strings[0][7]='8'}child{$b.census.children[0][6]='2'}missing{$r=$r[0..16]}}

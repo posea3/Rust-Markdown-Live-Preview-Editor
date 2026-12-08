@@ -5,6 +5,11 @@ $ids,$lives=NewSets
 Register-Phase8GrowthCopyAttemptIdentity ('a'*32) 0 0 $true $ids $lives
 Register-Phase8GrowthCopyAttemptIdentity ('b'*32) 0 0 $true $ids $lives
 if($ids.Count-ne 2-or $lives.Count-ne 0){throw 'Uncreated failures acquired a lifetime identity'};$cases=1
+foreach($invalid in @($null,'',' ',('z'*32),('A'*32),('a'*31),('a'*33),"$('a'*32)`n")){
+ $ids,$lives=NewSets;$failed=$false
+ try{Register-Phase8GrowthCopyAttemptIdentity $invalid 0 0 $true $ids $lives}catch{$failed=$true}
+ if(-not $failed-or $ids.Count-or $lives.Count){throw 'Malformed failed-start run ID accepted or mutated identity sets'};$cases++
+}
 foreach($fault in 'run','lifetime','zero-success','negative-pid','negative-creation'){
  $ids,$lives=NewSets;$failed=$false
  Register-Phase8GrowthCopyAttemptIdentity ('a'*32) 12 100 $false $ids $lives
