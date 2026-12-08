@@ -48,4 +48,41 @@ Ruling: Delete only owned target/phase-08-contiguous-secondpass after exact-head
 
 ## Final performance review
 
-Pending one fresh review after local verification; this is not a completion claim.
+Read-only gpt-6.2-astra/high review of e1832f199b267cfc534a7138c94a3f611d0b2f30 complete. No Critical; four Important accepted, two new Minors deferred. All findings and all seven declined judgments were graded before the single fix pass. No re-review.
+
+Final-review grade Important1 accepted: genuine collector/start failures have no verification.json; distinguish them from post-completion verification failures and preserve actual capture/process identity, including independent0/0 starts. TDD before implementation.
+Final-review grade Important2 accepted: match resumed catalog rows by frozen sequence, retain successful prefixes of failed cohorts with actual outcomes, and validate explicitly interpreted coverage across cohorts; no relabeling/pooling.
+Final-review grade Important3 accepted: require exactly one original requested producer target before legacy artifact normalization/delegation; mutation test must fail first.
+Final-review grade Important4 accepted as diagnosis/report completeness: node/event/constructor evidence exists, separate consumer/build/drop CPU does not. Mark decomposition partial and document only existing direct-tag/sample bounds; keep direct consumer/build/drop as explicit remaining Phase8 work, no inferred subtraction or new speed claim.
+Final-review minor (deferred): shared failed-attempt identity helper accepts the first empty run ID; published IDs populated, successful wire parser checks32lowerhex; shared growth failure-path format validation remains future work.
+Final-review minor (deferred): inherited backing gate requires exact string/child census equality and is stricter than documented nonincrease; published nine equality pairs also satisfy nonincrease; align generic gate/docs in a separate change.
+Ruling: Bound physical-load/exclusive-function/consumer CPU judgment to logical counters, aggregate batches and tagged residence — reviewer cannot establish stronger quantities — cost if wrong: physical/exclusive consumer attribution remains for a separate direct measurement, and decomposition is explicitly partial.
+Ruling: Do not infer whole-editor/cold-edit/other-machine/population speedups from one prepared-snapshot host and a failed gate — reviewer declined broader generalization — cost if wrong: editor/native acceptance and cold/incremental work remain unmeasured.
+Ruling: Treat fingerprints/counts as consistency checks, not collision-free equality on every large fixture — reviewer confirms exact regressions only on tested inputs — cost if wrong: theoretical fingerprint collisions remain outside the proof.
+Ruling: Limit activity isolation claims to captured lifetimes, lease code and labeled host snapshot — reviewer cannot attest unrelated/unrecorded machine activity — cost if wrong: cache/scheduling or unrecorded host interference may affect measured values; no broader causality claim.
+Ruling: Use retained binaries/records for this one read-only review, not a fresh rebuild or benchmark rerun; empty RED logs cannot prove their original error text — root separately ran fresh suites and nonempty budget RED is retained — cost if wrong: original host-only errors are not independently replayed by the reviewer.
+Ruling: Root must verify six exact-head jobs/new steps, Draft state and guarded cleanup after this review — reviewer correctly declined future delivery state — cost if wrong: delivery remains incomplete until those external checks pass; no post-proof source commit.
+Ruling: Keep earlier completed correctness/performance objectives outside the final performance review — their separate source reviews/data remain — cost if wrong: prior findings are not re-audited here, while main PR45 has its own independent review and9 verified jobs.
+
+## Single Important fix pass
+
+Important1: collector/start failures without verification.json now validate their
+available capture/process IDs and actual collector error, including independent
+0/0 starts. Post-completion verification failures retain their distinct replay
+check. Important2: resumed catalog rows match frozen sequence numbers, successful
+prefixes retain completed status, and explicit exclusion reasons plus unique,
+ordered interpreted coverage prevent silent relabeling/pooling. Important3:
+original target, package and executable identity are checked before normalization;
+legacy-producer/wrong-executable regressions were RED and are now GREEN.
+
+Important4 is corrected as a scope/completeness statement, not a fabricated
+measurement: constructor/node/event diagnosis is measured; separate consumer/
+build/drop CPU remains unchecked in the original decomposition requirement. Only
+full-parse and raw-event tags and sampled SyntaxNode drop leaf residence are
+available (0.1249529/0.1846764 seconds baseline1MB/10MB). Those are not exclusive
+consumer/build/drop CPU. No new measurement is added to the fixed cohorts.
+
+The two final-review Minors above remain deferred. No shared empty-run-ID helper
+or inherited backing-equality rule was changed. No re-review is performed.
+
+Final local verification after the one fix pass: full workspace/all-featureMarkdown tests, both Clippy suites/format, vendor69+2,160 new protocol/recovery/acceptance/archive cases and all three canonical audits GREEN. All1457 raw bytes and516 delta/199 increase rows/verdict unchanged; only current-tool certificates and derived included_in_comparison column updated. Six exact-head jobs/new-step attestation and own-only cleanup are post-source delivery checks recorded externally in the Draft PR, with no post-proof source commit.

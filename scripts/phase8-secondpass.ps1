@@ -28,6 +28,10 @@ function Get-Phase8SecondpassArtifact {
  param([string[]]$Lines,[string]$Kind)
  if($Kind-cin @('parse-allocation','constructor-growth')){return Get-Phase8GrowthCopyArtifact $Lines $Kind}
  $example=Get-Phase8SecondpassExample $Kind;$rows=@($Lines|ForEach-Object {$_|ConvertFrom-Json -AsHashtable});$features=@(Get-Phase8SecondpassFeatures $Kind)
+ $producer=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq $example})
+ if($producer.Count-ne 1-or (@($producer[0].target.kind)-join ',')-cne 'example'){throw 'Second-pass original producer membership differs'}
+ $owner=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq 'mdedit_markdown'})
+ if($owner.Count-ne 1-or $producer[0].package_id-cne $owner[0].package_id-or ([string]$producer[0].executable).Replace('\','/').Split('/')[-1]-cne ($example+'.exe')){throw 'Second-pass producer package/executable identity differs'}
  foreach($r in $rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-cin @($example,'mdedit_markdown','mdedit_core','pulldown_cmark')}){
   $expected=if($r.target.name-cin @($example,'mdedit_markdown')){$features}elseif($r.target.name-ceq 'pulldown_cmark'-and $r.package_id-cmatch '^path\+file:.*?/vendor/pulldown-cmark#0\.13\.6$'-and $Kind-ceq 'access'){@('mdedit-node-access-profiling')}else{@()}
   if((@($r.features|Sort-Object)-join ',')-cne (@($expected|Sort-Object)-join ',')-or $null-eq $r.profile.debuginfo-or $r.profile.debuginfo-is [bool]-or [string]$r.profile.debuginfo-cne [string][int]($Kind-ceq 'symbol')-or $r.profile.overflow_checks-isnot [bool]-or $r.profile.overflow_checks){throw 'Second-pass exact feature/debug/overflow recipe differs'}

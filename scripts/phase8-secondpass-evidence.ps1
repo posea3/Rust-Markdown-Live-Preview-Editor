@@ -30,7 +30,7 @@ function Assert-Phase8SecondpassInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Second-pass archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Second-pass archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-secondpass-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne '06790521761E193817C37BC1B435663A9D2CE2EA524250BAE02B8578AEBF7016'){throw 'Second-pass fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne 'E6D2034507F90BABCF9432C1B46C3B0F41F2067A37CAEF838E3C0E7442E7C03C'){throw 'Second-pass fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable;$m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{}
  $derived=@('README.md','audit-evidence.ps1','raw.manifest.json','observations.csv','access.csv','native.csv','native-hot.csv','deltas.csv','increases.csv','verdict.json')
@@ -48,6 +48,38 @@ function Assert-Phase8SecondpassSamplerTools {
  $pins=@{};foreach($key in $Authority.files.Keys){if($key-cmatch '^sleepy/app/([^/]+\.(exe|dll))$'){$pins[$Matches[1]]=$Authority.files[$key]}}
  if(-not $pins.Count-or $Sampler.exit_available-isnot [bool]-or -not $Sampler.exit_available-or [string]$Sampler.cleanup_error-or (Compare-Object -CaseSensitive @($pins.Keys|Sort-Object) @($Sampler.tool_files.Keys|Sort-Object))){throw 'Second-pass sampler DLL membership/exit differs'}
  foreach($key in $pins.Keys){if($Sampler.tool_files[$key]-cne $pins[$key]){throw 'Second-pass sampler DLL byte certificate differs'}}
+}
+function Assert-Phase8SecondpassFailure {
+ param($Capture,$Process,$Verification,[string]$ErrorText,[scriptblock]$Revalidate)
+ if($Capture.schema-ne 1-or $Capture.protocol-ne 1-or $Capture.formal-isnot [bool]-or -not $Capture.formal-or $Capture.run_id-cnotmatch '^[a-f0-9]{32}$'-or $Process.schema-ne 1-or $Process.run_id-cne $Capture.run_id-or $Process.pid-ne $Capture.pid-or [long]$Process.pid-lt 0-or [long]$Process.process_creation_100ns-lt 0-or $Process.done-isnot [bool]-or $Process.exit_available-isnot [bool]-or $Process.stderr_complete-isnot [bool]){throw 'Second-pass failed capture/process identity differs'}
+ if($null-eq $Verification){
+  if($Process.status-cne 'failed'-or -not [string]$Process.error-or $ErrorText-cne ('Second-pass failed attempt retained: '+$Process.error)){throw 'Second-pass collector failure outcome differs'}
+  if([long]$Process.pid-eq 0-and ($Process.done-or $Process.exit_available-or $null-ne $Process.exit_code-or [long]$Process.process_creation_100ns-ne 0-or $null-ne $Process.process_exit_100ns)){throw 'Second-pass uncreated child has invented exit/lifetime'}
+  return
+ }
+ if($Process.status-cne 'completed'-or $Verification.valid-isnot [bool]-or $Verification.valid-or $Verification.run_id-cne $Capture.run_id-or $Verification.error-cne $ErrorText){throw 'Second-pass post-completion verification identity differs'}
+ $failed=$false;try{& $Revalidate|Out-Null}catch{$failed=$_.Exception.Message-ceq $ErrorText}
+ if(-not $failed){throw 'Second-pass failed verification is no longer reproducible'}
+}
+function Resolve-Phase8SecondpassCohort {
+ param([string]$Group,[ValidateSet('complete','failed')][string]$State,[object[]]$Catalog,[object[]]$Attempts)
+ $schedule=@(Get-Phase8SecondpassSchedule $Group)
+ if(-not $Catalog.Count-or $Catalog.Count-ne $Attempts.Count){throw 'Second-pass catalog/cohort coverage differs'}
+ $first=[int]$Catalog[0].sequence
+ if($first-lt 1-or $first-gt $schedule.Count){throw 'Second-pass resumed sequence differs'}
+ for($i=0;$i-lt $Catalog.Count;$i++){
+  $cat=$Catalog[$i];$a=$Attempts[$i];$sequence=$first+$i
+  if($sequence-gt $schedule.Count-or [int]$cat.sequence-ne $sequence){throw 'Second-pass catalog sequence/gap differs'}
+  $s=$schedule[$sequence-1]
+  foreach($key in 'sequence','fixture','route','cycle','variant','kind','directory'){if([string]$cat.$key-cne [string]$s.$key){throw 'Second-pass catalog schedule/order differs'}}
+  $expected=if($State-ceq 'failed'-and $i-eq $Catalog.Count-1){'failed'}else{'completed'}
+  if($cat.status-cne $expected-or $a.status-cne $expected-or $a.scheduled_directory-cne $s.directory-or $a.error-cne $cat.error){throw 'Second-pass actual cohort outcome differs'}
+  $included=$a.status-ceq 'completed'
+  if($a.Contains('interpreted')){if($a.interpreted-isnot [bool]){throw 'Second-pass interpretation flag differs'};$included=$a.interpreted}
+  if(($included-and $a.status-cne 'completed')-or (-not $included-and $a.status-ceq 'completed'-and -not [string]$a.exclusion_reason)){throw 'Second-pass interpretation/exclusion provenance differs'}
+  [pscustomobject]@{schedule=$s;catalog=$cat;attempt=$a;interpreted=$included}
+ }
+ if($State-ceq 'complete'-and $first+$Catalog.Count-1-ne $schedule.Count){throw 'Second-pass completed suffix is unfinished'}
 }
 function Read-Phase8SecondpassArchive {
  param([string]$Directory,[string]$Repository)
@@ -86,15 +118,13 @@ function Read-Phase8SecondpassArchive {
  $results=@{};$observations=@();$access=@();$native=@();$timelines=@();$runIds=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lives=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
  $tools=Get-Content -LiteralPath (Join-Path $Directory native-tools.json) -Raw|ConvertFrom-Json -AsHashtable
  if((Get-FileHash -LiteralPath (Join-Path $Directory native-tools.json)).Hash-cne 'BFA331F7D6A8B4D9795096009CE9EA849318D9F06FCA73CE75571717C59E6954'){throw 'Second-pass native tool authority differs'}
- $processed=0;$cohortIds=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ $processed=0;$cohortIds=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lastSequence=@{}
  foreach($cohort in $p.cohorts){
   if(-not $cohortIds.Add([string]$cohort.id)){throw 'Second-pass duplicate cohort identity'}
   $schedule=@(Get-Phase8SecondpassSchedule $cohort.group);Assert-Phase8StackTable $schedule (Join-Path $Directory ($cohort.directory+'/schedule.csv'))
   $catalog=@(Import-Csv -LiteralPath (Join-Path $Directory ($cohort.directory+'/catalog.csv')));$attempts=@($p.attempts|Where-Object cohort -CEQ $cohort.id)
-  if($catalog.Count-ne $attempts.Count-or $cohort.state-cnotin @('complete','failed')-or ($cohort.state-ceq 'complete'-and $attempts.Count-ne $schedule.Count)){throw 'Second-pass catalog/cohort coverage differs'}
-  for($i=0;$i-lt $attempts.Count;$i++){
-   $processed++;$a=$attempts[$i];$s=$schedule[$i];$cat=$catalog[$i]
-   foreach($key in 'sequence','fixture','route','cycle','variant','kind','directory'){if([string]$cat.$key-cne [string]$s.$key){throw 'Second-pass catalog schedule/order differs'}}
+  foreach($occurrence in @(Resolve-Phase8SecondpassCohort $cohort.group $cohort.state $catalog $attempts)){
+   $processed++;$a=$occurrence.attempt;$s=$occurrence.schedule;$cat=$occurrence.catalog;$included=$occurrence.interpreted
    if($a.group-cne $cohort.group-or $a.scheduled_directory-cne $s.directory-or $a.directory-cne ($cohort.directory+'/'+$s.directory)-or $cat.status-cne $a.status-or $cat.error-cne $a.error){throw 'Second-pass attempt/catalog identity differs'}
    $d=Join-Path $Directory $a.directory;$c=Get-Content -LiteralPath (Join-Path $d capture.json) -Raw|ConvertFrom-Json -AsHashtable;$process=Get-Content -LiteralPath (Join-Path $d process.json) -Raw|ConvertFrom-Json -AsHashtable;$b=$builds[$a.build]
    Register-Phase8GrowthCopyAttemptIdentity ([string]$c.run_id) ([long]$c.pid) ([long]$process.process_creation_100ns) ($a.status-ceq 'failed') $runIds $lives
@@ -104,24 +134,22 @@ function Read-Phase8SecondpassArchive {
    if((Compare-Object -CaseSensitive @($c.tool_sha256.Keys|Sort-Object) @($expectedTools|Sort-Object))){throw 'Second-pass original collector membership differs'}
    foreach($key in $expectedTools){$identity=$c.controller_commit+':'+$key;if(-not $gitBytes.ContainsKey($identity)){$gitBytes[$identity]=Read-Phase8GitBytes $Repository @('show',$identity) 'Second-pass original collector missing'};if($c.tool_sha256[$key]-cnotin @(Get-Phase8IdentityHashes $gitBytes[$identity])){throw 'Second-pass original collector source differs'}}
    if($a.status-ceq 'failed'){
-    if($cohort.state-cne 'failed'-or -not $a.error-or $process.status-cnotin @('completed','failed')){throw 'Second-pass retained failure relabeled'}
-    $verification=Get-Content -LiteralPath (Join-Path $d verification.json) -Raw|ConvertFrom-Json
-    if($verification.valid-isnot [bool]-or $verification.valid-or $verification.run_id-cne $c.run_id-or $verification.error-cne $a.error){throw 'Second-pass failed verification identity differs'}
-    $failed=$false;try{Read-Phase8SecondpassWorkload $d|Out-Null}catch{$failed=$_.Exception.Message-ceq $a.error};if(-not $failed){throw 'Second-pass failed verification is no longer reproducible'};continue
+    $verification=if(Test-Path -LiteralPath (Join-Path $d verification.json)){Get-Content -LiteralPath (Join-Path $d verification.json) -Raw|ConvertFrom-Json}else{$null}
+    Assert-Phase8SecondpassFailure $c $process $verification $a.error { $probe=Read-Phase8SecondpassWorkload $d;if($s.kind-ceq 'symbol'){Read-Phase8StackNative $d $c $process $probe $tools.files['sleepy/app/sleepy.exe'] secondpass_cpu|Out-Null} };continue
    }
-   if($a.status-cne 'completed'-or $cohort.state-cne 'complete'){throw 'Second-pass attempt outcome differs'}
+   if($a.status-cne 'completed'){throw 'Second-pass attempt outcome differs'}
    $verification=Get-Content -LiteralPath (Join-Path $d verification.json) -Raw|ConvertFrom-Json
    if($verification.valid-isnot [bool]-or -not $verification.valid-or $verification.run_id-cne $c.run_id){throw 'Second-pass successful verification identity differs'}
    $r=Read-Phase8SecondpassWorkload $d;$key=$a.group+'/'+$s.directory
-   if($results.ContainsKey($key)){throw 'Second-pass duplicate valid scheduled occurrence'};$results[$key]=$r;$timelines+=@([pscustomobject]@{start=$process.process_creation_100ns;end=$process.process_exit_100ns})
-   if($r.event_proof.access){$counts=$r.event_proof.access;$access+=@([pscustomobject][ordered]@{group=$a.group;fixture=$s.fixture;variant=$s.variant;events=$r.event_proof.events;ends=$r.event_proof.ends;constructor_shared=$counts.constructor_shared;constructor_mutable=$counts.constructor_mutable;events_shared=$counts.events_shared;events_mutable=$counts.events_mutable;total_shared=$counts.total_shared;total_mutable=$counts.total_mutable})}
+   if($included){if($results.ContainsKey($key)-or [int]$s.sequence-ne [int]$lastSequence[$a.group]+1){throw 'Second-pass duplicate or reordered interpreted occurrence'};$lastSequence[$a.group]=[int]$s.sequence;$results[$key]=$r;$timelines+=@([pscustomobject]@{start=$process.process_creation_100ns;end=$process.process_exit_100ns})}
+   if($included-and $r.event_proof.access){$counts=$r.event_proof.access;$access+=@([pscustomobject][ordered]@{group=$a.group;fixture=$s.fixture;variant=$s.variant;events=$r.event_proof.events;ends=$r.event_proof.ends;constructor_shared=$counts.constructor_shared;constructor_mutable=$counts.constructor_mutable;events_shared=$counts.events_shared;events_mutable=$counts.events_mutable;total_shared=$counts.total_shared;total_mutable=$counts.total_mutable})}
    if($s.kind-ceq 'symbol'){
     Assert-Phase8SecondpassSamplerTools (Get-Content -LiteralPath (Join-Path $d sampler.json) -Raw|ConvertFrom-Json -AsHashtable) $tools
     $entry=@($p.builds|Where-Object id -CEQ $a.build)[0];$identity=Get-Content -LiteralPath (Join-Path $Directory $entry.debug_identity) -Raw|ConvertFrom-Json
     if($c.pdb_sha256-cne $b.pdb_sha256-or $c.pdb_identity-cne $identity.identity){throw 'Second-pass native PDB identity differs'}
-    $n=Read-Phase8StackNative $d $c $process $r $tools.files['sleepy/app/sleepy.exe'] secondpass_cpu;$n|Add-Member group $a.group;$native+=@($n)
+    $n=Read-Phase8StackNative $d $c $process $r $tools.files['sleepy/app/sleepy.exe'] secondpass_cpu;$n|Add-Member group $a.group;if($included){$native+=@($n)}
    }
-   $observations+=@([pscustomobject][ordered]@{group=$a.group;directory=$a.directory;variant=$s.variant;kind=$s.kind;fixture=$s.fixture;route=$s.route;mode=$r.mode;iterations=$r.iterations;warmups=$r.warmups;user_ns=$r.user_ns;kernel_ns=$r.kernel_ns;process_ns=$r.process_ns;work_wall_ns=$r.work_wall_ns;collector_elapsed_ns=$r.collector_elapsed_ns;observed_peak_working_set_bytes=$r.observed_peak_working_set_bytes;requests=$r.requests;bytes_allocated=$r.bytes_allocated;syntax_digest=$r.syntax_digest;event_digest=$(if($r.event_proof){$r.event_proof.digest}else{$null})})
+   $observations+=@([pscustomobject][ordered]@{group=$a.group;directory=$a.directory;included_in_comparison=$included;variant=$s.variant;kind=$s.kind;fixture=$s.fixture;route=$s.route;mode=$r.mode;iterations=$r.iterations;warmups=$r.warmups;user_ns=$r.user_ns;kernel_ns=$r.kernel_ns;process_ns=$r.process_ns;work_wall_ns=$r.work_wall_ns;collector_elapsed_ns=$r.collector_elapsed_ns;observed_peak_working_set_bytes=$r.observed_peak_working_set_bytes;requests=$r.requests;bytes_allocated=$r.bytes_allocated;syntax_digest=$r.syntax_digest;event_digest=$(if($r.event_proof){$r.event_proof.digest}else{$null})})
   }
  }
  if($processed-ne $p.attempts.Count-or $results.Count-ne 167-or $native.Count-ne 18-or $access.Count-ne 27){throw 'Second-pass complete interpreted coverage differs'}

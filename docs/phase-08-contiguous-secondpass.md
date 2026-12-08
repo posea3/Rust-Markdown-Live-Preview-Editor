@@ -152,3 +152,19 @@ investigating remaining constructor append/growth and public metadata/string wor
 Cold source-changing edits, real editor preparation/rendering, incremental or
 background parsing and native editor acceptance remain separate Phase8 gates.
 This performance branch stays Draft; only the reviewed correctness PR is merged.
+
+The diagnosis is partial with respect to the original full decomposition spec.
+No separate consumer/build/drop CPU measurement was completed in this slice.
+Baseline full-parse profiles contain SyntaxNode drop-named leaf residence of
+0.1249529 seconds at1MB and0.1846764 seconds at10MB. Those sampled leaf weights
+are within the full-parse tag; they neither isolate total destruction nor bound
+exclusive consumer/build/drop CPU. The event tag isolates raw-event consumption
+from constructor/parser drop only. The plan leaves direct consumer/build/drop
+attribution unchecked; this is remaining work, not a measured optimization.
+
+The final review also repaired archive handling of pre-verification collector
+failures and legal suffix resumes. Catalog rows bind to frozen sequence numbers;
+successful prefixes retain their actual status, optional exclusions require an
+explicit reason, and interpreted coverage/order must be complete and unique.
+Original producer target/package/executable identity is checked before artifact
+normalization. No workload was rerun and all1457 raw files/516 deltas remain.
