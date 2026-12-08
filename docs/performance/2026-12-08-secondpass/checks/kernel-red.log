@@ -1,0 +1,9 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error: couldn't read `crates\mdedit-markdown\src\..\examples\support\secondpass_kernel.rs`: 지정된 파일을 찾을 수 없습니다. (os error 2)
+   --> crates\mdedit-markdown\src\pulldown.rs:639:1
+    |
+639 | mod secondpass_kernel_reference;
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `mdedit-markdown` (lib test) due to 1 previous error

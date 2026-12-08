@@ -1,0 +1,14 @@
+{
+  "variant": "candidate",
+  "fixture": "mixed-1mb",
+  "route": "events",
+  "samples": 1214,
+  "duration_seconds": 3.032,
+  "total_seconds": 3.00543,
+  "tagged_seconds": 0.7624142,
+  "other_seconds": 2.2430128,
+  "growth_seconds": 0.0286961,
+  "heap_seconds": 0.0457289,
+  "copy_seconds": 0.0306938,
+  "unresolved_seconds": 0.0
+}

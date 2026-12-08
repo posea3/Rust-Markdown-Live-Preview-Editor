@@ -1,0 +1,24 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.34s
+     Running tests\mdedit_node_access.rs (vendor\pulldown-cmark\target\debug\deps\mdedit_node_access-7f087eafaf878963.exe)
+
+running 1 test
+test end_events_need_only_one_item_and_one_sibling_shared_request ... FAILED
+
+failures:
+
+---- end_events_need_only_one_item_and_one_sibling_shared_request stdout ----
+
+thread 'end_events_need_only_one_item_and_one_sibling_shared_request' panicked at tests\mdedit_node_access.rs:53:13:
+assertion `left == right` failed: offset end End(Strong)
+  left: 5
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    end_events_need_only_one_item_and_one_sibling_shared_request
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test mdedit_node_access`

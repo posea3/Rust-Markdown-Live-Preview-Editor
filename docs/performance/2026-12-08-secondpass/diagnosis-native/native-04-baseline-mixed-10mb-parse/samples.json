@@ -1,0 +1,14 @@
+{
+  "variant": "baseline",
+  "fixture": "mixed-10mb",
+  "route": "parse",
+  "samples": 1206,
+  "duration_seconds": 3.031,
+  "total_seconds": 3.02234,
+  "tagged_seconds": 3.0223429,
+  "other_seconds": 0.0,
+  "growth_seconds": 0.6040728,
+  "heap_seconds": 1.2424961,
+  "copy_seconds": 0.4941665,
+  "unresolved_seconds": 0.0
+}

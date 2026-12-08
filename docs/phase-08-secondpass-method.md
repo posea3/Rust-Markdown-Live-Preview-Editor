@@ -110,3 +110,5 @@ Freeze the candidate revision after correctness tests; then execute the separate
 152-process comparison above without tuning. The acceptance gate remains the
 same. If it fails, restore ordinary end handling and its candidate-only budget
 test while retaining the frozen candidate, diagnostics and every observation.
+
+Outcome: frozen candidate E=738a8b7a00c3dd9ea02b276474797c42a633cb3f failed the fixed gate; ordinary end handling and the candidate-only test were restored to D. All168 captured attempts and1457 raw files remain. See phase-08-contiguous-secondpass.md for the measured results.

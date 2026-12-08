@@ -1,0 +1,2 @@
+Stack CPU audit:75 workload attempts /74 valid /8 native profiles; candidate accepted=False; all 80 positive deltas retained
+Growth/copy audit:204 attempts/106 valid/8 native; accepted=False; all 133 positive deltas retained

@@ -1,0 +1,34 @@
+{
+  "fixture": "mixed-10kb",
+  "route": "events",
+  "policy": "optimized",
+  "mode": "cpu",
+  "iterations": 1,
+  "warmups": 1,
+  "work_wall_ns": 462000,
+  "user_ns": 0.0,
+  "kernel_ns": 0.0,
+  "process_ns": 0.0,
+  "collector_elapsed_ns": 787061000,
+  "observed_peak_working_set_bytes": 5181440,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "8884435209540078550",
+  "growth": null,
+  "census": null,
+  "event_proof": {
+    "options": "36254",
+    "events": 2838,
+    "ends": 860,
+    "digest": "5861790837066318016",
+    "access": {
+      "constructor_shared": 4472,
+      "constructor_mutable": 3955,
+      "events_shared": 19221,
+      "events_mutable": 1462,
+      "total_shared": 23693,
+      "total_mutable": 5417
+    }
+  },
+  "variant": "baseline"
+}

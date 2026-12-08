@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-12-08T10:50:36.1255621+00:00",
+  "observation": "host snapshot during fixed comparison; not per-attempt telemetry",
+  "os": "Microsoft Windows 10.0.26200",
+  "os_version": "Microsoft Windows NT 10.0.26200.0",
+  "architecture": "X64",
+  "process_architecture": "X64",
+  "logical_processors": 4,
+  "processor": "Intel64 Family 6 Model 58 Stepping 9, GenuineIntel",
+  "powershell": "7.6.9",
+  "framework": ".NET 10.0.14",
+  "machine_scope": "one Windows host; no cross-machine speedup claim"
+}

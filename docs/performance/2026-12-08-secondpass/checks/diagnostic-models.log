@@ -1,0 +1,43 @@
+PASS: 11 growth/copy CPU gate/order/proof/positive-cost cases
+PASS: 8 failed-start/run/PID/lifetime identity cases
+PASS: 5 growth/copy fixed archive membership/byte/manifest cases
+PASS: 36 growth/copy producer recipe/feature cases
+PASS: 6 exclusive capture/release/frozen controller ancestry cases
+PASS: 1 GitHub-style native exit-status case
+PASS: 7 independent compiler/worker isolation and borrowed lease cases
+PASS: 5 serial target lifetime cases
+PASS: 6 native frozen ancestry/pinned-lock preflight cases
+PASS: 6 growth/copy writer containment/link/freshness cases
+PASS: 9 frozen growth/copy source/schedule cases
+PASS: 12 growth/copy nine-fixture resource/value/backing cases
+PASS: 20 group-specific StartSequence admission/boundary cases
+PASS: 3 mixed CPU/resource/native table schema cases
+PASS: 21 owned payload raw authority/wire/envelope/growth/publication cases
+PASS: 20 owned payload admission/ownership/retention/membership/timestamp cases
+PASS: 3 review CPU component/collector elapsed cases
+PASS: 7 bounded exit/drain/original-failure/real-stream cases
+PASS: 26 owned payload wire/census/corpus/feature cases
+PASS: 25 second-pass exact artifact feature/recipe cases
+PASS: 28 second-pass strict proof/access/schedule cases
+PASS: 16 second-pass explicit wire/tag/producer cases
+PASS: 10 CPU acceptance/order/proof/positive-cost cases
+PASS: 8 allocation/value/public String/private backing cases
+PASS: 17 archive authority/rehash/workload/shutdown/native identity cases
+PASS: 30 stack producer recipe/feature cases
+PASS: 8 candidate/control frozen source/schedule cases
+PASS: fixed nine-fixture/18-process allocation schedule
+PASS: 8 stack CPU schedule/partition/identity cases
+PASS: zero initial interval and bracketed unresolved frame cases
+PASS: 4 unstarted/racing/throwing sampler and target-cleanup cases
+PASS: 1 real READY-blocked target terminated after sampler launch failure
+PASS: 4 native matrix coverage cases
+PASS: 6 writer containment/linked-ancestor/freshness cases
+PASS: 5 PE/PDB identity cases
+PASS: 9 compiler/target/release/environment/config recipe cases
+PASS: 6 fresh manifest schema/target/typed recipe cases
+PASS: 3 null-percentage/row-order/value publication cases
+PASS: decimal weight conservation and deterministic hot-frame ties
+PASS: 4 profiler executable/DLL identity cases
+PASS: 5 exact decimal/typed boolean/duplicate/identity verdict cases
+Stack CPU audit:75 workload attempts /74 valid /8 native profiles; candidate accepted=False; all 80 positive deltas retained
+Growth/copy audit:204 attempts/106 valid/8 native; accepted=False; all 133 positive deltas retained

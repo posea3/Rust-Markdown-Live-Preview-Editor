@@ -1,0 +1,24 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.66s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-fdb25728db2546e9.exe)
+
+running 1 test
+test obsidian::tests::protected_crossing_closers_preserve_following_genuine_pairs ... FAILED
+
+failures:
+
+---- obsidian::tests::protected_crossing_closers_preserve_following_genuine_pairs stdout ----
+
+thread 'obsidian::tests::protected_crossing_closers_preserve_following_genuine_pairs' panicked at crates\mdedit-markdown\src\obsidian.rs:713:13:
+assertion `left == right` failed: ==stray `==` then ==good==
+  left: []
+ right: ["==good=="]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    obsidian::tests::protected_crossing_closers_preserve_following_genuine_pairs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p mdedit-markdown --lib`

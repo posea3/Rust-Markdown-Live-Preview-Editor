@@ -1,0 +1,10 @@
+{
+  "correctness_original": "ff95f64d10f58f64be1a0b2cd7faf4da35b1eda6",
+  "correctness_reviewed": "cdcf103dc7a46b70b4e352baf3bafadc51f1eccf",
+  "main": "51437a285c77dbcb9a8f33f7a57cbb1684417b51",
+  "capture_fixes": "61743542a10e4ee18d223fc5c095ded91dbc7abc",
+  "diagnostic": "da06f955b86aaf58a8f60a693604e58fea5cf5e0",
+  "live_observation": "eee75b3c52ffc20be5e2b34ab36df662c13e6d56",
+  "candidate": "738a8b7a00c3dd9ea02b276474797c42a633cb3f",
+  "note": "Logs are original console files. Empty PowerShell RED files are retained as empty, not represented as full error transcripts; terminating errors were observed directly in the host. Candidate budget RED and Rust compiler/test logs are nonempty."
+}

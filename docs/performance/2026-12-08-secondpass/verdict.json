@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "attempts": 168,
+  "valid_workloads": 167,
+  "retained_failures": 1,
+  "diagnosis_workloads": 15,
+  "comparison_workloads": 152,
+  "native_profiles": 18,
+  "logical_access_profiles": 27,
+  "candidate_accepted": false,
+  "cpu_accepted": false,
+  "resources_accepted": true,
+  "access_model_accepted": true,
+  "resource_reasons": [],
+  "cpu_gates": [
+    {
+      "fixture": "mixed-1mb",
+      "route": "parse",
+      "median_paired_cpu_reduction_percent": 1.503759398496240601503759400,
+      "favorable_cycles": 2,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-1mb",
+      "route": "constructor",
+      "median_paired_cpu_reduction_percent": -1.8348623853211009174311926600,
+      "favorable_cycles": 1,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-10mb",
+      "route": "parse",
+      "median_paired_cpu_reduction_percent": 1.4061207609594706368899917300,
+      "favorable_cycles": 3,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-10mb",
+      "route": "constructor",
+      "median_paired_cpu_reduction_percent": 0.2079002079002079002079002100,
+      "favorable_cycles": 2,
+      "accepted": true
+    }
+  ],
+  "events_cpu_is_gate": false,
+  "whole_editor_speedup_claim": false
+}

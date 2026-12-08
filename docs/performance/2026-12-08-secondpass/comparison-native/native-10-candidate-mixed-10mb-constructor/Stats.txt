@@ -1,0 +1,4 @@
+Filename: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-contiguous-secondpass\comparison-native\native-10-candidate-mixed-10mb-constructor\producer\secondpass_cpu.exe
+Duration: 3.047
+Date: Tue Dec 08 19:56:13 2026
+Samples: 1192

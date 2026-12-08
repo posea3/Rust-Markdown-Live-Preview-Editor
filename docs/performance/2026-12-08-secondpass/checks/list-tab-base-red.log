@@ -1,0 +1,24 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.83s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-fdb25728db2546e9.exe)
+
+running 1 test
+test delimiter::tests::list_tab_prefix_preserves_absolute_marker_ranges ... FAILED
+
+failures:
+
+---- delimiter::tests::list_tab_prefix_preserves_absolute_marker_ranges stdout ----
+
+thread 'delimiter::tests::list_tab_prefix_preserves_absolute_marker_ranges' panicked at crates\mdedit-markdown\src\delimiter.rs:964:9:
+assertion `left == right` failed
+  left: [0..1]
+ right: [0..1, 11..12]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    delimiter::tests::list_tab_prefix_preserves_absolute_marker_ranges
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p mdedit-markdown --lib`

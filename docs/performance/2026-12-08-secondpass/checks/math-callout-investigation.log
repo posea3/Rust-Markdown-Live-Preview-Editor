@@ -1,0 +1,169 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.38s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-fdb25728db2546e9.exe)
+
+running 1 test
+math fixture tree: SyntaxNode {
+    kind: Document,
+    range: 0..79,
+    metadata: None,
+    children: [
+        SyntaxNode {
+            kind: Paragraph,
+            range: 0..3,
+            metadata: None,
+            children: [
+                SyntaxNode {
+                    kind: Text,
+                    range: 0..1,
+                    metadata: None,
+                    children: [],
+                },
+                SyntaxNode {
+                    kind: Text,
+                    range: 1..2,
+                    metadata: None,
+                    children: [],
+                },
+            ],
+        },
+        SyntaxNode {
+            kind: BlockQuote,
+            range: 3..49,
+            metadata: BlockQuote {
+                kind: None,
+            },
+            children: [
+                SyntaxNode {
+                    kind: Paragraph,
+                    range: 5..49,
+                    metadata: None,
+                    children: [
+                        SyntaxNode {
+                            kind: Text,
+                            range: 5..6,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 6..11,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 11..12,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 12..26,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: SoftBreak,
+                            range: 26..27,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 27..45,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: SoftBreak,
+                            range: 45..46,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 46..47,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 47..48,
+                            metadata: None,
+                            children: [],
+                        },
+                    ],
+                },
+            ],
+        },
+        SyntaxNode {
+            kind: BlockQuote,
+            range: 50..79,
+            metadata: BlockQuote {
+                kind: None,
+            },
+            children: [
+                SyntaxNode {
+                    kind: Paragraph,
+                    range: 52..79,
+                    metadata: None,
+                    children: [
+                        SyntaxNode {
+                            kind: Text,
+                            range: 52..53,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 53..58,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 58..59,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 59..64,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: SoftBreak,
+                            range: 64..65,
+                            metadata: None,
+                            children: [],
+                        },
+                        SyntaxNode {
+                            kind: Text,
+                            range: 65..78,
+                            metadata: None,
+                            children: [],
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}
+
+thread 'obsidian::tests::display_math_protects_callout_and_block_id_candidates' panicked at crates\mdedit-markdown\src\obsidian.rs:763:9:
+assertion `left == right` failed
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test obsidian::tests::display_math_protects_callout_and_block_id_candidates ... FAILED
+
+failures:
+
+failures:
+    obsidian::tests::display_math_protects_callout_and_block_id_candidates
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p mdedit-markdown --lib`
