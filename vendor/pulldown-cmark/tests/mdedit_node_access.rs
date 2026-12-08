@@ -39,3 +39,41 @@ fn diagnostic_parser_keeps_send() {
     fn assert_send<T: Send>() {}
     assert_send::<Parser<'static>>();
 }
+
+#[test]
+fn end_events_need_only_one_item_and_one_sibling_shared_request() {
+    let source = "**한🙂** and *word*\n\nnext";
+    let mut offsets = Parser::new_ext(source, Options::empty()).into_offset_iter();
+    let mut events = Vec::new();
+    loop {
+        let before = offsets.mdedit_node_access_profile();
+        let Some((event, range)) = offsets.next() else {
+            break;
+        };
+        let after = offsets.mdedit_node_access_profile();
+        if matches!(event, Event::End(_)) {
+            assert_eq!(after.shared - before.shared, 2, "offset end {event:?}");
+            assert_eq!(after.mutable, before.mutable);
+        }
+        assert!(range.start <= range.end && range.end <= source.len());
+        assert!(source.is_char_boundary(range.start) && source.is_char_boundary(range.end));
+        events.push(event);
+    }
+    let mut parser = Parser::new_ext(source, Options::empty());
+    let mut direct = Vec::new();
+    loop {
+        let before = parser.mdedit_node_access_profile();
+        let Some(event) = parser.next() else { break };
+        let after = parser.mdedit_node_access_profile();
+        if matches!(event, Event::End(_)) {
+            assert_eq!(after.shared - before.shared, 2, "direct end {event:?}");
+            assert_eq!(after.mutable, before.mutable);
+        }
+        direct.push(event);
+    }
+    assert_eq!(events, direct);
+    assert_eq!(
+        events.iter().filter(|e| matches!(e, Event::End(_))).count(),
+        4
+    );
+}

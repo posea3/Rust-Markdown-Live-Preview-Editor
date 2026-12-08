@@ -77,3 +77,36 @@ hashes and the pinned Rust/Cargo1.90 x64 Windows release recipe. Normal and nati
 comparison builds use the same physical source/cache path for both variants.
 Historical raw files retain their original identities; shared-reader updates
 repin only current-tool/derived certificates.
+
+## Candidate selected after diagnosis, before comparison
+
+Diagnostic source D is `da06f955b86aaf58a8f60a693604e58fea5cf5e0`; the capture
+controller is `eee75b3c52ffc20be5e2b34ab36df662c13e6d56`. Nine access and six
+native diagnosis runs passed. The first short access attempt completed but
+failed verification because the controller did not observe live peak memory;
+retain it separately. The controller now samples memory at live READY/END,
+verified with a real READY-blocked child. The full nine-run access cohort was
+restarted in a fresh directory. No ordinary comparison has run yet.
+
+| Input | Constructor shared requests | Event shared requests | Emitted ends |
+|---|---:|---:|---:|
+|1MB|448240|1926570|86200|
+|10MB|4482712|19267041|862060|
+
+Events native tags resolved0.7093398 seconds at1MB and0.8956048 seconds at10MB.
+Both sizes show
+OffsetIter::next as the largest tagged leaf group; inlining and sampling mean
+this is a location to investigate, not exclusive per-function CPU attribution.
+
+The single candidate borrows the popped node's item once in both OffsetIter and
+Parser end handling. Convert the end tag and copy the offset span before moving
+the sibling cursor. Keep the existing EmitEvent timer boundary and tight
+paragraph behavior. This should remove three logical shared requests per emitted
+OffsetIter end and one per Parser end, without changing contiguous storage or
+allocations. Test this bounded source-level budget and exact events/ranges first.
+Compiler coalescing may already remove corresponding machine loads.
+
+Freeze the candidate revision after correctness tests; then execute the separate
+152-process comparison above without tuning. The acceptance gate remains the
+same. If it fails, restore ordinary end handling and its candidate-only budget
+test while retaining the frozen candidate, diagnostics and every observation.

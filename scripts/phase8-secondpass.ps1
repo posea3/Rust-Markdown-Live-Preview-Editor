@@ -117,3 +117,27 @@ function Assert-Phase8SecondpassBuild {
  $null=Get-Phase8SecondpassArtifact ([IO.File]::ReadAllLines((Join-Path $base ($b.kind+'-cargo.jsonl')))) $b.kind
  $b
 }
+function Assert-Phase8SecondpassSchedule {
+ param([string]$Group,[object[]]$Schedule,[hashtable]$Results)
+ $expected=@(Get-Phase8SecondpassSchedule $Group);$seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ if($Schedule.Count-ne $expected.Count-or $Results.Count-ne $expected.Count){throw 'Second-pass schedule/result coverage differs'}
+ for($i=0;$i-lt $expected.Count;$i++){
+  foreach($key in 'sequence','fixture','route','cycle','variant','kind','iterations','warmups','directory'){if([string]$Schedule[$i].$key-cne [string]$expected[$i].$key){throw 'Second-pass schedule/order/work differs'}}
+  if(-not $seen.Add([string]$Schedule[$i].directory)-or -not $Results.ContainsKey([string]$Schedule[$i].directory)){throw 'Second-pass occurrence differs'}
+ }
+}
+function Get-Phase8SecondpassCpuComparison {
+ param([object[]]$Schedule,[hashtable]$Results)
+ Assert-Phase8SecondpassSchedule cpu $Schedule $Results
+ foreach($fixture in 'mixed-1mb','mixed-10mb'){
+  $proofs=@(foreach($s in $Schedule|Where-Object fixture -CEQ $fixture){
+   $p=$Results[$s.directory].event_proof
+   if(-not $p-or $p.access-or $p.options-cne '36254'-or $p.events-lt 1-or $p.ends-lt 0-or -not [string]$p.digest){throw 'Second-pass ordinary CPU proof/diagnostic identity differs'}
+   [string]$p.options+'/'+$p.events+'/'+$p.ends+'/'+$p.digest
+  })
+  $proofs=@($proofs|Sort-Object -Unique)
+  if($proofs.Count-ne 1){throw 'Second-pass raw event/range proof differs'}
+ }
+ $mapped=@(foreach($s in $Schedule){$copy=$s.PSObject.Copy();$copy.kind=$s.route+'-cpu';$copy})
+ Get-Phase8GrowthCopyCpuComparison $mapped $Results
+}

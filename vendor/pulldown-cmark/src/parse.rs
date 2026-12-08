@@ -2369,23 +2369,22 @@ impl<'a, F: BrokenLinkCallback<'a>> Iterator for OffsetIter<'a, F> {
                     self.inner.mdedit_profile.exhausted();
                     return None;
                 };
-                let ix = if matches!(self.inner.tree[ix].item.body, ItemBody::TightParagraph) {
+                let item = &self.inner.tree[ix].item;
+                if matches!(item.body, ItemBody::TightParagraph) {
                     // tight paragraphs emit nothing
                     self.inner.tree.next_sibling(ix);
                     return self.next();
-                } else {
-                    ix
-                };
+                }
                 #[cfg(feature = "mdedit-profiling")]
                 let event_timer = self
                     .inner
                     .mdedit_profile
                     .timer(crate::mdedit_profile::Stage::EmitEvent);
-                let tag_end = body_to_tag_end(&self.inner.tree[ix].item.body);
+                let tag_end = body_to_tag_end(&item.body);
                 #[cfg(feature = "mdedit-profiling")]
                 drop(event_timer);
+                let span = item.start..item.end;
                 self.inner.tree.next_sibling(ix);
-                let span = self.inner.tree[ix].item.start..self.inner.tree[ix].item.end;
                 debug_assert!(span.start <= span.end);
                 Some((Event::End(tag_end), span))
             }
@@ -2555,18 +2554,17 @@ impl<'a, F: BrokenLinkCallback<'a>> Iterator for Parser<'a, F> {
                     self.mdedit_profile.exhausted();
                     return None;
                 };
-                let ix = if matches!(self.tree[ix].item.body, ItemBody::TightParagraph) {
+                let item = &self.tree[ix].item;
+                if matches!(item.body, ItemBody::TightParagraph) {
                     // tight paragraphs emit nothing
                     self.tree.next_sibling(ix);
                     return self.next();
-                } else {
-                    ix
-                };
+                }
                 #[cfg(feature = "mdedit-profiling")]
                 let event_timer = self
                     .mdedit_profile
                     .timer(crate::mdedit_profile::Stage::EmitEvent);
-                let tag_end = body_to_tag_end(&self.tree[ix].item.body);
+                let tag_end = body_to_tag_end(&item.body);
                 #[cfg(feature = "mdedit-profiling")]
                 drop(event_timer);
                 self.tree.next_sibling(ix);
