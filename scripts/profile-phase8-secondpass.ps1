@@ -47,10 +47,10 @@ try{
      $prof=[Diagnostics.Process]::new();$prof.StartInfo=$pi;if(-not $prof.Start()){throw 'Second-pass sampler start failed'};$profStarted=$true
      $sampler=@{started=$true;tool_files=$profilerIdentity.files;pid=$prof.Id;creation_100ns=[string]$prof.StartTime.ToUniversalTime().ToFileTimeUtc();arguments=@($pi.ArgumentList);start_observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()}
     }
-    $child.Refresh();$cpu.Add([pscustomobject]@{point='READY';run_id=$id;user_100ns=$child.UserProcessorTime.Ticks;kernel_100ns=$child.PrivilegedProcessorTime.Ticks;observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()})
+    $cpu.Add((Get-Phase8SecondpassCpuObservation $child $id READY ([ref]$peak)))
     $child.StandardInput.WriteLine("GO,1,$id");$child.StandardInput.Flush()
    }elseif($line.StartsWith("END,1,$id,",[StringComparison]::Ordinal)){
-    $child.Refresh();$cpu.Add([pscustomobject]@{point='END';run_id=$id;user_100ns=$child.UserProcessorTime.Ticks;kernel_100ns=$child.PrivilegedProcessorTime.Ticks;observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()})
+    $cpu.Add((Get-Phase8SecondpassCpuObservation $child $id END ([ref]$peak)))
     if($Native){$remaining=[Math]::Max(0,[Math]::Min(30000,[int]((90-$watch.Elapsed.TotalSeconds)*1000)));if(-not $profStarted-or -not $prof.WaitForExit($remaining)-or $prof.ExitCode-ne 0){throw 'Second-pass sampler completion failed'};$sampler.exit_code=$prof.ExitCode;$sampler.exit_100ns=[string]$prof.ExitTime.ToUniversalTime().ToFileTimeUtc()}
     $child.StandardInput.WriteLine("PROOF,1,$id");$child.StandardInput.Flush()
    }elseif($line-ceq "DONE,1,$id"){$done=$true;$doneAt=$watch.Elapsed.TotalSeconds}

@@ -92,6 +92,12 @@ function Read-Phase8SecondpassWorkload {
  $proof=if($c.kind-cin @('cpu','symbol','access')){Read-Phase8SecondpassDiagnostics $lines $c}else{if($lines.Count){throw 'Second-pass resource unexpected stderr'};$null}
  $r|Add-Member event_proof $proof;$r|Add-Member variant $c.variant;$r
 }
+function Get-Phase8SecondpassCpuObservation {
+ param($Process,[string]$RunId,[ValidateSet('READY','END')][string]$Point,[ref]$Peak)
+ $Process.Refresh();$Peak.Value=[Math]::Max([long]$Peak.Value,$Process.PeakWorkingSet64)
+ if($Peak.Value-gt 1500000000){throw 'Second-pass live working-set guard'}
+ [pscustomobject]@{point=$Point;run_id=$RunId;user_100ns=$Process.UserProcessorTime.Ticks;kernel_100ns=$Process.PrivilegedProcessorTime.Ticks;observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()}
+}
 function Assert-Phase8SecondpassBuild {
  param([string]$Repository,[string]$Manifest,[string]$DiagnosticBaseline,[string]$Candidate)
  $b=Get-Content -LiteralPath $Manifest -Raw|ConvertFrom-Json -AsHashtable;$head=(git -C $Repository rev-parse HEAD).Trim()
