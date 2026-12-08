@@ -1,0 +1,16 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+error[E0432]: unresolved import `super::nodes`
+ --> src\tree\nodes_tests.rs:1:12
+  |
+1 | use super::nodes::Nodes;
+  |            ^^^^^ could not find `nodes` in `super`
+
+error[E0689]: can't call method `next_power_of_two` on ambiguous numeric type `{integer}`
+  --> src\tree\nodes_tests.rs:18:52
+   |
+18 |         assert!(nodes.capacity() <= (n + 1).max(4).next_power_of_two());
+   |                                                    ^^^^^^^^^^^^^^^^^
+
+Some errors have detailed explanations: E0432, E0689.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `pulldown-cmark` (lib test) due to 2 previous errors

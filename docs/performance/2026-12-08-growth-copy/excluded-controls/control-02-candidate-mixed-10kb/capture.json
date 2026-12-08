@@ -1,0 +1,23 @@
+{
+  "kind": "parse-cpu",
+  "schema": 1,
+  "fixture": "mixed-10kb",
+  "policy": "optimized",
+  "pid": 15216,
+  "controller_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "binary_sha256": "32D15EAFA89F3AC1E7AAF9D6A9332B898DD08BA2B34A974F17982FD3A6E1B58C",
+  "route": "parse",
+  "protocol": 1,
+  "mode": "cpu",
+  "started_utc": "2026-12-08T02:12:02.3273526+00:00",
+  "source_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "formal": true,
+  "run_id": "d87661b230e3429d9758dc42aa2ebbea",
+  "iterations": 16,
+  "tool_sha256": {
+    "scripts/phase8-growth-copy.ps1": "E2092B5D1EA0D4B867756BBE2D738ACFA47B4BEB0BFE1E580C58F960F1899833",
+    "scripts/phase8-owned-payload.ps1": "2C9E06951F281DF4B348E8C9765BD1D2913539EDC1AA032994E154DDFA54785E",
+    "scripts/profile-phase8-growth-copy.ps1": "39EDBAA0FCF39D015AE13840E245FCBB08B3CBDE4F0C409E4C8E09420C3D812D"
+  },
+  "variant": "candidate"
+}

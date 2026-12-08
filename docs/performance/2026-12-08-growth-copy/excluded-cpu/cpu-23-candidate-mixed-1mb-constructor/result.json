@@ -1,0 +1,19 @@
+{
+  "fixture": "mixed-1mb",
+  "route": "constructor",
+  "policy": "optimized",
+  "mode": "cpu",
+  "iterations": 32,
+  "warmups": 1,
+  "work_wall_ns": 654218400,
+  "user_ns": 531250000.0,
+  "kernel_ns": 46875000.0,
+  "process_ns": 578125000.0,
+  "collector_elapsed_ns": 1375974100,
+  "observed_peak_working_set_bytes": 37146624,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "16751308431504266975",
+  "growth": null,
+  "census": null
+}

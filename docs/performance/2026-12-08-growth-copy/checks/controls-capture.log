@@ -1,0 +1,15 @@
+Captured owned payload cpu/mixed-10kb/parse/optimized/bbe1aac7ce3743a4a64d4dadc32a5ab9
+Captured owned payload cpu/mixed-10kb/parse/optimized/d87661b230e3429d9758dc42aa2ebbea
+Captured owned payload cpu/mixed-100kb/parse/optimized/d4d0d0c80bf449069e671a439c6e32b0
+Captured owned payload cpu/mixed-100kb/parse/optimized/a19d2b584b8244299ebccf79b47b5514
+Captured owned payload cpu/single-line/parse/optimized/6e5caf109ee44aa396c4af6a16aedfa2
+Captured owned payload cpu/single-line/parse/optimized/7fc423b121234298aec13f443e34adc2
+Captured owned payload cpu/metadata-dense/parse/optimized/5d3d1bbdef124122873cd400cb52ea75
+Captured owned payload cpu/metadata-dense/parse/optimized/dcdbc2eb99bd44f3ad72871b77378e27
+Captured owned payload cpu/metadata-scalars/parse/optimized/8960ad91a69b4fc2af03ac88eade3dd7
+Captured owned payload cpu/metadata-scalars/parse/optimized/d52ab44fa2d84e17a5ccd86c787dd0d1
+Captured owned payload cpu/deep-single/parse/optimized/6c0d114b139f428293ebf19ad6e8b2e8
+Captured owned payload cpu/deep-single/parse/optimized/b2be2660225d45c49ef969cd3f904010
+Captured owned payload cpu/deep-wide/parse/optimized/402f131f8390486d80f7ead74bbe38a2
+Captured owned payload cpu/deep-wide/parse/optimized/02749d76e5a243b6ba6a78b9d1483911
+Completed 14 growth/copy controls workloads

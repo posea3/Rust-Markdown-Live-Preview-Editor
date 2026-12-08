@@ -85,7 +85,12 @@ published.
 | 10MB constructor | 1194 | 1204 | 41.2% /35.6% | 40.6% /32.4% |
 
 Shares divide inclusive category weight by tagged work weight. Categories
-overlap. A prominent copy chain is`RtlMoveMemory → RtlReAllocateHeap →
+are symbol-name heuristics and overlap. In particular, the copy category matches
+names containing`clone`; this also includes iterator adapters such as
+`core::iter::adapters::cloned::…::try_rfold` without proving a memory-copy call.
+Roughly0.002seconds per parse profile followed that classification path. These
+shares describe matched stack residence, not measured copy time or copied bytes.
+A prominent copy chain is`RtlMoveMemory → RtlReAllocateHeap →
 RawVec::finish_grow → Tree::append → FirstPass::parse_block → Parser::new_ext`.
 The constructor algorithm is common to both sources; these separate profiles
 do not prove a difference between sources. Other hot frames include tree append,
@@ -180,6 +185,24 @@ $run = Join-Path target/phase-08-stack-cpu-costs ('fresh-' + [guid]::NewGuid().T
 Fresh identities cannot replace canonical observations. The native command
 requires`$profiler` to point to the verified extracted x64 VerySleepy executable.
 The builder uses `--offline --locked`; the prior guide prepares its cache.
+
+To reproduce the **rejected candidate comparison**, use its frozen revision and
+fresh output below. The control is the original PR42 runtime, not the latest
+branch runtime. These are the three producer/capture calls; the archived
+`checks/run-candidate.ps1` is an authoring record that also stages and commits code.
+
+```powershell
+$candidate = '55e83419e987c37d5762ba9847c6e614bb3536c6'
+$compare = Join-Path $PWD (Join-Path target/phase-08-stack-cpu-costs ('candidate-repro-' + [guid]::NewGuid().ToString('N')))
+./scripts/build-phase8-stack-cpu.ps1 -Directory (Join-Path $compare builds) -Variants pr42,candidate -Kinds parse-cpu,parse-allocation -CandidateCommit $candidate
+./scripts/capture-phase8-stack-cpu.ps1 -BuildDirectory (Join-Path $compare builds) -Directory (Join-Path $compare cpu) -CandidateCommit $candidate
+./scripts/capture-phase8-stack-allocation.ps1 -BuildDirectory (Join-Path $compare builds) -Directory (Join-Path $compare allocation) -CandidateCommit $candidate
+```
+
+The same clean-source, full-history, Windows64, pinned-toolchain and lock/cache
+prerequisites apply. The calls build separate counter-free CPU and allocator
+producers, then run the fixed24CPU/18allocation schedules. Their fresh identities
+stay separate from this canonical archive.
 
 Remaining Phase8 work includes a new resource-bounded strategy for vendor
 growth/copy, public metadata Strings/boxes and depth16+ child vectors, preparation
