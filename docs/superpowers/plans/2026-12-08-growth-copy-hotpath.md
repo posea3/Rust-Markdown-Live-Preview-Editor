@@ -21,19 +21,19 @@
 - Fresh paths/Windows aliases/existing links, fixed raw inventory and every failed or unfavorable observation, source/syntax and resource gates.
 
 ## Task1 — wording, frozen tools and protocol
-- [ ] Correct requested two doc minors; exact frozen candidate command trio, no Git mutation; verify existing canonical audit.
-- [ ] RED new task source/schedule/output/CPU models; implement bounded schema2 builder/collectors from tested existing primitives; GREEN.
-- [ ] Restore pinned portable sampler only in owned root and verify all code hashes; no installation/system change.
+- [x] Correct requested two doc minors; exact frozen candidate command trio, no Git mutation; verify existing canonical audit.
+- [x] RED new task source/schedule/output/CPU models; implement bounded schema2 builder/collectors from tested existing primitives; GREEN.
+- [x] Restore pinned portable sampler only in owned root and verify all code hashes; no installation/system change.
 
 ## Task2 — segmented storage
 Files: vendor/pulldown-cmark/src/tree/nodes.rs and nodes_tests.rs; tree.rs; related copy/storage tests; Markdown bounded-scratch tests.
-- [ ] RED stable indices/mutation/pop-reuse/clone/drop/fallback/capacity/stack properties; implement Vec fast path,16384threshold/15tails and permanent contiguous fallback; GREEN.
-- [ ] Preserve logical growth/coarse census and allocator instrumentation, test baseline profiling policy and complete syntax fixtures.
-- [ ] Full workspace/all-featureMarkdown/vendor tests and Clippy; freeze candidate and prospective schedules.
+- [x] RED stable indices/mutation/pop-reuse/clone/drop/fallback/capacity/stack properties; implement Vec fast path,16384threshold/15tails and permanent contiguous fallback; GREEN.
+- [x] Preserve logical growth/coarse census and allocator instrumentation, test baseline profiling policy and complete syntax fixtures.
+- [x] Full workspace/all-featureMarkdown/vendor tests and Clippy; freeze candidate and prospective schedules.
 
 ## Task3 — actual observations
-- [ ] Capture48normalCPU,14controls,18allocation,18growth then8native profiles independently; retain all attempted outcomes and exact source/recipe/tool identities.
-- [ ] Recompute parse/constructor gates, nine resources, logical retained nodes and all positive deltas. Accept only fixed gates; otherwise reject/revert without new threshold fishing.
+- [x] Capture48normalCPU,14controls,18allocation,18growth then8native profiles independently; retain all attempted outcomes and exact source/recipe/tool identities.
+- [x] Recompute parse/constructor gates, nine resources, logical retained nodes and all positive deltas. Accept only fixed gates; otherwise reject/revert without new threshold fishing.
 
 ## Task4 — audit, final review and delivery
 - [ ] Publish new fixed inventory/raw archive/tables/report/README/roadmap/attributes and four CI steps; RED mutation/admission cases; GREEN new/historical audits.

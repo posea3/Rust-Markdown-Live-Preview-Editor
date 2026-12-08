@@ -293,6 +293,26 @@ jobs:
       - name: Stack CPU canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-07-stack-cpu/audit-evidence.ps1
+      - name: Growth copy protocol regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-growth-copy-protocol.ps1
+          ./scripts/tests/phase8-growth-copy-build.ps1
+          ./scripts/tests/phase8-growth-copy-output.ps1
+          ./scripts/tests/phase8-growth-copy-coordination.ps1
+      - name: Growth copy acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-growth-copy-acceptance.ps1
+          ./scripts/tests/phase8-growth-copy-resources.ps1
+          ./scripts/tests/phase8-growth-copy-lifetimes.ps1
+          ./scripts/tests/phase8-growth-copy-table.ps1
+      - name: Growth copy archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-growth-copy-audit.ps1
+      - name: Growth copy canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-08-growth-copy/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

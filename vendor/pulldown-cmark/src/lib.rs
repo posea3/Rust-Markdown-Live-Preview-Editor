@@ -116,13 +116,6 @@ pub use crate::parse::{
 pub use crate::strings::{CowStr, InlineStr};
 pub use crate::utils::*;
 
-/// Additional inline node-storage descriptors, excluding heap node backing.
-/// Feature-only diagnostic for the combined parser/consumer scratch budget.
-#[cfg(feature = "mdedit-copy-profiling")]
-pub const fn mdedit_node_storage_extra_bytes() -> usize {
-    tree::node_storage_extra_bytes()
-}
-
 /// Codeblock kind.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]

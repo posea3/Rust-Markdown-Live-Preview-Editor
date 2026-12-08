@@ -1,0 +1,23 @@
+{
+  "kind": "parse-allocation",
+  "schema": 1,
+  "fixture": "metadata-dense",
+  "policy": "optimized",
+  "pid": 19900,
+  "controller_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "binary_sha256": "BFADF7153D9D2F7C0B7DEFA50A9A23A57538F264CFBF60010F2F750223EE1821",
+  "route": "parse",
+  "protocol": 1,
+  "mode": "allocation",
+  "started_utc": "2026-12-08T02:13:21.6257222+00:00",
+  "source_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "formal": true,
+  "run_id": "6a989dfdbf5044d29e0d21be59da3cb8",
+  "iterations": 1,
+  "tool_sha256": {
+    "scripts/phase8-growth-copy.ps1": "E2092B5D1EA0D4B867756BBE2D738ACFA47B4BEB0BFE1E580C58F960F1899833",
+    "scripts/phase8-owned-payload.ps1": "2C9E06951F281DF4B348E8C9765BD1D2913539EDC1AA032994E154DDFA54785E",
+    "scripts/profile-phase8-growth-copy.ps1": "39EDBAA0FCF39D015AE13840E245FCBB08B3CBDE4F0C409E4C8E09420C3D812D"
+  },
+  "variant": "candidate"
+}

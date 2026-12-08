@@ -1,0 +1,4 @@
+Filename: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-growth-copy-hotpath\formal-native\native-06-candidate-mixed-10mb-parse\producer\stack_cpu_profile.exe
+Duration: 3.063
+Date: Tue Dec 08 11:30:31 2026
+Samples: 1260

@@ -1,0 +1,9 @@
+Captured native stack baseline/mixed-1mb/parse
+Captured native stack candidate/mixed-1mb/parse
+Captured native stack baseline/mixed-1mb/constructor
+Captured native stack candidate/mixed-1mb/constructor
+Captured native stack baseline/mixed-10mb/parse
+Captured native stack candidate/mixed-10mb/parse
+Captured native stack baseline/mixed-10mb/constructor
+Captured native stack candidate/mixed-10mb/constructor
+Completed 8 growth/copy native workloads

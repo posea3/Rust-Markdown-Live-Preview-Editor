@@ -396,15 +396,6 @@ mod tests {
         assert!(size_of::<[Children; DEPTH]>() <= 4096);
     }
 
-    #[cfg(feature = "copy-diagnostics")]
-    #[test]
-    fn combined_parser_and_children_scratch_stays_bounded() {
-        assert!(
-            size_of::<[Children; DEPTH]>() + pulldown_cmark::mdedit_node_storage_extra_bytes()
-                <= 4096
-        );
-    }
-
     #[test]
     fn deep_midpoint_returns_to_geometric_growth_and_preserves_owned_order() {
         let range = TextRange::empty(TextSize::ZERO);

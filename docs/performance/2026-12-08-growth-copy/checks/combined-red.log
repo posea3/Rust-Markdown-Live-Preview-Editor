@@ -1,0 +1,11 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error[E0425]: cannot find function `mdedit_node_storage_extra_bytes` in crate `pulldown_cmark`
+   --> crates\mdedit-markdown\src\pulldown\buffered.rs:402:66
+    |
+402 |         assert!(size_of::<[Children; DEPTH]>() + pulldown_cmark::mdedit_node_storage_extra_bytes() <= 4096);
+    |                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `pulldown_cmark`
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `mdedit-markdown` (lib test) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
