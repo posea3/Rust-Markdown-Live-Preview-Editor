@@ -178,6 +178,23 @@ fn overlap_winner_uses_priority_then_qualified_identity_not_registration_order()
 }
 
 #[test]
+fn generic_math_claims_keep_the_published_markdown_text_and_all_source_contract() {
+    let source = "{{ref:visible}} ${{ref:inline}}$\n\n$$\n{{ref:display}}\n$$\n\n`{{ref:code}}`\n";
+    let document = Document::new(source).unwrap().snapshot();
+    let syntax = PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian());
+    for (all_source, expected) in [(false, 3), (true, 4)] {
+        let set = if all_source {
+            ExtensionSet::new().with_extension(AllSourceReferences)
+        } else {
+            ExtensionSet::new().with_extension(ReferenceScanner)
+        };
+        let result = set.scan(&document, &syntax).unwrap();
+        assert_eq!(result.matches().len(), expected, "all_source={all_source}");
+        assert_eq!(result.issues().len(), usize::from(!all_source));
+    }
+}
+
+#[test]
 fn contained_claims_require_both_scanners_to_allow_containment() {
     for (inner_policy, accepted) in [
         (ExtensionOverlapPolicy::AllowContained, 2),
