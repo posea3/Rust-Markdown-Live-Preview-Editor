@@ -41,6 +41,11 @@ function Read-Phase8ConsumerProtocol { param([string[]]$Lines,$Capture,[object[]
  if($p.status-cne 'completed'-or $p.run_id-cne $id-or $p.pid-ne $c.pid-or $p.exit_available-isnot [bool]-or -not $p.exit_available-or $p.exit_code-ne 0-or $p.stderr_complete-isnot [bool]-or -not $p.stderr_complete-or [string]$p.cleanup_error-or $p.done-isnot [bool]-or -not $p.done){throw 'Consumer exit/cleanup identity differs'}
  foreach($k in 'process_creation_100ns','process_exit_100ns','stopwatch_frequency','observed_peak_working_set_bytes'){$v=ConvertTo-Phase8EditCostNumber ([string]$p.$k);if($v-le 0){throw 'Consumer lifetime/clock/peak unavailable'}}
  if([decimal]$p.process_exit_100ns-le [decimal]$p.process_creation_100ns){throw 'Consumer lifetime ordering differs'}
+ if($p.timeout_seconds-cnotin @(90,180)-or $p.max_working_set_bytes-ne 1500000000-or $p.shutdown_grace_seconds-ne 5-or $p.observed_peak_working_set_bytes-gt 1500000000-or $p.logical_processors-lt 1-or $p.logical_processors-gt 1024-or [string]$p.error){throw 'Consumer process guard differs'}
+ [decimal]$duration=0
+ if(-not [decimal]::TryParse([string]$p.elapsed_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$duration)-or $duration-le 0-or $duration-gt (1000D*$p.timeout_seconds+5000D)){throw 'Consumer elapsed envelope differs'}
+ $life=100D*([decimal]$p.process_exit_100ns-[decimal]$p.process_creation_100ns)
+ if($life-gt $duration*1e6D+31250000D){throw 'Consumer lifetime envelope differs'}
  $f=Get-Phase8OwnedPayloadFixture $c.fixture
  if($Lines.Count-ne (2+3*$n)-or $Lines[-1]-cne "DONE,1,$id"){throw 'Consumer wire membership differs'}
  $h=$Lines[0]-split ','
@@ -57,7 +62,11 @@ function Read-Phase8ConsumerProtocol { param([string[]]$Lines,$Capture,[object[]
   if($a.point-cne 'READY'-or $b.point-cne 'END'-or $a.run_id-cne $id-or $b.run_id-cne $id-or [string]$a.iteration-cne [string]$i-or [string]$b.iteration-cne [string]$i){throw 'Consumer CPU window identity differs'}
   foreach($r in @($a,$b)){foreach($k in 'user_100ns','kernel_100ns','observer_tick'){$null=ConvertTo-Phase8EditCostNumber ([string]$r.$k)};if($previous-and ([decimal]$r.user_100ns-lt [decimal]$previous.user_100ns-or [decimal]$r.kernel_100ns-lt [decimal]$previous.kernel_100ns-or [decimal]$r.observer_tick-le [decimal]$previous.observer_tick)){throw 'Consumer CPU windows overlap or move backwards'};$previous=$r}
   $user+=100D*([decimal]$b.user_100ns-[decimal]$a.user_100ns);$kernel+=100D*([decimal]$b.kernel_100ns-[decimal]$a.kernel_100ns);$elapsed+=1e9D*([decimal]$b.observer_tick-[decimal]$a.observer_tick)/[decimal]$p.stopwatch_frequency
+  $observed=1e9D*([decimal]$b.observer_tick-[decimal]$a.observer_tick)/[decimal]$p.stopwatch_frequency
+  if($w-gt $observed+1000D){throw 'Consumer work exceeds observed window'}
+  $null=Get-Phase8EditCostCpuDelta $a $b $observed ([int]$p.logical_processors)
  }
+ if($elapsed-gt $duration*1e6D+31250000D-or $wall-gt $life+31250000D){throw 'Consumer windows exceed process envelope'}
  [pscustomobject]@{variant=$c.variant;fixture=$c.fixture;route=$c.route;mode='cpu';iterations=$n;warmups=1;window_count=$n;source_digest=$h[8];syntax_digest=$h[13];event_proof=($h[9..12]-join ',');user_ns=$user;kernel_ns=$kernel;process_ns=$user+$kernel;work_wall_ns=$wall;collector_elapsed_ns=$elapsed;observed_peak_working_set_bytes=$p.observed_peak_working_set_bytes}
 }
 function Read-Phase8ConsumerWorkload { param([string]$Directory)

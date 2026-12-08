@@ -19,7 +19,7 @@ cycles), stages 48 (2 sizes x build/drop x 3 ABBA cycles), controls14 (7 other
 fixtures x two variants), resource36 (9 fixtures x allocation/growth x two
 variants). Total146 comparison captures, separate from12 diagnostic captures.
 Order is CPU, stages, controls, diagnostics. One warmup;16 iterations for CPU
-and stages,1 for controls/resources; growth has no warmup. No other candidate,
+and stages/controls,1 for resources; growth has no warmup. No other candidate,
 retuning or pooling. Failed attempt bytes stay archived; recovery uses a fresh
 suffix directory with explicit sequence and exclusion records.
 
