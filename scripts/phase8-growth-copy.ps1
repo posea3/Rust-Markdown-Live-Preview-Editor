@@ -1,5 +1,18 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-stack-evidence.ps1)
+function Enter-Phase8GrowthCopyCapture {
+ param([string]$Repository)
+ $directory=Assert-Phase8DiagnosticScratchRoot $Repository (Join-Path $Repository target/phase-08-growth-copy-hotpath)
+ New-Item -ItemType Directory $directory -Force|Out-Null;$lock=Join-Path $directory capture.lock
+ if(Test-Path -LiteralPath $lock){$item=Get-Item -LiteralPath $lock -Force;if($item.PSIsContainer-or $item.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Capture lease path is linked or a directory'}}
+ try{[IO.File]::Open($lock,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)}catch{throw 'Another growth/copy capture holds the exclusive lease'}
+}
+function Assert-Phase8GrowthCopyBuildController {
+ param([string]$Repository,[string]$BuildController,[string]$Controller,[string]$Runtime)
+ foreach($revision in $BuildController,$Controller,$Runtime){if($revision-cnotmatch '^[a-f0-9]{40}$'){throw 'Growth/copy controller revision differs'}}
+ git -C $Repository merge-base --is-ancestor $Runtime $BuildController 2>$null;if($LASTEXITCODE){throw 'Growth/copy runtime is not part of frozen build history'}
+ git -C $Repository merge-base --is-ancestor $BuildController $Controller 2>$null;if($LASTEXITCODE){throw 'Growth/copy build controller is not an ancestor'}
+}
 function Assert-Phase8GrowthCopyOutput {
  param([string]$Repository,[string]$Directory)
  $repo=[IO.Path]::GetFullPath($Repository);$path=Assert-Phase8DiagnosticScratchRoot $repo $Directory;$own=Join-Path $repo target/phase-08-growth-copy-hotpath

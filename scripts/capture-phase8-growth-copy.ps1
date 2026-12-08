@@ -4,6 +4,8 @@ param([Parameter(Mandatory)][string]$BuildDirectory,[Parameter(Mandatory)][strin
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent;. (Join-Path $PSScriptRoot phase8-growth-copy.ps1)
 $null=Get-Phase8GrowthCopyRuntime candidate $CandidateCommit;$root=Assert-Phase8GrowthCopyOutput $repo $Directory
 if($Group-ceq 'native'){$null=Assert-Phase8StackProfiler $Profiler}
+$lease=Enter-Phase8GrowthCopyCapture $repo
+try{
 New-Item -ItemType Directory $root|Out-Null;$schedule=@(Get-Phase8GrowthCopySchedule $Group);$schedule|Export-Csv (Join-Path $root schedule.csv) -NoTypeInformation;$rows=@()
 foreach($s in $schedule){if($s.sequence-lt $StartSequence){continue};$row=[pscustomobject]@{sequence=$s.sequence;fixture=$s.fixture;route=$s.route;cycle=$s.cycle;variant=$s.variant;kind=$s.kind;directory=$s.directory;started_utc=[DateTimeOffset]::UtcNow.ToString('o');status='started';error=''};$rows+=@($row);$rows|Export-Csv (Join-Path $root catalog.csv) -NoTypeInformation
  try{
@@ -14,3 +16,4 @@ foreach($s in $schedule){if($s.sequence-lt $StartSequence){continue};$row=[pscus
  }catch{$row.status='failed';$row.error=$_.Exception.Message;throw}finally{$rows|Export-Csv (Join-Path $root catalog.csv) -NoTypeInformation}
 }
 "Completed $($rows.Count) growth/copy $Group workloads"
+}finally{$lease.Dispose()}
