@@ -10,9 +10,18 @@ use std::num::NonZeroUsize;
 use std::ops::{Add, Sub};
 
 use crate::parse::{Item, ItemBody};
+mod nodes;
+use nodes::Nodes;
+
+#[cfg(feature = "mdedit-copy-profiling")]
+pub(crate) const fn node_storage_extra_bytes() -> usize {
+    size_of::<Nodes<Node<Item>>>() - size_of::<Vec<Node<Item>>>()
+}
 
 #[cfg(all(test, feature = "mdedit-copy-profiling"))]
 mod copy_tests;
+#[cfg(test)]
+mod nodes_tests;
 #[cfg(test)]
 mod storage_tests;
 
@@ -57,7 +66,7 @@ pub(crate) struct Node<T> {
 /// A tree abstraction, intended for fast building as a preorder traversal.
 #[derive(Clone)]
 pub(crate) struct Tree<T> {
-    nodes: Vec<Node<T>>,
+    nodes: Nodes<Node<T>>,
     spine: Vec<TreeIndex>, // indices of nodes on path to current node
     cur: Option<TreeIndex>,
     midpoint_growth: bool,
@@ -78,7 +87,17 @@ impl<T: Default> Tree<T> {
         let growth_start = std::time::Instant::now();
         #[cfg(feature = "mdedit-allocation-profiling")]
         let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
-        let mut nodes = Vec::with_capacity(cap);
+        let midpoint_growth = {
+            #[cfg(feature = "mdedit-storage-profiling")]
+            {
+                !crate::mdedit_storage::is_baseline()
+            }
+            #[cfg(not(feature = "mdedit-storage-profiling"))]
+            {
+                true
+            }
+        };
+        let mut nodes = Nodes::with_capacity(cap, midpoint_growth);
         nodes.push(Node {
             child: None,
             next: None,
@@ -94,16 +113,7 @@ impl<T: Default> Tree<T> {
             nodes,
             spine: Vec::new(),
             cur: None,
-            midpoint_growth: {
-                #[cfg(feature = "mdedit-storage-profiling")]
-                {
-                    !crate::mdedit_storage::is_baseline()
-                }
-                #[cfg(not(feature = "mdedit-storage-profiling"))]
-                {
-                    true
-                }
-            },
+            midpoint_growth,
             #[cfg(feature = "mdedit-allocation-profiling")]
             node_requests: stats_alloc::INSTRUMENTED_SYSTEM.stats() - before,
             #[cfg(feature = "mdedit-allocation-profiling")]
@@ -166,7 +176,14 @@ impl<T: Default> Tree<T> {
         #[cfg(feature = "mdedit-copy-profiling")]
         let push_start = growth_start.as_ref().map(|_| std::time::Instant::now());
         #[cfg(feature = "mdedit-allocation-profiling")]
-        crate::mdedit_allocations::push(&mut self.nodes, node, &mut self.node_requests);
+        {
+            let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
+            self.nodes.push(node);
+            self.node_requests = crate::mdedit_allocations::add(
+                self.node_requests,
+                stats_alloc::INSTRUMENTED_SYSTEM.stats() - before,
+            );
+        }
         #[cfg(not(feature = "mdedit-allocation-profiling"))]
         self.nodes.push(node);
         #[cfg(feature = "mdedit-copy-profiling")]
