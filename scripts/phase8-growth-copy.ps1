@@ -66,6 +66,21 @@ function Get-Phase8GrowthCopySchedule {
   }}}}
  }
 }
+function Get-Phase8GrowthCopyAdmittedSchedule {
+ param([string]$Group,[int]$StartSequence)
+ $schedule=@(Get-Phase8GrowthCopySchedule $Group)
+ if($StartSequence-lt 1-or $StartSequence-gt $schedule.Count){throw "StartSequence must be between 1 and $($schedule.Count) for group '$Group'."}
+ $schedule
+}
+function Register-Phase8GrowthCopyAttemptIdentity {
+ param([string]$RunId,[long]$ChildPid,[long]$Creation,[bool]$Failed,
+  [Collections.Generic.HashSet[string]]$RunIds,[Collections.Generic.HashSet[string]]$Lifetimes)
+ if(-not $RunIds.Add($RunId)){throw 'Growth/copy duplicate run identity'}
+ if($ChildPid-lt 0-or $Creation-lt 0){throw 'Growth/copy negative process identity'}
+ if($ChildPid-gt 0-and $Creation-gt 0){
+  if(-not $Lifetimes.Add(($ChildPid.ToString([Globalization.CultureInfo]::InvariantCulture)+'/'+$Creation.ToString([Globalization.CultureInfo]::InvariantCulture)))){throw 'Growth/copy duplicate process lifetime'}
+ }elseif(-not $Failed){throw 'Growth/copy successful process identity unavailable'}
+}
 function Get-Phase8GrowthCopyCpuComparison {
  param([object[]]$Schedule,[hashtable]$Results)
  $expected=@(Get-Phase8GrowthCopySchedule cpu);$seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)

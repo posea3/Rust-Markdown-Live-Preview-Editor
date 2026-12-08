@@ -304,6 +304,7 @@ jobs:
           ./scripts/tests/phase8-growth-copy-isolation.ps1
           ./scripts/tests/phase8-growth-copy-test-output.ps1
           ./scripts/tests/phase8-growth-copy-exit.ps1
+          ./scripts/tests/phase8-growth-copy-start.ps1
       - name: Growth copy acceptance models
         shell: pwsh
         run: |
@@ -311,6 +312,7 @@ jobs:
           ./scripts/tests/phase8-growth-copy-resources.ps1
           ./scripts/tests/phase8-growth-copy-lifetimes.ps1
           ./scripts/tests/phase8-growth-copy-table.ps1
+          ./scripts/tests/phase8-growth-copy-attempt-identity.ps1
       - name: Growth copy archive regressions
         shell: pwsh
         run: ./scripts/tests/phase8-growth-copy-audit.ps1
