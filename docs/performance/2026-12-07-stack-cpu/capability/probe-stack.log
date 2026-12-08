@@ -1,0 +1,15 @@
+{
+  "probe_pid": 2116,
+  "probe_exit": 0,
+  "profiler_exit": 0,
+  "profile_exists": true
+}
+
+name                  length
+----                  ------
+Stats.txt                174
+Symbols.txt            19005
+IPCounts.txt            5041
+Callstacks.txt         45771
+Version 0.90 required      6
+

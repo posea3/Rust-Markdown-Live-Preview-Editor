@@ -1,0 +1,15 @@
+PASS: 8 stack CPU schedule/partition/identity cases
+PASS: zero initial interval and bracketed unresolved frame cases
+PASS: 5 PE/PDB identity cases
+PASS: 25 stack producer recipe/feature cases
+PASS: 8 candidate/control frozen source/schedule cases
+PASS: fixed nine-fixture/18-process allocation schedule
+PASS: 10 CPU acceptance/order/proof/positive-cost cases
+PASS: 8 allocation/value/public String/private backing cases
+PASS: 4 native matrix coverage cases
+PASS: 3 null-percentage/row-order/value publication cases
+PASS: decimal weight conservation and deterministic hot-frame ties
+PASS: 5 exact decimal/typed boolean/duplicate/identity verdict cases
+PASS: 17 archive authority/rehash/workload/shutdown/native identity cases
+PASS: 11 Unix/Windows exact target boundary cases
+PASS: 6 diagnostic success/failure/ownership/link/boundary cases

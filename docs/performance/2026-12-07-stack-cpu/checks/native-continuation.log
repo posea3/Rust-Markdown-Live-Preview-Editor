@@ -1,0 +1,8 @@
+Captured native stack pr42/mixed-1mb/parse
+Captured native stack pre42/mixed-1mb/constructor
+Captured native stack pr42/mixed-1mb/constructor
+Captured native stack pre42/mixed-10mb/parse
+Captured native stack pr42/mixed-10mb/parse
+Captured native stack pre42/mixed-10mb/constructor
+Captured native stack pr42/mixed-10mb/constructor
+Completed 7 native stack profiles (schedule 2..8)

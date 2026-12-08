@@ -1,0 +1,14 @@
+{
+  "pid": 6108,
+  "start_observer_tick": 2069159685954,
+  "creation_100ns": "134410661629207214",
+  "exit_code": 0,
+  "arguments": [
+    "/a:8232",
+    "/o:C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-stack-cpu-costs\\native-continuation\\7-pre42-mixed-10mb-constructor\\profile.sleepy",
+    "/t:3",
+    "/q",
+    "/mt"
+  ],
+  "exit_100ns": "134410661667742061"
+}

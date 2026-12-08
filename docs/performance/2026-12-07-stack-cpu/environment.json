@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "cargo": [
+    "cargo 1.90.0 (840b83a10 2025-07-30)",
+    "release: 1.90.0",
+    "commit-hash: 840b83a10fb0e039a83f4d70ad032892c287570a",
+    "commit-date: 2025-07-30",
+    "host: x86_64-pc-windows-msvc",
+    "libgit2: 1.9.1 (sys:0.20.2 vendored)",
+    "libcurl: 8.14.1-DEV (sys:0.4.82+curl-8.14.1 vendored ssl:Schannel)",
+    "os: Windows 10.0.26200 (Windows 11 Core) [64-bit]"
+  ],
+  "rustflags": null,
+  "profile_overrides": [],
+  "os": "Microsoft Windows 10.0.26200",
+  "processors": 4,
+  "architecture": "X64",
+  "encoded_rustflags": null,
+  "cpu": [
+    {
+      "Name": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz",
+      "NumberOfCores": 4,
+      "NumberOfLogicalProcessors": 4
+    }
+  ],
+  "rustc": [
+    "rustc 1.90.0 (1159e78c4 2025-09-14)",
+    "binary: rustc",
+    "commit-hash: 1159e78c4747b02ef996e55082b704c09b970588",
+    "commit-date: 2025-09-14",
+    "host: x86_64-pc-windows-msvc",
+    "release: 1.90.0",
+    "LLVM version: 20.1.8"
+  ],
+  "captured_utc": "2026-12-06T21:33:39.6070144+00:00",
+  "framework": ".NET 10.0.14"
+}

@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-12-06T21:48:56.3119134+00:00",
+  "events": [
+    "First publication stopped before inventory on optional native collector absent from original36af producer; raw copies unchanged, resume verifies existing bytes before continuing"
+  ]
+}
