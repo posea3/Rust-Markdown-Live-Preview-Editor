@@ -1,0 +1,23 @@
+{
+  "kind": "constructor-growth",
+  "schema": 1,
+  "fixture": "mixed-1mb",
+  "policy": "optimized",
+  "pid": 17668,
+  "controller_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "binary_sha256": "E68745F2E2257CBC9E34CBA4BA5D80546D89C5C21F65F69B92554B7C81C1F7A0",
+  "route": "growth",
+  "protocol": 1,
+  "mode": "growth",
+  "started_utc": "2026-12-08T02:13:50.0477620+00:00",
+  "source_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "formal": true,
+  "run_id": "31492724cd984e4b8e4f0d5ee1fd7730",
+  "iterations": 1,
+  "tool_sha256": {
+    "scripts/phase8-growth-copy.ps1": "E2092B5D1EA0D4B867756BBE2D738ACFA47B4BEB0BFE1E580C58F960F1899833",
+    "scripts/phase8-owned-payload.ps1": "2C9E06951F281DF4B348E8C9765BD1D2913539EDC1AA032994E154DDFA54785E",
+    "scripts/profile-phase8-growth-copy.ps1": "39EDBAA0FCF39D015AE13840E245FCBB08B3CBDE4F0C409E4C8E09420C3D812D"
+  },
+  "variant": "candidate"
+}

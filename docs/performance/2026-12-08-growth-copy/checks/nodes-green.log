@@ -1,0 +1,16 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.77s
+     Running unittests src\lib.rs (vendor\pulldown-cmark\target\debug\deps\pulldown_cmark-9bf0697c4fdca76c.exe)
+
+running 8 tests
+test tree::nodes_tests::disabled_zero_tail_and_non_power_initial_capacity_keep_contiguous_contract ... ok
+test tree::nodes_tests::owned_clone_and_drop_are_independent_across_tails_and_fallback ... ok
+test tree::nodes_tests::segment_boundaries_preserve_capacity_indices_and_mutation ... ok
+test tree::nodes_tests::tails_avoid_relocation_then_exhaust_once_without_losing_values ... ok
+test tree::nodes_tests::indexing_unused_tail_capacity_panics - should panic ... ok
+test tree::storage_tests::midpoint_growth_checks_unrepresentable_ceilings ... ok
+test tree::storage_tests::midpoint_growth_bounds_capacity_and_preserves_every_index ... ok
+test tree::nodes_tests::production_threshold_retains_first_backing_and_fits_combined_scratch_budget ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.01s
+

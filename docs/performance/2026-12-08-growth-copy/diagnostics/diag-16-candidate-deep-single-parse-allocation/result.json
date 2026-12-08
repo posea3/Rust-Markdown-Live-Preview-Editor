@@ -1,0 +1,184 @@
+{
+  "fixture": "deep-single",
+  "route": "parse",
+  "policy": "optimized",
+  "mode": "allocation",
+  "iterations": 1,
+  "warmups": 1,
+  "work_wall_ns": 134585400,
+  "user_ns": 125000000.0,
+  "kernel_ns": 0.0,
+  "process_ns": 125000000.0,
+  "collector_elapsed_ns": 1238189200,
+  "observed_peak_working_set_bytes": 53628928,
+  "requests": 359023,
+  "bytes_allocated": 46543392,
+  "syntax_digest": "9016812301086699636",
+  "growth": null,
+  "census": {
+    "head": [
+      "CENSUS",
+      "1",
+      "bb5a5e9dd7a34855a0a76bc0689aecde",
+      "410257",
+      "0",
+      "0",
+      "48",
+      "88",
+      "14",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "strings": [
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "3",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "4",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "5",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "6",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "7",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "8",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "9",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    ],
+    "children": [
+      [
+        "CHILD",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "0",
+        "230770",
+        "256410",
+        "270664",
+        "205128",
+        "1"
+      ],
+      [
+        "CHILD",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "1",
+        "179487",
+        "153846",
+        "153846",
+        "153846",
+        "0"
+      ],
+      [
+        "CHILD",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "CHILD",
+        "1",
+        "bb5a5e9dd7a34855a0a76bc0689aecde",
+        "3",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "total_weight": 3.02701,
+  "work_weight": 2.2112385,
+  "other_weight": 0.815775,
+  "growth_weight": 1.0414520,
+  "heap_weight": 1.0791533,
+  "copy_weight": 0.7651278,
+  "unresolved_weight": 0.0,
+  "tolerance": 0.00233382471
+}

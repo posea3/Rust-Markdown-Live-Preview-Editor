@@ -1,0 +1,14 @@
+warning: method `as_ptr` is never used
+  --> vendor\pulldown-cmark\src\tree\nodes.rs:37:19
+   |
+17 | impl<T, const START: usize, const TAILS: usize> Nodes<T, START, TAILS> {
+   | ---------------------------------------------------------------------- method in this implementation
+...
+37 |     pub(super) fn as_ptr(&self) -> *const T {
+   |                   ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` on by default
+
+warning: `pulldown-cmark` (lib) generated 1 warning
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-growth-copy-hotpath\builds\source-current\crates\mdedit-markdown)
+    Finished `release` profile [optimized] target(s) in 4.97s

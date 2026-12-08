@@ -1,0 +1,19 @@
+{
+  "fixture": "deep-single",
+  "route": "parse",
+  "policy": "optimized",
+  "mode": "cpu",
+  "iterations": 16,
+  "warmups": 1,
+  "work_wall_ns": 2183521700,
+  "user_ns": 1484375000.0,
+  "kernel_ns": 328125000.0,
+  "process_ns": 1812500000.0,
+  "collector_elapsed_ns": 3522375700,
+  "observed_peak_working_set_bytes": 53882880,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "9016812301086699636",
+  "growth": null,
+  "census": null
+}

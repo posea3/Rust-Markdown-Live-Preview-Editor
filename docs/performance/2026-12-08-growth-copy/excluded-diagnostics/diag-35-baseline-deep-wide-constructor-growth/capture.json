@@ -1,0 +1,23 @@
+{
+  "kind": "constructor-growth",
+  "schema": 1,
+  "fixture": "deep-wide",
+  "policy": "optimized",
+  "pid": 21600,
+  "controller_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "binary_sha256": "F6F205E583BF3A74F08E5592BF5FAB17C9A8884A5F5D325F6BDB307CEAA2644B",
+  "route": "growth",
+  "protocol": 1,
+  "mode": "growth",
+  "started_utc": "2026-12-08T02:14:17.0255621+00:00",
+  "source_commit": "07962559ade1c28fe1027c80a16e6ed9f266f57a",
+  "formal": true,
+  "run_id": "c4ba600b59c44480b0891d6ae8816bcb",
+  "iterations": 1,
+  "tool_sha256": {
+    "scripts/phase8-growth-copy.ps1": "E2092B5D1EA0D4B867756BBE2D738ACFA47B4BEB0BFE1E580C58F960F1899833",
+    "scripts/phase8-owned-payload.ps1": "2C9E06951F281DF4B348E8C9765BD1D2913539EDC1AA032994E154DDFA54785E",
+    "scripts/profile-phase8-growth-copy.ps1": "39EDBAA0FCF39D015AE13840E245FCBB08B3CBDE4F0C409E4C8E09420C3D812D"
+  },
+  "variant": "baseline"
+}

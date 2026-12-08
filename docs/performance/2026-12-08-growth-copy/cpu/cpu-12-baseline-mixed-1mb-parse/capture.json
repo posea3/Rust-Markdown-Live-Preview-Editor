@@ -1,0 +1,24 @@
+{
+  "tool_sha256": {
+    "scripts/phase8-owned-payload.ps1": "2C9E06951F281DF4B348E8C9765BD1D2913539EDC1AA032994E154DDFA54785E",
+    "scripts/phase8-growth-copy.ps1": "0F4BC9B6AF560F9D1972137E9132AA88120BD4478C463FF0E1F6BDD0A403722D",
+    "scripts/profile-phase8-growth-copy.ps1": "D70A4A36841D4D95B75DC196E9A07077A739747F036680DDEBC68E219DDA3136"
+  },
+  "schema": 1,
+  "started_utc": "2026-12-08T02:20:53.5286383+00:00",
+  "run_id": "9f603a4d01b940c2a8c3085f8276f928",
+  "binary_sha256": "53814248BA023897C0687E35C94A96E172E823BC5813B11C1A9EF5FEC516E4DD",
+  "source_commit": "07962559ade1c28fe1027c80a16e6ed9f266f57a",
+  "build_controller_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "controller_commit": "915ec2d6be38e692e72659dd3b2b2db66341d13d",
+  "protocol": 1,
+  "iterations": 16,
+  "pid": 22344,
+  "formal": true,
+  "route": "parse",
+  "policy": "optimized",
+  "fixture": "mixed-1mb",
+  "variant": "baseline",
+  "mode": "cpu",
+  "kind": "parse-cpu"
+}

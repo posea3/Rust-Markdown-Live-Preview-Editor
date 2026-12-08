@@ -1,0 +1,21 @@
+{
+  "error": "",
+  "process_exit_100ns": 134411693867072856,
+  "exit_code": 0,
+  "run_id": "4485bf624aa8489a8075d6452f22c005",
+  "stopwatch_frequency": 10000000,
+  "logical_processors": 4,
+  "schema": 1,
+  "exit_available": true,
+  "observed_peak_working_set_bytes": 311762944,
+  "done": true,
+  "cleanup_error": "",
+  "stderr_complete": true,
+  "max_working_set_bytes": 1500000000,
+  "pid": 9960,
+  "shutdown_grace_seconds": 5,
+  "elapsed_ms": 11819.9376,
+  "process_creation_100ns": "134411693754522486",
+  "timeout_seconds": 90,
+  "status": "completed"
+}

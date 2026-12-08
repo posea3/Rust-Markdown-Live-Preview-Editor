@@ -1,0 +1,23 @@
+{
+  "tool_sha256": {
+    "scripts/phase8-growth-copy.ps1": "E2092B5D1EA0D4B867756BBE2D738ACFA47B4BEB0BFE1E580C58F960F1899833",
+    "scripts/phase8-owned-payload.ps1": "2C9E06951F281DF4B348E8C9765BD1D2913539EDC1AA032994E154DDFA54785E",
+    "scripts/profile-phase8-growth-copy.ps1": "39EDBAA0FCF39D015AE13840E245FCBB08B3CBDE4F0C409E4C8E09420C3D812D"
+  },
+  "protocol": 1,
+  "formal": true,
+  "variant": "candidate",
+  "route": "constructor",
+  "pid": 22416,
+  "source_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "started_utc": "2026-12-08T02:07:27.2397502+00:00",
+  "iterations": 32,
+  "binary_sha256": "B51168EBC41CF5822BCCC18B643F1588B03B75C3DA7C0B3734BE5D1DB36E157C",
+  "fixture": "mixed-1mb",
+  "policy": "optimized",
+  "controller_commit": "b4628fc85e297141d6547739358095cd00be35e3",
+  "run_id": "78cb7aa05d684636849a4abce1614c23",
+  "schema": 1,
+  "kind": "constructor-cpu",
+  "mode": "cpu"
+}

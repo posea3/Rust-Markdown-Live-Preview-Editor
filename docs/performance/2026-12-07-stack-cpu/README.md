@@ -18,6 +18,9 @@ All9 allocation/request/ownership/backing pairs stay identical. The normal parse
 runtime is restored to PR42. `deltas.csv` contains196 paired metrics;
 `increases.csv` preserves all80 positive deltas. Native weights are overlapping
 stack-residence categories, not exact/exclusive CPU or physical copied bytes.
+The categories match symbol names:the copy heuristic includes`clone` and can
+match cloned iterator adapters without a memory-copy frame. The report records
+this approximation and provides the safe frozen-candidate command trio.
 
 `builds` pins14 producers, Git source-file identities, original Cargo artifact
 records/feature recipes, binary/PDB hashes and matching PE/PDB debug identities.

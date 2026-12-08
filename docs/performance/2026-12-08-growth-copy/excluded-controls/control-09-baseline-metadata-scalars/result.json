@@ -1,0 +1,19 @@
+{
+  "fixture": "metadata-scalars",
+  "route": "parse",
+  "policy": "optimized",
+  "mode": "cpu",
+  "iterations": 16,
+  "warmups": 1,
+  "work_wall_ns": 970813300,
+  "user_ns": 796875000.0,
+  "kernel_ns": 125000000.0,
+  "process_ns": 921875000.0,
+  "collector_elapsed_ns": 1808308400,
+  "observed_peak_working_set_bytes": 30203904,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "4033151976211883293",
+  "growth": null,
+  "census": null
+}
