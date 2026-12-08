@@ -1,0 +1,4 @@
+Filename: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-stack-cpu-costs\probe.exe
+Duration: 3.016
+Date: Sun Dec 06 20:45:49 2026
+Samples: 1532

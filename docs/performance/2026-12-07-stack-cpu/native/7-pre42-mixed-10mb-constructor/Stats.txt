@@ -1,0 +1,4 @@
+Filename: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-stack-cpu-costs\native-continuation\7-pre42-mixed-10mb-constructor\producer\stack_cpu_profile.exe
+Duration: 3.031
+Date: Mon Dec 07 06:29:26 2026
+Samples: 1194

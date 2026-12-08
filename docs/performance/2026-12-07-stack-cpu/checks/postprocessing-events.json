@@ -1,0 +1,12 @@
+{
+  "kind": "postprocessing and regression-run transcript summary",
+  "events": [
+    "Optional native collector snapshot absent at older36af; preserve first publication attempt and include only existing optional source snapshots.",
+    "CSV null versus empty fields and binary-double hot-frame formatting caused publication comparisons to fail; exact decoded fields, decimal hot sums and ordinal ties now pass.",
+    "JSON ConvertFrom-Json rounded decimal percentages; typed JsonDocument decimal verification now passes without truncating raw tokens.",
+    "Archive mutation fixture restoration failed for an empty stderr byte array; preserve failed fixture, typed empty-array restoration passes17cases."
+  ],
+  "measured_inputs_changed": false,
+  "recorded_utc": "2026-12-06T22:19:02.6001266+00:00",
+  "schema": 1
+}

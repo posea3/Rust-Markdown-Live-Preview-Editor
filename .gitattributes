@@ -40,3 +40,5 @@ docs/performance/2026-12-06-parser-copy-text-ordinary/** -text whitespace=cr-at-
 docs/performance/2026-12-06-owned-payload/** -text whitespace=cr-at-eol
 scripts/phase8-owned-payload-inventory.json -text whitespace=cr-at-eol
 docs/performance/2026-12-06-owned-payload/checks/*.log -text whitespace=cr-at-eol,-blank-at-eof
+docs/performance/2026-12-07-stack-cpu/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+scripts/phase8-stack-inventory.json -text whitespace=cr-at-eol

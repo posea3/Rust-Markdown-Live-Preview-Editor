@@ -1,0 +1,19 @@
+{
+  "fixture": "mixed-10mb",
+  "route": "parse",
+  "policy": "optimized",
+  "mode": "cpu",
+  "iterations": 64,
+  "warmups": 1,
+  "work_wall_ns": 39183258100,
+  "user_ns": 31359375000.0,
+  "kernel_ns": 6109375000.0,
+  "process_ns": 37468750000.0,
+  "collector_elapsed_ns": 41043448300,
+  "observed_peak_working_set_bytes": 346517504,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "13072559345551220731",
+  "growth": null,
+  "census": null
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "transcript summary, not process observations",
+  "schema": 1,
+  "events": [
+    {
+      "action": "retry original native capture after PDB/readiness correction",
+      "execution": "initial review did not launch; permitted retry launched",
+      "review": "automatic approval review deadline"
+    },
+    {
+      "action": "continue native schedule2..8",
+      "execution": "neither launched; user explicitly approved on2026-12-07 and continuation completed",
+      "review": "two automatic approval review deadlines"
+    }
+  ]
+}
