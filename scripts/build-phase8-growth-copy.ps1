@@ -4,6 +4,8 @@ param([Parameter(Mandatory)][string]$Directory,
  [ValidateSet('baseline','candidate')][string[]]$Variants=@('baseline','candidate'),[string]$CandidateCommit='')
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-growth-copy.ps1)
+$lease=Enter-Phase8GrowthCopyCapture $repo
+try{
 if(-not $IsWindows-or [IntPtr]::Size-ne 8-or $env:RUSTFLAGS-or $env:CARGO_ENCODED_RUSTFLAGS-or @(git -C $repo status --porcelain -uno).Count){throw 'Stack CPU requires clean Windows64 normal flags'}
 $out=Assert-Phase8GrowthCopyOutput $repo $Directory
 $null=Get-Phase8StackFreshRecipe $repo $false
@@ -49,3 +51,4 @@ foreach($variant in $Variants){
   "Built $variant/$kind"
  }
 }
+}finally{$lease.Dispose()}

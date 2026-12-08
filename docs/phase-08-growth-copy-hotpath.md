@@ -51,6 +51,7 @@ The interpreted schedule contains48 counter-free ordinary CPU processes
 (16 iterations),18 allocation processes (one parse) and18 growth-census
 processes (one constructor). CPU/allocation have one warmup; growth has none.
 Eight separate opt3/debug1 native processes use64 iterations and one warmup.
+Constructor routes include construction and drop without consuming parser events.
 Only constructor CPU/symbol producers enable constructor-profiling; allocation
 and growth each have their explicitly checked diagnostic feature set.
 
@@ -59,9 +60,11 @@ All98 ordinary/diagnostic observations in that complete first round were
 excluded before calculating the candidate verdict. Their original bytes,
 collector revision, identities, schedules and exclusion reason remain under
 `excluded-*`. No candidate or threshold changed. The full98-process schedule was
-repeated sequentially, followed by8 native profiles. An exclusive wrapper lease
-now rejects concurrent capture calls, and the audit independently rejects
-overlapping target lifetimes among the106 interpreted processes. No compiler or
+repeated sequentially, followed by8 native profiles. The builder, direct workers
+and wrapper now share an exclusive lease, with validated borrowing by wrapper
+workers. Native preflight checks the pinned lock and runtime/build/collector
+ancestry. The audit independently rejects overlapping or reordered target
+lifetimes in prescribed group/ABBA sequence among the106 interpreted processes. No compiler or
 sampler ran alongside ordinary CPU collection. Excluded observations are shown
 with `included_in_comparison=False`; they are never pooled into paired metrics.
 
@@ -134,7 +137,9 @@ integration and the Phase9 library gate remain open. The older PR42 fixture
 cleanup and raw-file-count display minors also remain deferred.
 
 Local workspace/all-featureMarkdown/vendor tests, Clippy, protocol/resource and
-archive mutation tests validate this slice. Final-head push+PR Windows/macOS/
+archive mutation tests validate this slice. A [single final review](phase-08-growth-copy-review.md)
+led to four Important corrections, all verified RED→GREEN and by the full suite;
+109 new model cases pass. Final-head push+PR Windows/macOS/
 Ubuntu results must be checked in the Draft PR body before integration; that
 external attestation does not change the tested source head.
 

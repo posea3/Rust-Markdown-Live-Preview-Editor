@@ -1,11 +1,14 @@
 #Requires -Version 7.3
 param([Parameter(Mandatory)][string]$BuildManifest,[Parameter(Mandatory)][string]$Profiler,
  [Parameter(Mandatory)][string]$Directory,[ValidateSet('mixed-1mb','mixed-10mb')][string]$Fixture,
- [ValidateSet('parse','constructor')][string]$Route,[string]$CandidateCommit='')
+ [ValidateSet('parse','constructor')][string]$Route,[string]$CandidateCommit='',[IO.FileStream]$CaptureLease)
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-growth-copy.ps1)
+$lease=Use-Phase8GrowthCopyCapture $repo $CaptureLease
+try{
 if(-not $IsWindows-or [IntPtr]::Size-ne 8-or @(git -C $repo status --porcelain -uno).Count){throw 'Native stack capture requires clean Windows64'}
 $build=Get-Content -LiteralPath $BuildManifest -Raw|ConvertFrom-Json -AsHashtable
+Assert-Phase8GrowthCopyNativeIdentity $repo $build ((git -C $repo rev-parse HEAD).Trim()) (Get-FileHash (Join-Path $repo Cargo.lock)).Hash
 Assert-Phase8StackFreshBuild $build
 $profilerIdentity=Assert-Phase8StackProfiler $Profiler
 $kind='symbol-'+$Route;$base=Split-Path $BuildManifest -Parent;$binary=Join-Path $base ($kind+'.exe');$pdb=Join-Path $base ($kind+'.pdb')
@@ -84,3 +87,4 @@ if($samples.work_weight-lt 0.2D-or $samples.unresolved_weight-gt $samples.work_w
 $samples.rows|Export-Csv (Join-Path $output stacks.csv) -NoTypeInformation
 $samples|Select-Object * -ExcludeProperty rows,symbols|ConvertTo-Json|Set-Content (Join-Path $output samples.json)
 "Captured native stack $($build.variant)/$Fixture/$Route"
+}finally{if($lease.owned){$lease.stream.Dispose()}}

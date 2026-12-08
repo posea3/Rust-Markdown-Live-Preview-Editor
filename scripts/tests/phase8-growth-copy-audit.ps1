@@ -1,10 +1,11 @@
 #Requires -Version 7.3
+param([string]$FixtureDirectory='')
 $ErrorActionPreference='Stop';$repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo scripts/phase8-growth-copy-evidence.ps1)
 $archive=Join-Path $repo docs/performance/2026-12-08-growth-copy
 $p=Assert-Phase8GrowthCopyInventory $archive $repo
 if($p.attempts.Count-lt 106-or $p.builds.Count-ne 12){throw 'Published growth/copy coverage differs'}
-$fixture=Join-Path $repo ('target/phase-08-growth-copy-hotpath/audit-tests-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $fixture|Out-Null
+$fixture=if($FixtureDirectory){$FixtureDirectory}else{Join-Path $repo ('target/phase-08-growth-copy-hotpath/audit-tests-'+[guid]::NewGuid().ToString('N'))};$fixture=Assert-Phase8GrowthCopyOutput $repo $fixture;New-Item -ItemType Directory $fixture|Out-Null
 Copy-Item -LiteralPath $archive -Destination (Join-Path $fixture archive) -Recurse;$copy=Join-Path $fixture archive;$cases=1
 $file=@($p.files.Keys|Sort-Object)[0];$path=Join-Path $copy $file;$original=[IO.File]::ReadAllBytes($path)
 foreach($fault in 'bytes','missing','extra','manifest'){

@@ -1,7 +1,8 @@
 #Requires -Version 7.3
+param([string]$FixtureDirectory='')
 $ErrorActionPreference='Stop';$repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $repo scripts/phase8-growth-copy.ps1)
-$fixture=Join-Path $repo ('target/phase-08-growth-copy-hotpath/output-tests-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $fixture|Out-Null
+$fixture=if($FixtureDirectory){$FixtureDirectory}else{Join-Path $repo ('target/phase-08-growth-copy-hotpath/output-tests-'+[guid]::NewGuid().ToString('N'))};$fixture=Assert-Phase8GrowthCopyOutput $repo $fixture;New-Item -ItemType Directory $fixture|Out-Null
 $outside=Join-Path $fixture redirected;New-Item -ItemType Directory $outside|Out-Null;$link=Join-Path $fixture link
 New-Item -ItemType $(if($IsWindows){'Junction'}else{'SymbolicLink'}) -Path $link -Target $outside|Out-Null
 $cases=0

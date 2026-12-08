@@ -8,7 +8,7 @@ function ConvertTo-Phase8GrowthCopyDeltas {
 function Assert-Phase8GrowthCopySerialLifetimes {
  param([object[]]$Rows)
  $previous=0D
- foreach($r in $Rows|Sort-Object {[decimal]$_.start}){
+ foreach($r in $Rows){
   $start=ConvertTo-Phase8EditCostNumber ([string]$r.start);$end=ConvertTo-Phase8EditCostNumber ([string]$r.end)
   if($end-le $start-or $start-lt $previous){throw 'Growth/copy interpreted target lifetimes overlap or differ'};$previous=$end
  }
@@ -20,7 +20,7 @@ function Assert-Phase8GrowthCopyInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Growth/copy archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Growth/copy archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-growth-copy-inventory.json
- if((Get-FileHash $policy).Hash-cne 'B75CDD7953906F1FE77AD43B2F91AB7752E870367622882D6D7446BE2A89CCBA'){throw 'Growth/copy fixed policy differs'}
+ if((Get-FileHash $policy).Hash-cne '6A5F4A8FA12ABF1961085E4895FC8A7C1786E11A8C330A1DA1EC164A0A7F42B8'){throw 'Growth/copy fixed policy differs'}
  $p=Get-Content $policy -Raw|ConvertFrom-Json -AsHashtable;$m=Get-Content (Join-Path $root raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@()
  while($queue.Count){foreach($f in Get-ChildItem -LiteralPath $queue.Dequeue() -Force){if($f.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Growth/copy archive linked child'};if($f.PSIsContainer){$queue.Enqueue($f.FullName)}else{$files+=@([IO.Path]::GetRelativePath($root,$f.FullName).Replace('\','/'))}}}
@@ -54,7 +54,7 @@ function Read-Phase8GrowthCopyArchive {
   }
   $builds[$entry.id]=$b
  }
- $results=@{};$observations=@();$native=@();$serial=@();$ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lives=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$ancestry=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ $results=@{};$observations=@();$native=@();$timelines=@{};$ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lives=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$ancestry=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
  $tools=Get-Content (Join-Path $Directory native-tools.json) -Raw|ConvertFrom-Json -AsHashtable
  foreach($a in $p.attempts){
   $d=Join-Path $Directory $a.directory;$c=Get-Content (Join-Path $d capture.json) -Raw|ConvertFrom-Json -AsHashtable;$process=Get-Content (Join-Path $d process.json) -Raw|ConvertFrom-Json -AsHashtable;$b=$builds[$a.build]
@@ -71,7 +71,7 @@ function Read-Phase8GrowthCopyArchive {
    foreach($key in $c.tool_sha256.Keys){$id=$c.controller_commit+':'+$key;if(-not $gitTools.ContainsKey($id)){$gitTools[$id]=@(Get-Phase8IdentityHashes (Read-Phase8GitBytes $Repository @('show',$id) 'Growth/copy original collector unavailable'))};if($c.tool_sha256[$key]-cnotin $gitTools[$id]){throw 'Growth/copy original collector differs'}}
   }
   $r=Read-Phase8StackWorkload $d;$r|Add-Member variant $c.variant
-  if($included){$key=$a.group+'/'+$a.scheduled_directory;if($results.ContainsKey($key)){throw 'Growth/copy duplicate valid scheduled occurrence'};$results[$key]=$r;$serial+=@([pscustomobject]@{start=$process.process_creation_100ns;end=$process.process_exit_100ns})}
+  if($included){$key=$a.group+'/'+$a.scheduled_directory;if($results.ContainsKey($key)){throw 'Growth/copy duplicate valid scheduled occurrence'};$results[$key]=$r;$timelines[$key]=[pscustomobject]@{start=$process.process_creation_100ns;end=$process.process_exit_100ns}}
   if($a.group-ceq 'native'){
    $entry=@($p.builds|Where-Object id -CEQ $a.build)[0];$identity=Get-Content (Join-Path $Directory $entry.debug_identity) -Raw|ConvertFrom-Json
    if($c.pdb_sha256-cne $b.pdb_sha256-or $c.build_controller_commit-cne $b.controller_commit-or $c.pdb_identity-cne $identity.identity){throw 'Growth/copy native PDB identity differs'}
@@ -80,6 +80,7 @@ function Read-Phase8GrowthCopyArchive {
   $observations+=@([pscustomobject]@{group=$a.group;directory=$a.directory;included_in_comparison=$included;variant=$c.variant;fixture=$c.fixture;route=$c.route;mode=$r.mode;iterations=$r.iterations;warmups=$r.warmups;user_ns=$r.user_ns;kernel_ns=$r.kernel_ns;process_ns=$r.process_ns;work_wall_ns=$r.work_wall_ns;collector_elapsed_ns=$r.collector_elapsed_ns;observed_peak_working_set_bytes=$r.observed_peak_working_set_bytes;requests=$r.requests;bytes_allocated=$r.bytes_allocated;syntax_digest=$r.syntax_digest})
  }
  if($results.Count-ne 106-or $native.Count-ne 8){throw 'Growth/copy valid schedule coverage differs'}
+ $serial=@(foreach($group in 'cpu','controls','diagnostics','native'){foreach($s in Get-Phase8GrowthCopySchedule $group){$timelines[$group+'/'+$s.directory]}})
  Assert-Phase8GrowthCopySerialLifetimes $serial
  $excluded=@($p.attempts|Where-Object status -CEQ excluded)
  if($excluded.Count-ne 98){throw 'Growth/copy complete excluded round coverage differs'}

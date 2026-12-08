@@ -300,6 +300,10 @@ jobs:
           ./scripts/tests/phase8-growth-copy-build.ps1
           ./scripts/tests/phase8-growth-copy-output.ps1
           ./scripts/tests/phase8-growth-copy-coordination.ps1
+          ./scripts/tests/phase8-growth-copy-native-identity.ps1
+          ./scripts/tests/phase8-growth-copy-isolation.ps1
+          ./scripts/tests/phase8-growth-copy-test-output.ps1
+          ./scripts/tests/phase8-growth-copy-exit.ps1
       - name: Growth copy acceptance models
         shell: pwsh
         run: |

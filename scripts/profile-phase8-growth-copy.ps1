@@ -2,9 +2,11 @@
 param([Parameter(Mandatory)][string]$Binary,[Parameter(Mandatory)][string]$BuildManifest,[Parameter(Mandatory)][string]$Directory,
  [ValidateSet('mixed-10kb','mixed-100kb','mixed-1mb','mixed-10mb','single-line','metadata-dense','metadata-scalars','deep-single','deep-wide')][string]$Fixture='mixed-1mb',
  [ValidateSet('parse','constructor','growth')][string]$Route='parse',[ValidateSet('baseline','optimized')][string]$Policy='optimized',
- [ValidateRange(1,64)][int]$Iterations=8,[string]$CandidateCommit='')
+ [ValidateRange(1,64)][int]$Iterations=8,[string]$CandidateCommit='',[IO.FileStream]$CaptureLease)
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-growth-copy.ps1)
+$lease=Use-Phase8GrowthCopyCapture $repo $CaptureLease
+try{
 if(-not $IsWindows){throw 'Parser copy formal process CPU capture requires Windows'}
 $binaryPath=(Resolve-Path -LiteralPath $Binary).ProviderPath;$build=Get-Content -LiteralPath $BuildManifest -Raw|ConvertFrom-Json -AsHashtable
 $head=(git -C $repo rev-parse HEAD).Trim();$mode=if($build.kind-ceq 'parse-allocation'){'allocation'}elseif($build.kind-ceq 'constructor-growth'){'growth'}else{'cpu'}
@@ -69,3 +71,4 @@ try{$result=Read-Phase8OwnedPayload ([IO.File]::ReadAllLines((Join-Path $output 
 catch{@{schema=1;valid=$false;run_id=$id;error=$_.Exception.Message}|ConvertTo-Json|Set-Content (Join-Path $output verification.json);throw}
 $result|ConvertTo-Json -Depth 4|Set-Content (Join-Path $output result.json)
 "Captured owned payload $mode/$Fixture/$Route/$Policy/$id"
+}finally{if($lease.owned){$lease.stream.Dispose()}}

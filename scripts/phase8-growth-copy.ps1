@@ -7,11 +7,29 @@ function Enter-Phase8GrowthCopyCapture {
  if(Test-Path -LiteralPath $lock){$item=Get-Item -LiteralPath $lock -Force;if($item.PSIsContainer-or $item.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Capture lease path is linked or a directory'}}
  try{[IO.File]::Open($lock,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)}catch{throw 'Another growth/copy capture holds the exclusive lease'}
 }
+function Use-Phase8GrowthCopyCapture {
+ param([string]$Repository,[IO.FileStream]$Existing)
+ if($null-eq $Existing){return [pscustomobject]@{stream=(Enter-Phase8GrowthCopyCapture $Repository);owned=$true}}
+ $directory=Assert-Phase8DiagnosticScratchRoot $Repository (Join-Path $Repository target/phase-08-growth-copy-hotpath);$lock=Join-Path $directory capture.lock
+ if(-not $Existing.CanRead-or -not $Existing.CanWrite-or $Existing.SafeFileHandle.IsClosed-or -not [string]::Equals([IO.Path]::GetFullPath($Existing.Name),$lock,(Get-Phase8DiagnosticScratchComparison))){throw 'Borrowed capture lease is closed or foreign'}
+ $item=Get-Item -LiteralPath $lock -Force;if($item.PSIsContainer-or $item.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Borrowed capture lease path differs'}
+ $probe=$null;$blocked=$false
+ try{$probe=[IO.File]::Open($lock,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)}
+ catch{$reason=$_.Exception;while($null-ne $reason.InnerException){$reason=$reason.InnerException};if($reason-isnot [IO.IOException]){throw};$blocked=$true}
+ finally{if($null-ne $probe){$probe.Dispose()}}
+ if(-not $blocked){throw 'Borrowed stream does not exclude independent capture leases'}
+ [pscustomobject]@{stream=$Existing;owned=$false}
+}
+function Assert-Phase8GrowthCopyNativeIdentity {
+ param([string]$Repository,$Build,[string]$Controller,[string]$LockHash)
+ if($LockHash-cne 'A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87'-or $Build.lock_sha256-cne $LockHash){throw 'Native producer pinned lock differs'}
+ Assert-Phase8GrowthCopyBuildController $Repository $Build.controller_commit $Controller $Build.runtime_commit
+}
 function Assert-Phase8GrowthCopyBuildController {
  param([string]$Repository,[string]$BuildController,[string]$Controller,[string]$Runtime)
  foreach($revision in $BuildController,$Controller,$Runtime){if($revision-cnotmatch '^[a-f0-9]{40}$'){throw 'Growth/copy controller revision differs'}}
- git -C $Repository merge-base --is-ancestor $Runtime $BuildController 2>$null;if($LASTEXITCODE){throw 'Growth/copy runtime is not part of frozen build history'}
- git -C $Repository merge-base --is-ancestor $BuildController $Controller 2>$null;if($LASTEXITCODE){throw 'Growth/copy build controller is not an ancestor'}
+ $null=Read-Phase8GitBytes $Repository @('merge-base','--is-ancestor',$Runtime,$BuildController) 'Growth/copy runtime is not part of frozen build history'
+ $null=Read-Phase8GitBytes $Repository @('merge-base','--is-ancestor',$BuildController,$Controller) 'Growth/copy build controller is not an ancestor'
 }
 function Assert-Phase8GrowthCopyOutput {
  param([string]$Repository,[string]$Directory)
