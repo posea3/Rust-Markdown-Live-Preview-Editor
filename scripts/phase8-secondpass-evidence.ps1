@@ -30,7 +30,7 @@ function Assert-Phase8SecondpassInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Second-pass archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Second-pass archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-secondpass-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne 'E6D2034507F90BABCF9432C1B46C3B0F41F2067A37CAEF838E3C0E7442E7C03C'){throw 'Second-pass fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '921DD39CE694AFB1E7101E074619EECF368E2BAD59DB6ADF9D11298BDA1A351B'){throw 'Second-pass fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable;$m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{}
  $derived=@('README.md','audit-evidence.ps1','raw.manifest.json','observations.csv','access.csv','native.csv','native-hot.csv','deltas.csv','increases.csv','verdict.json')

@@ -1,5 +1,11 @@
 #Requires -Version 7.3
 $ErrorActionPreference='Stop';. (Join-Path (Split-Path $PSScriptRoot -Parent) phase8-secondpass.ps1)
+# The formal collector requires Windows64. macOS ProcessInfo does not populate
+# peak working set; its zero cannot validate this Windows provenance regression.
+if(-not $IsWindows-or [IntPtr]::Size-ne 8){
+ 'SKIP: live peak-memory provenance regression requires Windows64; portable protocol/artifact/recovery models still run.'
+ return
+}
 $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=(Get-Process -Id $PID).Path;$info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true
 foreach($a in @('-NoProfile','-NonInteractive','-Command',"[Console]::WriteLine('READY'); [Console]::Out.Flush(); [Console]::ReadLine() | Out-Null")){$info.ArgumentList.Add($a)}
 $child=[Diagnostics.Process]::new();$child.StartInfo=$info

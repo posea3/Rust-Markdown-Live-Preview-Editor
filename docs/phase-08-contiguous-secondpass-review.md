@@ -86,3 +86,11 @@ The two final-review Minors above remain deferred. No shared empty-run-ID helper
 or inherited backing-equality rule was changed. No re-review is performed.
 
 Final local verification after the one fix pass: full workspace/all-featureMarkdown tests, both Clippy suites/format, vendor69+2,160 new protocol/recovery/acceptance/archive cases and all three canonical audits GREEN. All1457 raw bytes and516 delta/199 increase rows/verdict unchanged; only current-tool certificates and derived included_in_comparison column updated. Six exact-head jobs/new-step attestation and own-only cleanup are post-source delivery checks recorded externally in the Draft PR, with no post-proof source commit.
+
+## CI portability correction
+
+Ruling: Scope the live peak-working-set regression to Windows64, matching formal build/capture guards; macOS CI failed because .NET OSX ProcessInfo does not populate peak working set — source-backed platform mismatch, not altered measurement data — cost if wrong: Unix does not run this Windows-only live memory subtest, while portable protocol/artifact/recovery models and canonical audits remain required on all3OS. Preserve failed runs871/872; verify a new exact source head without re-review.
+Both macOS jobs at head17eca04 failed the READY peak-memory assertion; other jobs were cancelled by matrix fail-fast (one PR job had already passed all four new steps). Production capture is Windows64-only. The live-child regression now has that same explicit scope. This is a CI portability correction after the single review/fix pass, not a new review or performance candidate. Original1457 raw bytes, numeric tables and verdict remain unchanged.
+
+Primary implementation: https://github.com/dotnet/runtime/blob/v9.0.0/src/libraries/System.Diagnostics.Process/src/System/Diagnostics/ProcessManager.OSX.cs (CreateProcessInfo populates resident WorkingSet, not peak working set).
+Failed source jobs: https://github.com/posea3/Rust-Markdown-Live-Preview-Editor/actions/runs/48051311621/job/147425441799 and https://github.com/posea3/Rust-Markdown-Live-Preview-Editor/actions/runs/48051360118/job/147425606148.
