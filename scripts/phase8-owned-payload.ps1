@@ -77,11 +77,12 @@ function Read-Phase8OwnedPayloadCensus {
  [pscustomobject]@{head=$head;strings=$strings;children=$children}
 }
 function Read-Phase8OwnedPayload {
- param([string[]]$Lines,$Capture,[object[]]$Cpu,$Process)
+ param([string[]]$Lines,$Capture,[object[]]$Cpu,$Process,[bool]$AllowEvents=$false)
  try{
   $id=[string]$Capture.run_id;$mode=[string]$Capture.mode;$route=[string]$Capture.route;$policy=[string]$Capture.policy
   if($Capture.schema-ne 1-or $Capture.protocol-ne 1-or $Capture.formal-isnot [bool]-or -not $Capture.formal-or $Capture.pid-lt 1-or $Process.schema-ne 1-or $Process.run_id-cne $id){throw 'capture/process schema/protocol/run identity differs'}
-  if($id-cnotmatch '^[a-f0-9]{32}$'-or $mode-cnotin @('cpu','allocation','growth')-or $route-cnotin @('parse','constructor','growth')-or $policy-cnotin @('baseline','optimized')-or $Capture.iterations-lt 1-or $Capture.iterations-gt 64-or ($route-ceq 'growth'-and ($mode-cne 'growth'-or $Capture.iterations-ne 1))-or ($mode-ceq 'growth'-and $route-cne 'growth')-or ($mode-ceq 'allocation'-and $route-cne 'parse')){throw 'batch identity differs'}
+  $routes=if($AllowEvents){@('parse','constructor','growth','events')}else{@('parse','constructor','growth')}
+  if($id-cnotmatch '^[a-f0-9]{32}$'-or $mode-cnotin @('cpu','allocation','growth')-or $route-cnotin $routes-or ($route-ceq 'events'-and $mode-cne 'cpu')-or $policy-cnotin @('baseline','optimized')-or $Capture.iterations-lt 1-or $Capture.iterations-gt 64-or ($route-ceq 'growth'-and ($mode-cne 'growth'-or $Capture.iterations-ne 1))-or ($mode-ceq 'growth'-and $route-cne 'growth')-or ($mode-ceq 'allocation'-and $route-cne 'parse')){throw 'batch identity differs'}
   $f=Get-Phase8OwnedPayloadFixture $Capture.fixture;$growth=$mode-ceq 'growth';$counter=$mode-ceq 'allocation';$warmups=[int]($route-cne 'growth')
   $header=@('PAYLOAD','1',$id,[string]$Capture.pid,$Capture.fixture,$route,$policy,[string]$Capture.iterations,[string]$warmups,[string]$f[0],$f[1],[string][int]$counter,[string][int]$growth)-join ','
   if($Lines.Count-ne $(if($route-ceq 'growth'){6}elseif($mode-ceq 'allocation'){20}else{5})-or $Lines[0]-cne $header-or $Lines[1]-cne "READY,1,$id"-or $Lines[-1]-cne "DONE,1,$id"){throw 'wire identity/framing differs'}

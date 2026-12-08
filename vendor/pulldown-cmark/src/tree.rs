@@ -61,6 +61,8 @@ pub(crate) struct Tree<T> {
     spine: Vec<TreeIndex>, // indices of nodes on path to current node
     cur: Option<TreeIndex>,
     midpoint_growth: bool,
+    #[cfg(feature = "mdedit-node-access-profiling")]
+    access: crate::mdedit_access::Counters,
     #[cfg(feature = "mdedit-copy-profiling")]
     growth: crate::GrowthProfile,
     #[cfg(feature = "mdedit-allocation-profiling")]
@@ -92,6 +94,8 @@ impl<T: Default> Tree<T> {
                 growth_start.elapsed().as_nanos(),
             ),
             nodes,
+            #[cfg(feature = "mdedit-node-access-profiling")]
+            access: Default::default(),
             spine: Vec::new(),
             cur: None,
             midpoint_growth: {
@@ -114,6 +118,11 @@ impl<T: Default> Tree<T> {
     /// Returns the index of the element currently in focus.
     pub(crate) fn cur(&self) -> Option<TreeIndex> {
         self.cur
+    }
+
+    #[cfg(feature = "mdedit-node-access-profiling")]
+    pub(crate) fn node_access_profile(&self) -> crate::NodeAccessProfile {
+        self.access.snapshot()
     }
 
     /// Append one item to the current position in the tree.
@@ -406,12 +415,16 @@ impl<T> std::ops::Index<TreeIndex> for Tree<T> {
     type Output = Node<T>;
 
     fn index(&self, ix: TreeIndex) -> &Self::Output {
+        #[cfg(feature = "mdedit-node-access-profiling")]
+        self.access.record_shared();
         self.nodes.index(ix.get())
     }
 }
 
 impl<T> std::ops::IndexMut<TreeIndex> for Tree<T> {
     fn index_mut(&mut self, ix: TreeIndex) -> &mut Node<T> {
+        #[cfg(feature = "mdedit-node-access-profiling")]
+        self.access.record_mutable();
         self.nodes.index_mut(ix.get())
     }
 }

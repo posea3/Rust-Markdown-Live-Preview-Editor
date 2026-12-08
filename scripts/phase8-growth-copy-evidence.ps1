@@ -20,7 +20,7 @@ function Assert-Phase8GrowthCopyInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Growth/copy archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Growth/copy archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-growth-copy-inventory.json
- if((Get-FileHash $policy).Hash-cne 'B916ABA5D0BDDF2D63354CE693F2C7639E1437DD6F5893532F5B9A79641F9958'){throw 'Growth/copy fixed policy differs'}
+ if((Get-FileHash $policy).Hash-cne 'E32F4C59705BBD53ED3C015891739E5A8AC0603CCBF7DAF4F322DACF6ACC2546'){throw 'Growth/copy fixed policy differs'}
  $p=Get-Content $policy -Raw|ConvertFrom-Json -AsHashtable;$m=Get-Content (Join-Path $root raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@()
  while($queue.Count){foreach($f in Get-ChildItem -LiteralPath $queue.Dequeue() -Force){if($f.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Growth/copy archive linked child'};if($f.PSIsContainer){$queue.Enqueue($f.FullName)}else{$files+=@([IO.Path]::GetRelativePath($root,$f.FullName).Replace('\','/'))}}}

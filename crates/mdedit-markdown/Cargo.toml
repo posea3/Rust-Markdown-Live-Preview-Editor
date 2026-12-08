@@ -10,6 +10,7 @@ repository.workspace = true
 [features]
 request-profiling = ["dep:stats_alloc"]
 payload-diagnostics = []
+node-access-diagnostics = ["pulldown-cmark/mdedit-node-access-profiling"]
 constructor-profiling = []
 # Numeric actual-host diagnostics; no logs or event buffering.
 cost-profiling = ["pulldown-cmark/mdedit-storage-profiling"]
@@ -48,3 +49,12 @@ test = true
 [[example]]
 name = "owned_payload_profile"
 test = true
+
+[[example]]
+name = "secondpass_cpu"
+test = true
+
+[[example]]
+name = "secondpass_access"
+test = true
+required-features = ["node-access-diagnostics"]

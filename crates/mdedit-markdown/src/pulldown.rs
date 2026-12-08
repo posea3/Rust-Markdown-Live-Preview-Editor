@@ -633,6 +633,11 @@ const fn heading_level(level: HeadingLevel) -> u8 {
     }
 }
 
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../examples/support/secondpass_kernel.rs"]
+mod secondpass_kernel_reference;
+
 pub(crate) fn options_for(dialect: MarkdownDialect) -> Options {
     let mut options = Options::empty();
 
@@ -682,6 +687,37 @@ mod tests {
     use super::*;
     use crate::ParseStatus;
     use mdedit_core::Document;
+
+    #[test]
+    fn secondpass_kernel_uses_the_same_obsidian_options_and_complete_event_stream() {
+        assert_eq!(
+            secondpass_kernel_reference::options(),
+            options_for(MarkdownDialect::obsidian())
+        );
+        for source in [
+            "",
+            "한🙂 **bold** and $x$",
+            "- x\n- y\r\n",
+            "|a|b|\n|-|-|\n|c|d|\n",
+        ] {
+            let proof = secondpass_kernel_reference::event_proof(source);
+            let events: Vec<_> = Parser::new_ext(source, options_for(MarkdownDialect::obsidian()))
+                .into_offset_iter()
+                .collect();
+            assert_eq!(proof.events, events.len() as u64);
+            assert_eq!(
+                proof.ends,
+                events
+                    .iter()
+                    .filter(|(event, _)| matches!(event, Event::End(_)))
+                    .count() as u64
+            );
+            assert_eq!(
+                proof.options,
+                options_for(MarkdownDialect::obsidian()).bits()
+            );
+        }
+    }
 
     fn parse(source: &str, dialect: MarkdownDialect) -> SyntaxSnapshot {
         let document = Document::new(source).unwrap();
