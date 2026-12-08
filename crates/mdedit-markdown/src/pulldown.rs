@@ -164,6 +164,25 @@ struct OpenNode {
     expected_end: Option<TagEnd>,
 }
 
+/// Diagnostic adapter to the production builder; source must fit Document limits.
+#[cfg(feature = "consumer-kernel")]
+#[doc(hidden)]
+pub fn build_prepared<'a>(
+    revision: Revision,
+    source: &'a str,
+    events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
+) -> SyntaxSnapshot {
+    build_snapshot_impl(
+        revision,
+        source,
+        events,
+        #[cfg(feature = "parse-allocation-profiling")]
+        None,
+        #[cfg(feature = "parse-allocation-profiling")]
+        None,
+    )
+}
+
 #[cfg(any(test, not(feature = "parse-allocation-profiling")))]
 fn build_snapshot<'a>(
     revision: Revision,
