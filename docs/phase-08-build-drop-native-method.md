@@ -99,3 +99,9 @@ completed work still advances actual order within its cohort. Known launched
 lifetimes must close before the next catalog admission. An incomplete lifetime
 blocks serial certification and publication until separate cleanup proof is
 available; its raw record remains retained. See [the review record](phase-08-build-drop-native-review.md).
+
+Deferred follow-up: the native comparison model now matches real results without
+an invented source_digest property. Exact fixture length/digest/options remain
+mandatory in the wire reader. The ordinary collector's unreachable never-stage
+branch is removed; supported parse/constructor/growth routes use one READY/END/
+PROOF window. Original raw bytes, sidecars, numeric tables and verdict are unchanged.

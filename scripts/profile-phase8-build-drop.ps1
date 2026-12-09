@@ -1,13 +1,13 @@
 #Requires -Version 7.3
 param([Parameter(Mandatory)][string]$BuildManifest,[Parameter(Mandatory)][string]$Directory,[Parameter(Mandatory)][string]$DiagnosticBaseline,[string]$CandidateCommit='',
- [string]$Fixture='mixed-1mb',[ValidateSet('parse','constructor','growth','build','drop')][string]$Route='build',[ValidateRange(1,64)][int]$Iterations=16,[IO.FileStream]$CaptureLease)
+ [string]$Fixture='mixed-1mb',[ValidateSet('parse','constructor','growth')][string]$Route='parse',[ValidateRange(1,64)][int]$Iterations=16,[IO.FileStream]$CaptureLease)
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent;. (Join-Path $PSScriptRoot phase8-build-drop.ps1)
 $lease=Use-Phase8GrowthCopyCapture $repo $CaptureLease
 try{
  if(-not $IsWindows-or [IntPtr]::Size-ne 8-or @(git -C $repo status --porcelain -uno).Count){throw 'Build/drop capture requires clean Windows64'}
  $head=(git -C $repo rev-parse HEAD).Trim();$build=Assert-Phase8BuildDropBuild $repo $BuildManifest $DiagnosticBaseline $CandidateCommit
- $kind=$build.kind;$base=Split-Path $BuildManifest -Parent;$binary=Join-Path $base ($kind+'.exe');$staged=$kind-ceq 'never-stage'
- if($kind-cnotin @('cpu','parse-allocation','constructor-growth')-or ($staged-and $Route-cnotin @('build','drop'))-or ($kind-ceq 'cpu'-and $Route-cnotin @('parse','constructor'))-or ($kind-ceq 'parse-allocation'-and ($Route-cne 'parse'-or $Iterations-ne 1))-or ($kind-ceq 'constructor-growth'-and ($Route-cne 'growth'-or $Iterations-ne 1))){throw 'Build/drop producer/route/work differs'}
+ $kind=$build.kind;$base=Split-Path $BuildManifest -Parent;$binary=Join-Path $base ($kind+'.exe')
+ if($kind-cnotin @('cpu','parse-allocation','constructor-growth')-or ($kind-ceq 'cpu'-and $Route-cnotin @('parse','constructor'))-or ($kind-ceq 'parse-allocation'-and ($Route-cne 'parse'-or $Iterations-ne 1))-or ($kind-ceq 'constructor-growth'-and ($Route-cne 'growth'-or $Iterations-ne 1))){throw 'Build/drop producer/route/work differs'}
  $output=Assert-Phase8BuildDropOutput $repo $Directory;New-Item -ItemType Directory $output|Out-Null
  $temp=Join-Path $output child-temp;New-Item -ItemType Directory $temp|Out-Null
  $id=[guid]::NewGuid().ToString('N');$mode=if($kind-ceq 'parse-allocation'){'allocation'}elseif($kind-ceq 'constructor-growth'){'growth'}else{'cpu'}
@@ -16,7 +16,7 @@ try{
  $capture|ConvertTo-Json -Depth 5|Set-Content (Join-Path $output capture.json)
  $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=$binary;$info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
  $info.Environment.Clear();$info.Environment['SystemRoot']=$env:SystemRoot;$info.Environment['PATH']=Join-Path $env:SystemRoot System32;$info.Environment['TEMP']=$temp;$info.Environment['TMP']=$temp;$info.Environment['MDEDIT_COPY_RUN_ID']=$id
- $argsForChild=if($staged){@($Fixture,$Route,[string]$Iterations)}else{@($Fixture,$Route,'optimized',[string]$Iterations)}
+ $argsForChild=@($Fixture,$Route,'optimized',[string]$Iterations)
  foreach($arg in $argsForChild){$info.ArgumentList.Add($arg)}
  $child=[Diagnostics.Process]::new();$child.StartInfo=$info;$cpu=[Collections.Generic.List[object]]::new();$watch=[Diagnostics.Stopwatch]::StartNew();$status='failed';$failure='';$peak=0L;$creation=0L;$childPid=0;$done=$false;$doneAt=0.0;$errors=$null;$expected=1;$open=$false
  $errorStream=[IO.File]::Open((Join-Path $output stderr.log),[IO.FileMode]::CreateNew)
@@ -26,19 +26,17 @@ try{
    $read=$child.StandardOutput.ReadLineAsync()
    while(-not $read.Wait(50)){$child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);if($watch.Elapsed.TotalSeconds-ge 90-or $peak-gt 1500000000-or ($done-and $watch.Elapsed.TotalSeconds-$doneAt-ge 5)){throw 'Build/drop deadline/memory/shutdown guard'}}
    $line=$read.Result;if($null-eq $line){break};$line|Add-Content (Join-Path $output stdout.log)
-   $ready=if($staged){"READY,1,$id,$expected"}else{"READY,1,$id"}
-   $endPrefix=if($staged){"END,1,$id,$expected,"}else{"END,1,$id,"}
-   if($line-ceq $ready){
-    if($open){throw 'Build/drop duplicate READY'};$open=$true
+   if($line-ceq "READY,1,$id"){
+    if($open-or $expected-ne 1){throw 'Build/drop duplicate READY'};$open=$true
     $o=Get-Phase8SecondpassCpuObservation $child $id READY ([ref]$peak);$o|Add-Member iteration $expected;$cpu.Add($o)
-    $go=if($staged){"GO,1,$id,$expected"}else{"GO,1,$id"};$child.StandardInput.WriteLine($go);$child.StandardInput.Flush()
-   }elseif($line.StartsWith($endPrefix,[StringComparison]::Ordinal)){
+    $child.StandardInput.WriteLine("GO,1,$id");$child.StandardInput.Flush()
+   }elseif($line.StartsWith("END,1,$id,",[StringComparison]::Ordinal)){
     if(-not $open){throw 'Build/drop END without READY'};$open=$false
     $o=Get-Phase8SecondpassCpuObservation $child $id END ([ref]$peak);$o|Add-Member iteration $expected;$cpu.Add($o)
-    $ack=if($staged){"ACK,1,$id,$expected"}else{"PROOF,1,$id"};$child.StandardInput.WriteLine($ack);$child.StandardInput.Flush();$expected++
+    $child.StandardInput.WriteLine("PROOF,1,$id");$child.StandardInput.Flush();$expected++
    }elseif($line-ceq "DONE,1,$id"){$done=$true;$doneAt=$watch.Elapsed.TotalSeconds}
   }
-  if(-not $done-or $open-or $expected-ne $(if($staged){$Iterations+1}else{2})){throw 'Build/drop incomplete windows'}
+  if(-not $done-or $open-or $expected-ne 2){throw 'Build/drop incomplete windows'}
   if((git -C $repo rev-parse HEAD).Trim()-cne $head-or @(git -C $repo status --porcelain -uno).Count){throw 'Build/drop sources changed during capture'};$status='completed'
  }catch{$failure=$_.Exception.Message}
  finally{

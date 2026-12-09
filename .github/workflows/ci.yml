@@ -392,6 +392,7 @@ jobs:
           ./scripts/tests/phase8-build-drop-pins.ps1
           ./scripts/tests/phase8-build-drop-review.ps1 -Case native-failure
           ./scripts/tests/phase8-build-drop-review.ps1 -Case history
+          ./scripts/tests/phase8-builder-deferred.ps1
       - name: Build drop native archive regressions
         shell: pwsh
         run: ./scripts/tests/phase8-build-drop-audit.ps1

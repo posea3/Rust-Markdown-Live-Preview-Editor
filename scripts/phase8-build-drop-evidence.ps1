@@ -49,7 +49,7 @@ function Get-Phase8BuildDropNativeComparison {param([object[]]$Schedule,[hashtab
  }
  for($i=0;$i-lt 8;$i+=2){
   $s=$Schedule[$i];$a=$Results[$s.directory];$b=$Results[$Schedule[$i+1].directory]
-  foreach($key in 'source_digest','syntax_digest','event_proof'){if([string]$a.$key-cne [string]$b.$key){throw 'Native comparison proof differs'}}
+  foreach($key in 'syntax_digest','event_proof'){if([string]$a.$key-cne [string]$b.$key){throw 'Native comparison proof differs'}}
   foreach($metric in 'user_ns','kernel_ns','process_ns','work_wall_ns','collector_elapsed_ns','observed_peak_working_set_bytes','samples','duration_seconds','total_seconds','tagged_seconds','other_seconds','growth_seconds','heap_seconds','copy_seconds','unresolved_seconds'){
    New-Phase8SecondpassDelta native $s.fixture $s.route 0 $metric ([decimal]$a.$metric) ([decimal]$b.$metric)
   }
@@ -62,7 +62,7 @@ function Assert-Phase8BuildDropInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Consumer archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Consumer archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-build-drop-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne '543C4DF67E8421296F29A637958974E6DD656739E289246B0EEB1FEBC3837DC8'){throw 'Consumer fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '77D8AC8C3DE638C1E10EB469AD1453182F04536D12E565C8114A563B20AEAAA6'){throw 'Consumer fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable
  $m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{}
