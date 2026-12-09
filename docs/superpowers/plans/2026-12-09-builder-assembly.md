@@ -58,7 +58,7 @@
 - [x] Add meaningful semantic/allocation regression for the selected hotspot; observe RED; implement minimally; relevant Rust tests/Clippy pass.
 - [x] Freeze E and collect120 comparison captures once in fixed order. Accept only all gates; otherwise restore candidate runtime/tests exactly to D.
 - [x] Archive all attempts/source/tool certificates and all deltas/increases; add corruption/recovery models and four named CI steps; full verification passes.
-- [ ] Obtain one fresh strongest read-only review; grade all findings/declined items before one Important/Critical fix pass; retain all rulings/costs and new deferred Minors.
+- [x] Obtain one fresh strongest read-only review; grade all findings/declined items before one Important/Critical fix pass; retain all rulings/costs and new deferred Minors.
 - [ ] Commit/push/Draft PR;6 final-head jobs/24 new-step successes; external proof; guard own-only cleanup preserving original siblings, lock and raw files.
 
 Delivery proof is attached externally after final-head CI without a post-proof source commit.

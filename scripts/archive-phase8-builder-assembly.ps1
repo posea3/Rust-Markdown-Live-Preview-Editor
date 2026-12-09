@@ -1,11 +1,19 @@
 #Requires -Version 7.3
-param([string]$Scratch='target/phase-08-builder-assembly',[string]$Archive='docs/performance/2026-12-09-builder-assembly')
+param([string]$Scratch='target/phase-08-builder-assembly',[string]$Archive='docs/performance/2026-12-09-builder-assembly',[string]$ExclusionsFile='')
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent;. (Join-Path $PSScriptRoot phase8-builder-assembly-evidence.ps1)
 $root=Assert-Phase8DiagnosticScratchRoot $repo $Scratch;$dest=[IO.Path]::GetFullPath((Join-Path $repo $Archive))
 if($root-cne (Join-Path $repo target/phase-08-builder-assembly)-or $dest-cne (Join-Path $repo docs/performance/2026-12-09-builder-assembly)-or (Test-Path -LiteralPath $dest)){throw 'Consumer archival requires fresh exact owned paths'}
 $baseline='1b2abc6524a27ee55b4f17edcd59e265bfe2484a';$candidate='4181c1f6562f69330331ca3c4cbab18585a885a3'
 foreach($path in Get-ChildItem -LiteralPath (Join-Path $root captures) -Recurse -Force){if($path.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Build/drop archival rejects linked capture children'}}
 New-Item -ItemType Directory $dest | Out-Null
+$exclusions=@()
+if($ExclusionsFile){
+ $decisions=Get-Content -LiteralPath $ExclusionsFile -Raw|ConvertFrom-Json -AsHashtable
+ if($decisions.schema-ne 1-or $decisions.exclusions-isnot [array]){throw 'Assembly archival exclusion schema differs'}
+ $exclusions=@($decisions.exclusions);$unique=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ foreach($e in $exclusions){if([string]::IsNullOrWhiteSpace($e.cohort)-or [string]::IsNullOrWhiteSpace($e.scheduled_directory)-or [string]::IsNullOrWhiteSpace($e.reason)-or -not $unique.Add($e.cohort+'/'+$e.scheduled_directory)){throw 'Assembly archival exclusion identity/reason differs'}}
+ Copy-Item -LiteralPath $ExclusionsFile -Destination (Join-Path $dest exclusions.json)
+}
 foreach($f in Get-ChildItem -LiteralPath (Join-Path $root captures) -Recurse -File){
  $key=[IO.Path]::GetRelativePath($root,$f.FullName).Replace('\','/')
  if($key-cmatch '/(producer|profiler-temp)/'){continue}
@@ -33,7 +41,7 @@ foreach($phase in 'diagnosis','comparison'){
  }
 }
 # Register exactly the raw catalog occurrences, including failed/recovered cohorts.
-$cohorts=@();$attempts=@();$cpu=@{};$resources=@()
+$cohorts=@();$attempts=@();$cpu=@{};$resources=[Collections.Generic.List[object]]::new();$usedExclusions=0
 foreach($dir in Get-ChildItem -LiteralPath (Join-Path $dest captures) -Directory){
  $catalog=@(Import-Csv (Join-Path $dir.FullName catalog.csv));$schedule=@(Import-Csv (Join-Path $dir.FullName schedule.csv));$first=$schedule[0].directory
  $group=if($first.StartsWith('diag-',[StringComparison]::Ordinal)){'diagnostics'}elseif($first.StartsWith('control-',[StringComparison]::Ordinal)){'controls'}else{@('diagnosis-native','diagnosis-requests','cpu','requests','native')|Where-Object {$first.StartsWith($_+'-',[StringComparison]::Ordinal)}}
@@ -42,15 +50,19 @@ foreach($dir in Get-ChildItem -LiteralPath (Join-Path $dest captures) -Directory
  foreach($cat in $catalog){
   $leaf=if($cat.status-ceq 'rejected'){$cat.rejection_directory}else{$cat.directory};$d=Join-Path $dir.FullName $leaf;$record=if($cat.status-ceq 'rejected'){'prelaunch.json'}else{'capture.json'};$c=Get-Content (Join-Path $d $record) -Raw|ConvertFrom-Json -AsHashtable
   $phase=if($group-cin @('diagnosis-native','diagnosis-requests')){'diagnosis'}else{'comparison'}
-  $attempts+=@([ordered]@{cohort=$dir.Name;group=$group;scheduled_directory=$cat.directory;directory='captures/'+$dir.Name+'/'+$leaf;status=$cat.status;error=$cat.error;controller_commit=$c.controller_commit;build="$phase/$($c.variant)/$($c.kind)"})
-  if($cat.status-ceq 'completed'){$r=Read-Phase8BuilderAssemblyWorkload $d;if($group-ceq 'cpu'){$cpu[$cat.directory]=$r};if($group-ceq 'diagnostics'){$resources+=@($r)}}
+  $decision=Get-Phase8BuilderAssemblyArchiveDecision $dir.Name $cat $exclusions
+  $attempt=[ordered]@{cohort=$dir.Name;group=$group;scheduled_directory=$cat.directory;directory='captures/'+$dir.Name+'/'+$leaf;status=$cat.status;error=$cat.error;controller_commit=$c.controller_commit;build="$phase/$($c.variant)/$($c.kind)"}
+  if($decision.exclusion_reason){$attempt.interpreted=$false;$attempt.exclusion_reason=$decision.exclusion_reason;$usedExclusions++}
+  $attempts+=@($attempt)
+  if($cat.status-ceq 'completed'){$r=Read-Phase8BuilderAssemblyWorkload $d;Add-Phase8BuilderAssemblyGateResult $group $cat $decision $r $cpu $resources}
  }
 }
-$cv=Get-Phase8SecondpassCpuComparison @(Get-Phase8BuilderAssemblySchedule cpu) $cpu;$rv=Get-Phase8GrowthCopyResourceComparison $resources
+if($usedExclusions-ne $exclusions.Count){throw 'Assembly orphan exclusion decision'}
+$cv=Get-Phase8SecondpassCpuComparison @(Get-Phase8BuilderAssemblySchedule cpu) $cpu;$rv=Get-Phase8GrowthCopyResourceComparison @($resources)
 $files=[ordered]@{};foreach($f in Get-ChildItem -LiteralPath $dest -Recurse -File|Sort-Object FullName){$key=[IO.Path]::GetRelativePath($dest,$f.FullName).Replace('\','/');$files[$key]=(Get-FileHash -LiteralPath $f.FullName).Hash}
 @{schema=1;files=$files}|ConvertTo-Json -Depth 4|Set-Content (Join-Path $dest raw.manifest.json)
 $tools=[ordered]@{}
-foreach($key in 'scripts/phase8-builder-assembly.ps1','scripts/phase8-builder-assembly-comparison.ps1','scripts/build-phase8-builder-assembly.ps1','scripts/profile-phase8-builder-assembly.ps1','scripts/profile-phase8-builder-assembly-native.ps1','scripts/capture-phase8-builder-assembly.ps1','scripts/archive-phase8-builder-assembly.ps1','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-secondpass-evidence.ps1','scripts/phase8-growth-copy.ps1','scripts/phase8-growth-copy-evidence.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-diagnostic-scratch.ps1','scripts/phase8-evidence-identities.ps1'){$tools[$key]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $key))))[0]}
+foreach($key in 'scripts/phase8-builder-assembly.ps1','scripts/phase8-builder-assembly-operations.csv','scripts/phase8-builder-assembly-comparison.ps1','scripts/build-phase8-builder-assembly.ps1','scripts/profile-phase8-builder-assembly.ps1','scripts/profile-phase8-builder-assembly-native.ps1','scripts/capture-phase8-builder-assembly.ps1','scripts/archive-phase8-builder-assembly.ps1','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-secondpass-evidence.ps1','scripts/phase8-growth-copy.ps1','scripts/phase8-growth-copy-evidence.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-diagnostic-scratch.ps1','scripts/phase8-evidence-identities.ps1'){$tools[$key]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $key))))[0]}
 $cohorts=@($cohorts|Sort-Object { [Array]::IndexOf(@('diagnosis-native','diagnosis-requests','cpu','controls','diagnostics','requests','native'),$_.group) },{[DateTimeOffset]::Parse(@(Import-Csv (Join-Path $dest ($_.directory+'/catalog.csv')))[0].started_utc).UtcTicks})
 $policy=[ordered]@{schema=1;runtimes=@{baseline=$baseline;candidate=$candidate};candidate_accepted=($cv.accepted-and $rv.accepted);files=$files;current_tools=$tools;builds=$builds;cohorts=$cohorts;attempts=$attempts}
 $policyPath=Join-Path $repo scripts/phase8-builder-assembly-inventory.json;$policy|ConvertTo-Json -Depth 10|Set-Content $policyPath

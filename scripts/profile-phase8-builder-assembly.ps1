@@ -11,8 +11,8 @@ try{
  $output=Assert-Phase8BuilderAssemblyOutput $repo $Directory;New-Item -ItemType Directory $output|Out-Null
  $temp=Join-Path $output child-temp;New-Item -ItemType Directory $temp|Out-Null
  $id=[guid]::NewGuid().ToString('N');$mode=if($kind-cin @('parse-allocation','builder-requests')){'allocation'}elseif($kind-ceq 'constructor-growth'){'growth'}else{'cpu'}
- $tools=@{};foreach($file in 'scripts/profile-phase8-builder-assembly.ps1','scripts/phase8-builder-assembly.ps1','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-growth-copy.ps1'){$tools[$file]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $file))))[0]}
- $capture=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=0;fixture=$Fixture;route=$Route;policy='optimized';iterations=$Iterations;mode=$mode;kind=$kind;variant=$build.variant;source_commit=$build.runtime_commit;controller_commit=$head;build_controller_commit=$build.controller_commit;binary_sha256=$build.binary_sha256;tool_sha256=$tools;started_utc=[DateTimeOffset]::UtcNow.ToString('o')}
+ $tools=@{};foreach($file in 'scripts/profile-phase8-builder-assembly.ps1','scripts/phase8-builder-assembly.ps1','scripts/phase8-builder-assembly-operations.csv','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-growth-copy.ps1'){$tools[$file]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $file))))[0]}
+ $capture=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=0;fixture=$Fixture;route=$Route;policy='optimized';iterations=$Iterations;mode=$mode;kind=$kind;variant=$build.variant;source_commit=$build.runtime_commit;controller_commit=$head;build_controller_commit=$build.controller_commit;binary_sha256=$build.binary_sha256;tool_sha256=$tools;validation_directory=$output;started_utc=[DateTimeOffset]::UtcNow.ToString('o')}
  $capture|ConvertTo-Json -Depth 5|Set-Content (Join-Path $output capture.json)
  $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=$binary;$info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
  $info.Environment.Clear();$info.Environment['SystemRoot']=$env:SystemRoot;$info.Environment['PATH']=Join-Path $env:SystemRoot System32;$info.Environment['TEMP']=$temp;$info.Environment['TMP']=$temp;$info.Environment['MDEDIT_COPY_RUN_ID']=$id
@@ -22,10 +22,12 @@ try{
  $errorStream=[IO.File]::Open((Join-Path $output stderr.log),[IO.FileMode]::CreateNew)
  try{
   if(-not $child.Start()){throw 'Assembly target start failed'};$childPid=$child.Id;$capture.pid=$childPid;$creation=$child.StartTime.ToUniversalTime().ToFileTimeUtc();$errors=$child.StandardError.BaseStream.CopyToAsync($errorStream)
+  $window='before-ready'
   while($true){
+   $child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);Assert-Phase8BuilderAssemblyGuard $watch.Elapsed.TotalSeconds $peak $done $doneAt
    $read=$child.StandardOutput.ReadLineAsync()
-   while(-not $read.Wait(50)){$child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);if($watch.Elapsed.TotalSeconds-ge 90-or $peak-gt 1500000000-or ($done-and $watch.Elapsed.TotalSeconds-$doneAt-ge 5)){throw 'Assembly deadline/memory/shutdown guard'}}
-   $line=$read.Result;if($null-eq $line){break};$line|Add-Content (Join-Path $output stdout.log)
+   while(-not $read.Wait(50)){$child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);Assert-Phase8BuilderAssemblyGuard $watch.Elapsed.TotalSeconds $peak $done $doneAt}
+   $line=$read.Result;Assert-Phase8BuilderAssemblyGuard $watch.Elapsed.TotalSeconds $peak $done $doneAt;if($null-eq $line){break};$line|Add-Content (Join-Path $output stdout.log);$window=Move-Phase8BuilderAssemblyWindow $window $line $id
    if($line-ceq "READY,1,$id"){
     if($open-or $expected-ne 1){throw 'Assembly duplicate READY'};$open=$true
     $o=Get-Phase8SecondpassCpuObservation $child $id READY ([ref]$peak);$o|Add-Member iteration $expected;$cpu.Add($o)
@@ -48,7 +50,7 @@ try{
   @{schema=1;run_id=$id;pid=$childPid;status=$status;exit_code=$completion.exit_code;exit_available=$completion.exit_available;stderr_complete=$completion.stderr_complete;cleanup_error=$cleanupError;done=$done;error=$failure;process_creation_100ns=[string]$creation;process_exit_100ns=$completion.exit_100ns;elapsed_ms=$watch.Elapsed.TotalMilliseconds;observed_peak_working_set_bytes=$peak;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;stopwatch_frequency=[Diagnostics.Stopwatch]::Frequency;logical_processors=[Environment]::ProcessorCount}|ConvertTo-Json|Set-Content (Join-Path $output process.json)
  }
  if($status-cne 'completed'){throw "Assembly failed attempt retained: $failure"}
- try{$result=Read-Phase8BuilderAssemblyWorkload $output;@{schema=1;valid=$true;run_id=$id}|ConvertTo-Json|Set-Content (Join-Path $output verification.json)}catch{@{schema=1;valid=$false;run_id=$id;error=$_.Exception.Message}|ConvertTo-Json|Set-Content (Join-Path $output verification.json);throw}
+ try{$result=Read-Phase8BuilderAssemblyWorkload $output;@{schema=1;valid=$true;run_id=$id}|ConvertTo-Json|Set-Content (Join-Path $output verification.json)}catch{@{schema=1;valid=$false;run_id=$id;error=$_.Exception.Message;failure_identity=(Get-Phase8BuilderAssemblyFailureIdentity $_.Exception.Message $output)}|ConvertTo-Json|Set-Content (Join-Path $output verification.json);throw}
  $result|ConvertTo-Json -Depth 8|Set-Content (Join-Path $output result.json)
  "Captured assembly $($build.variant)/$kind/$Fixture/$Route/$id"
 }finally{if($lease.owned){$lease.stream.Dispose()}}

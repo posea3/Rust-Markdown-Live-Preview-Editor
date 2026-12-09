@@ -31,10 +31,7 @@ try{
    foreach($key in $lastOverlays){$bytes=Read-Phase8GitBytes $repo @('show',($controller+':'+$key)) 'Build/drop build overlay unavailable';[IO.File]::WriteAllBytes((Join-Path $sourceRoot $key),$bytes);$overlays[$key]=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))}
    $features=@(Get-Phase8BuilderAssemblyFeatures $kind);$example=Get-Phase8BuilderAssemblyExample $kind;$symbol=$kind-cin @('native','native-control')
    $recipe=Get-Phase8StackFreshRecipe $sourceRoot $symbol
-   $arguments=@('build','--release','--offline','--locked','--message-format=json-render-diagnostics','--manifest-path',(Join-Path $sourceRoot Cargo.toml),'--target-dir',(Join-Path $out rust-cache),'-p','mdedit-markdown','--example',$example,'--no-default-features')
-   if($features.Count){$arguments+=@('--features',($features-join ','))}
-   $arguments+=@('--target',$recipe.target,'--config',('build.rustc='+($recipe.compiler_executable.Replace('\','/')|ConvertTo-Json -Compress)))
-   foreach($key in $recipe.settings.Keys){$arguments+=@('--config',('profile.release.'+$key.Replace('_','-')+'='+($recipe.settings[$key]|ConvertTo-Json -Compress)))}
+   $arguments=@(Get-Phase8BuilderAssemblyCargoArguments $recipe $kind (Join-Path $sourceRoot Cargo.toml) (Join-Path $out rust-cache))
    Push-Location $sourceRoot
    try{& $recipe.cargo_executable @arguments 1>(Join-Path $dest ($kind+'-cargo.jsonl')) 2>(Join-Path $dest ($kind+'-build.log'));if($LASTEXITCODE){throw "Build/drop build failed $variant/$kind"}}finally{Pop-Location}
    $executable=Get-Phase8BuilderAssemblyArtifact ([IO.File]::ReadAllLines((Join-Path $dest ($kind+'-cargo.jsonl')))) $kind @{cargo_arguments=$arguments;recipe=$recipe}

@@ -12,7 +12,9 @@ function AssemblyRecords([string]$Kind){
 }
 $cases=0
 foreach($kind in 'native','native-control','builder-requests'){
- $build=@{cargo_arguments=@('--manifest-path','C:/native-source/Cargo.toml','--target-dir','C:/native-cache','--no-default-features','--features',(@(Get-Phase8BuilderAssemblyFeatures $kind)-join ','));recipe=@{target='x86_64-pc-windows-msvc'}}
+ $recipe=Get-Content (Join-Path $PSScriptRoot ../../docs/performance/2026-12-09-builder-assembly/builds/diagnosis/baseline/native-build.json) -Raw|ConvertFrom-Json -AsHashtable
+ $recipe=$recipe.recipe;$recipe.settings.debug=[int]($kind-cne 'builder-requests')
+ $build=@{cargo_arguments=@(Get-Phase8BuilderAssemblyCargoArguments $recipe $kind 'C:/native-source/Cargo.toml' 'C:/native-cache');recipe=$recipe}
  $rows=@(AssemblyRecords $kind);$null=Get-Phase8BuilderAssemblyArtifact @($rows|ForEach-Object {$_|ConvertTo-Json -Depth 10 -Compress}) $kind $build;$cases++
  foreach($fault in 'counter-mix','debug','foreign','target','argument','duplicate'){
   $rows=@(AssemblyRecords $kind);$bb=$build|ConvertTo-Json -Depth 5|ConvertFrom-Json -AsHashtable

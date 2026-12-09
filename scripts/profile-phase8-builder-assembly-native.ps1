@@ -22,8 +22,8 @@ try{
   $binary=Join-Path $producer consumer_native.exe;$pdbIdentity=Get-Phase8StackPdbIdentity ([IO.File]::ReadAllBytes($binary)) ([IO.File]::ReadAllBytes((Join-Path $producer consumer_native.pdb)))
  }
  $id=[guid]::NewGuid().ToString('N');$mode=if($kind-ceq 'parse-allocation'){'allocation'}elseif($kind-ceq 'constructor-growth'){'growth'}else{'cpu'}
- $tools=@{};foreach($file in 'scripts/profile-phase8-builder-assembly-native.ps1','scripts/phase8-builder-assembly.ps1','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-growth-copy.ps1'){$tools[$file]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $file))))[0]}
- $capture=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=0;fixture=$Fixture;route=$Route;policy='optimized';iterations=$Iterations;mode=$mode;kind=$kind;variant=$build.variant;source_commit=$build.runtime_commit;controller_commit=$head;build_controller_commit=$build.controller_commit;binary_sha256=$build.binary_sha256;tool_sha256=$tools;started_utc=[DateTimeOffset]::UtcNow.ToString('o')}
+ $tools=@{};foreach($file in 'scripts/profile-phase8-builder-assembly-native.ps1','scripts/phase8-builder-assembly.ps1','scripts/phase8-builder-assembly-operations.csv','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-growth-copy.ps1'){$tools[$file]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $file))))[0]}
+ $capture=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=0;fixture=$Fixture;route=$Route;policy='optimized';iterations=$Iterations;mode=$mode;kind=$kind;variant=$build.variant;source_commit=$build.runtime_commit;controller_commit=$head;build_controller_commit=$build.controller_commit;binary_sha256=$build.binary_sha256;tool_sha256=$tools;validation_directory=$output;started_utc=[DateTimeOffset]::UtcNow.ToString('o')}
  if($Native){foreach($entry in @(@('pdb_identity',$pdbIdentity),@('pdb_sha256',$build.pdb_sha256),@('profiler_sha256',$profilerIdentity.binary_sha256),@('sample_seconds',3),@('attach_delay_ms',1000),@('weights','QPC stack residence; not exclusive CPU'),@('minimum_samples',100),@('minimum_tagged_seconds',0.2),@('maximum_unresolved_fraction',0.05))){$capture[$entry[0]]=$entry[1]}}
  $capture|ConvertTo-Json -Depth 5|Set-Content (Join-Path $output capture.json)
  $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=$binary;$info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
@@ -34,10 +34,12 @@ try{
  $errorStream=[IO.File]::Open((Join-Path $output stderr.log),[IO.FileMode]::CreateNew)
  try{
   if(-not $child.Start()){throw 'Assembly native target start failed'};$childPid=$child.Id;$capture.pid=$childPid;$creation=$child.StartTime.ToUniversalTime().ToFileTimeUtc();$errors=$child.StandardError.BaseStream.CopyToAsync($errorStream)
+  $window='before-ready'
   while($true){
+   $child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);Assert-Phase8BuilderAssemblyGuard $watch.Elapsed.TotalSeconds $peak $done $doneAt
    $read=$child.StandardOutput.ReadLineAsync()
-   while(-not $read.Wait(50)){$child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);if($watch.Elapsed.TotalSeconds-ge 90-or $peak-gt 1500000000-or ($done-and $watch.Elapsed.TotalSeconds-$doneAt-ge 5)){throw 'Assembly native target deadline/memory/shutdown guard'}}
-   $line=$read.Result;if($null-eq $line){break};$lines.Add($line);$line|Add-Content (Join-Path $output stdout.log)
+   while(-not $read.Wait(50)){$child.Refresh();$peak=[Math]::Max($peak,$child.PeakWorkingSet64);Assert-Phase8BuilderAssemblyGuard $watch.Elapsed.TotalSeconds $peak $done $doneAt}
+   $line=$read.Result;Assert-Phase8BuilderAssemblyGuard $watch.Elapsed.TotalSeconds $peak $done $doneAt;if($null-eq $line){break};$lines.Add($line);$line|Add-Content (Join-Path $output stdout.log);$window=Move-Phase8BuilderAssemblyWindow $window $line $id
    if($line-ceq "READY,1,$id"){
     if($Native){
      $child.Refresh();$capture.module_base=[string]$child.MainModule.BaseAddress.ToInt64();$capture.module_size=$child.MainModule.ModuleMemorySize
@@ -48,15 +50,17 @@ try{
      $sampler=@{started=$true;tool_files=$profilerIdentity.files;pid=$prof.Id;creation_100ns=[string]$prof.StartTime.ToUniversalTime().ToFileTimeUtc();arguments=@($pi.ArgumentList);start_observer_tick=[Diagnostics.Stopwatch]::GetTimestamp()}
     }
     if($Native){Start-Sleep -Milliseconds 1000}
+    Assert-Phase8BuilderAssemblyGuard $watch.Elapsed.TotalSeconds $peak $done $doneAt
     $cpu.Add((Get-Phase8SecondpassCpuObservation $child $id READY ([ref]$peak)))
     $child.StandardInput.WriteLine("GO,1,$id");$child.StandardInput.Flush()
    }elseif($line.StartsWith("END,1,$id,",[StringComparison]::Ordinal)){
     $cpu.Add((Get-Phase8SecondpassCpuObservation $child $id END ([ref]$peak)))
     if($Native){$remaining=[Math]::Max(0,[Math]::Min(30000,[int]((90-$watch.Elapsed.TotalSeconds)*1000)));if(-not $profStarted-or -not $prof.WaitForExit($remaining)-or $prof.ExitCode-ne 0){throw 'Assembly native sampler completion failed'};$sampler.exit_code=$prof.ExitCode;$sampler.exit_100ns=[string]$prof.ExitTime.ToUniversalTime().ToFileTimeUtc()}
+    Assert-Phase8BuilderAssemblyGuard $watch.Elapsed.TotalSeconds $peak $done $doneAt
     $child.StandardInput.WriteLine("PROOF,1,$id");$child.StandardInput.Flush()
    }elseif($line-ceq "DONE,1,$id"){$done=$true;$doneAt=$watch.Elapsed.TotalSeconds}
   }
-  if(-not $done){throw 'Assembly native target incomplete'}
+  if(-not $done-or $window-cne 'done'){throw 'Assembly native target incomplete'}
   if((git -C $repo rev-parse HEAD).Trim()-cne $head-or @(git -C $repo status --porcelain -uno).Count){throw 'Assembly native sources changed during capture'};$status='completed'
  }catch{$failure=$_.Exception.Message}
  finally{
@@ -78,7 +82,7 @@ try{
    $samples.rows|Export-Csv (Join-Path $output stacks.csv) -NoTypeInformation;$samples|Select-Object * -ExcludeProperty rows,result|ConvertTo-Json -Depth 5|Set-Content (Join-Path $output samples.json)
   }
   @{schema=1;valid=$true;run_id=$id}|ConvertTo-Json|Set-Content (Join-Path $output verification.json)
- }catch{@{schema=1;valid=$false;run_id=$id;error=$_.Exception.Message}|ConvertTo-Json|Set-Content (Join-Path $output verification.json);throw}
+ }catch{@{schema=1;valid=$false;run_id=$id;error=$_.Exception.Message;failure_identity=(Get-Phase8BuilderAssemblyFailureIdentity $_.Exception.Message $output)}|ConvertTo-Json|Set-Content (Join-Path $output verification.json);throw}
  $result|ConvertTo-Json -Depth 6|Set-Content (Join-Path $output result.json)
  "Captured assembly $($build.variant)/$kind/$Fixture/$Route/$id"
 }finally{if($lease.owned){$lease.stream.Dispose()}}

@@ -2,7 +2,40 @@
 . (Join-Path $PSScriptRoot phase8-builder-assembly-comparison.ps1)
 . (Join-Path $PSScriptRoot phase8-secondpass-evidence.ps1)
 function Assert-Phase8BuilderAssemblyFailedVerification {param([string]$Directory,$Capture,$Process,$Verification,[string]$ErrorText)
- Assert-Phase8SecondpassFailure $Capture $Process $Verification $ErrorText {$null=Read-Phase8BuilderAssemblyValidation $Directory $Capture $Process}
+ if($null-ne $Verification){$hasIdentity=if($Verification-is [Collections.IDictionary]){$Verification.Contains('failure_identity')}else{$Verification.PSObject.Properties.Name-ccontains 'failure_identity'};if($hasIdentity-and ($Verification.failure_identity-isnot [string]-or -not $Verification.failure_identity.StartsWith('assembly-validation-v1|',[StringComparison]::Ordinal))){throw 'Assembly verification identity type differs'}}
+ Assert-Phase8SecondpassFailure $Capture $Process $Verification $ErrorText {
+  try{$null=Read-Phase8BuilderAssemblyValidation $Directory $Capture $Process}catch{
+   $originalDirectory=if($Capture.validation_directory){[string]$Capture.validation_directory}else{$Directory}
+   $original=Get-Phase8BuilderAssemblyFailureIdentity $ErrorText $originalDirectory
+   $actual=Get-Phase8BuilderAssemblyFailureIdentity $_.Exception.Message $Directory
+   if(($Verification.failure_identity-and $Verification.failure_identity-cne $original)-or $actual-cne $original){throw 'Assembly verification failure identity differs'}
+   # The parent still verifies the original catalog and sidecar text verbatim.
+   throw $ErrorText
+  }
+ }
+}
+function Get-Phase8BuilderAssemblySamplerLifetime {param($Sampler,$Process)
+ if($Sampler.started-isnot [bool]-or $Sampler.exit_available-isnot [bool]){throw 'Assembly sampler started/exit type differs'}
+ $h=[ordered]@{sampler_pid=0D;sampler_start=0D;sampler_end=0D;sampler_exit_available=$false}
+ if(-not $Sampler.started){
+  foreach($field in 'pid','creation_100ns'){if($null-ne $Sampler[$field]-and (ConvertTo-Phase8EditCostNumber ([string]$Sampler[$field]))-ne 0){throw 'Assembly unstarted sampler invented identity'}}
+  if($Sampler.exit_available-or $null-ne $Sampler.exit_code-or $null-ne $Sampler.exit_100ns){throw 'Assembly unstarted sampler invented exit'}
+ }else{
+  $h.sampler_pid=ConvertTo-Phase8EditCostNumber ([string]$Sampler.pid);$h.sampler_start=ConvertTo-Phase8EditCostNumber ([string]$Sampler.creation_100ns);$h.sampler_end=ConvertTo-Phase8EditCostNumber ([string]$Sampler.exit_100ns)
+  if($h.sampler_pid-le 0-or $h.sampler_start-le 0-or $h.sampler_end-le $h.sampler_start-or -not $Sampler.exit_available-or $null-eq $Sampler.exit_code-or $Sampler.exit_code-is [bool]-or [string]$Sampler.exit_code-cnotmatch '\A(?:0|[1-9][0-9]*|-[1-9][0-9]*)\z'-or [decimal]$Sampler.exit_code-lt [int]::MinValue-or [decimal]$Sampler.exit_code-gt [int]::MaxValue-or [long]$Process.pid-le 0-or $h.sampler_start-lt [decimal]$Process.process_creation_100ns){throw 'Assembly known sampler lifetime incomplete'}
+  $h.sampler_exit_available=$true
+ };[pscustomobject]$h
+}
+function Get-Phase8BuilderAssemblyArchiveDecision {param([string]$Cohort,$Catalog,[object[]]$Exclusions)
+ $matches=@($Exclusions|Where-Object {$_.cohort-ceq $Cohort-and $_.scheduled_directory-ceq $Catalog.directory})
+ if($matches.Count-gt 1){throw 'Assembly duplicate exclusion'}
+ if($matches.Count){if($Catalog.status-cne 'completed'-or $matches[0].reason-isnot [string]-or [string]::IsNullOrWhiteSpace($matches[0].reason)){throw 'Assembly exclusion outcome/reason differs'};return @{interpreted=$false;exclusion_reason=[string]$matches[0].reason}}
+ @{interpreted=($Catalog.status-ceq 'completed');exclusion_reason=''}
+}
+function Add-Phase8BuilderAssemblyGateResult {param([string]$Group,$Catalog,$Decision,$Result,[hashtable]$Cpu,[Collections.Generic.List[object]]$Resources)
+ if(-not $Decision.interpreted){return}
+ if($Group-ceq 'cpu'){if($Cpu.ContainsKey($Catalog.directory)){throw 'Assembly duplicate interpreted CPU occurrence'};$Cpu[$Catalog.directory]=$Result}
+ if($Group-ceq 'diagnostics'){$Resources.Add($Result)}
 }
 function Assert-Phase8BuilderAssemblyAttemptHistory {param([object[]]$Rows)
  $groups=@('diagnosis-native','diagnosis-requests','cpu','controls','diagnostics','requests','native');$rank=-1;$lastCatalog=0L;$lastExit=0D;$accepted=@{};$next=@{};$cohorts=@{};$seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -49,7 +82,7 @@ function Assert-Phase8BuilderAssemblyInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Consumer archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Consumer archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-builder-assembly-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne 'DAFB3104866C0DB71423BFB85CC68665E737A980427592FB60E70522B1FC95AE'){throw 'Consumer fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '7FA78F07AFDCB46A5720E58E30C4781C5D797B9CF81BCFAAA7CA0BB7F92E6DDA'){throw 'Consumer fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable
  $m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{}
@@ -125,12 +158,15 @@ function Read-Phase8BuilderAssemblyArchive {
    }
    $c=Get-Content (Join-Path $d capture.json) -Raw|ConvertFrom-Json -AsHashtable;$process=Get-Content (Join-Path $d process.json) -Raw|ConvertFrom-Json -AsHashtable;$b=$builds[$a.build]
    $h.pid=$c.pid;$h.start=$process.process_creation_100ns;$h.end=if($null-eq $process.process_exit_100ns){0}else{$process.process_exit_100ns}
-   if($s.kind-cin @('native','native-control')){$sampler=Get-Content (Join-Path $d sampler.json) -Raw|ConvertFrom-Json -AsHashtable;$h.sampler_pid=$sampler.pid;$h.sampler_start=$sampler.creation_100ns;$h.sampler_end=if($null-eq $sampler.exit_100ns){0}else{$sampler.exit_100ns};$h.sampler_exit_available=$sampler.exit_available}
+   if($s.kind-cin @('native','native-control')){$sampler=Get-Content (Join-Path $d sampler.json) -Raw|ConvertFrom-Json -AsHashtable;$lifetime=Get-Phase8BuilderAssemblySamplerLifetime $sampler $process;foreach($field in $lifetime.PSObject.Properties.Name){$h.$field=$lifetime.$field}}
    Register-Phase8GrowthCopyAttemptIdentity ([string]$c.run_id) ([long]$c.pid) ([long]$process.process_creation_100ns) ($a.status-ceq 'failed') $ids $lives
    if($c.variant-cne $s.variant-or $c.fixture-cne $s.fixture-or $c.route-cne $s.route-or $c.kind-cne $s.kind-or $c.iterations-ne $s.iterations-or $c.source_commit-cne $b.runtime_commit-or $c.binary_sha256-cne $b.binary_sha256-or $c.build_controller_commit-cne $b.controller_commit-or $c.controller_commit-cne $a.controller_commit){throw 'Consumer capture/build/work differs'}
    if($ancestry.Add($b.runtime_commit+'/'+$b.controller_commit+'/'+$c.controller_commit)){Assert-Phase8GrowthCopyBuildController $Repository $b.controller_commit $c.controller_commit $b.runtime_commit}
    $profile=if($s.kind-cin @('native','native-control')){'scripts/profile-phase8-builder-assembly-native.ps1'}else{'scripts/profile-phase8-builder-assembly.ps1'}
    $expectedTools=@($profile,'scripts/phase8-builder-assembly.ps1','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-growth-copy.ps1')
+   $operationKey='scripts/phase8-builder-assembly-operations.csv'
+   $listing=Read-Phase8GitBytes $Repository @('ls-tree','--name-only',$c.controller_commit,'--',$operationKey) 'Assembly original operation authority availability differs'
+   if([Text.Encoding]::UTF8.GetString($listing).Trim()-ceq $operationKey){$expectedTools+=@($operationKey)}
    if((Compare-Object -CaseSensitive @($c.tool_sha256.Keys|Sort-Object) @($expectedTools|Sort-Object))){throw 'Consumer collector membership differs'}
    foreach($key in $expectedTools){$identity=$c.controller_commit+':'+$key;if(-not $gitBytes.ContainsKey($identity)){$gitBytes[$identity]=Read-Phase8GitBytes $Repository @('show',$identity) 'Consumer collector unavailable'};if($c.tool_sha256[$key]-cnotin @(Get-Phase8IdentityHashes $gitBytes[$identity])){throw 'Consumer original collector differs'}}
    $verification=if(Test-Path (Join-Path $d verification.json)){Get-Content (Join-Path $d verification.json) -Raw|ConvertFrom-Json}else{$null}

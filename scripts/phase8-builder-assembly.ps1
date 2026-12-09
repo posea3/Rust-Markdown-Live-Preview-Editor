@@ -14,6 +14,35 @@ function Get-Phase8BuilderAssemblyFeatures {param([string]$Kind)
 function Get-Phase8BuilderAssemblyExample {param([string]$Kind)
  if($Kind-cin @('native','native-control')){'consumer_native'}elseif($Kind-ceq 'builder-requests'){'builder_requests'}else{Get-Phase8BuildDropExample $Kind}
 }
+function Get-Phase8BuilderAssemblyCargoArguments {param($Recipe,[string]$Kind,[string]$ManifestPath,[string]$TargetDirectory)
+ $a=@('build','--release','--offline','--locked','--message-format=json-render-diagnostics','--manifest-path',$ManifestPath,'--target-dir',$TargetDirectory,'-p','mdedit-markdown','--example',(Get-Phase8BuilderAssemblyExample $Kind),'--no-default-features')
+ $features=@(Get-Phase8BuilderAssemblyFeatures $Kind);if($features.Count){$a+=@('--features',($features-join ','))}
+ $a+=@('--target',$Recipe.target,'--config',('build.rustc='+($Recipe.compiler_executable.Replace('\','/')|ConvertTo-Json -Compress)))
+ foreach($key in $Recipe.settings.Keys){$a+=@('--config',('profile.release.'+$key.Replace('_','-')+'='+($Recipe.settings[$key]|ConvertTo-Json -Compress)))};$a
+}
+function Assert-Phase8BuilderAssemblyCargoCommand {param($Build,[string]$Kind)
+ Assert-Phase8StackFreshBuild @{schema=2;recipe=$Build.recipe;debug=[int]($Kind-cin @('native','native-control'))}
+ if($Build.recipe.compiler_executable-cnotmatch '\A[A-Za-z]:[\\/].+\.exe\z'){throw 'Assembly compiler command path differs'}
+ $actualArguments=@($Build.cargo_arguments);$paths=@()
+ foreach($key in '--manifest-path','--target-dir'){$at=[Array]::IndexOf($actualArguments,$key);if($at-lt 0-or $at+1-ge $actualArguments.Count-or @($actualArguments|Where-Object {$_-ceq $key}).Count-ne 1){throw 'Assembly command path coverage differs'};$paths+=@([string]$actualArguments[$at+1])}
+ $expected=@(Get-Phase8BuilderAssemblyCargoArguments $Build.recipe $Kind $paths[0] $paths[1])
+ if($actualArguments.Count-ne $expected.Count){throw 'Assembly exact Cargo command differs'}
+ for($i=0;$i-lt $actualArguments.Count;$i++){if($actualArguments[$i]-isnot [string]-or $actualArguments[$i]-cne $expected[$i]){throw 'Assembly exact Cargo command differs'}}
+}
+function Move-Phase8BuilderAssemblyWindow {param([string]$State,[string]$Line,[string]$RunId)
+ if($State-cnotin @('before-ready','working','proof','done')-or $State-ceq 'done'){throw 'Assembly output after DONE/invalid state'}
+ if($Line-ceq "READY,1,$RunId"){if($State-cne 'before-ready'){throw 'Assembly duplicate/out-of-order READY'};return 'working'}
+ if($Line.StartsWith("END,1,$RunId,",[StringComparison]::Ordinal)){if($State-cne 'working'){throw 'Assembly duplicate/out-of-order END'};return 'proof'}
+ if($Line-ceq "DONE,1,$RunId"){if($State-cne 'proof'){throw 'Assembly DONE before END'};return 'done'};$State
+}
+function Assert-Phase8BuilderAssemblyGuard {param([double]$Elapsed,[long]$Peak,[bool]$Done,[double]$DoneAt)
+ if($Elapsed-ge 90-or $Peak-gt 1500000000-or ($Done-and $Elapsed-$DoneAt-ge 5)){throw 'Assembly deadline/memory/shutdown guard'}
+}
+function Get-Phase8BuilderAssemblyFailureIdentity {param([string]$Message,[string]$Directory)
+ if(-not $Message-or -not $Directory){throw 'Assembly failure identity missing'}
+ $path=$Directory.Replace('\','/').TrimEnd('/');$normalized=$Message.Replace('\','/').Replace($path,'{capture}',(Get-Phase8DiagnosticScratchComparison))
+ 'assembly-validation-v1|'+$normalized
+}
 function Get-Phase8BuilderAssemblyOverlays {param([string]$Kind) @()}
 function Get-Phase8BuilderAssemblyRuntime {param([string]$Variant,[string]$Kind,[string]$DiagnosticBaseline,[string]$Candidate)
  if($Kind-cnotin @('cpu','native','native-control','builder-requests','parse-allocation','constructor-growth')){throw 'Assembly kind differs'}
@@ -30,6 +59,7 @@ function Get-Phase8BuilderAssemblySchedule {param([ValidateSet('diagnosis-native
  foreach($f in $fixtures){foreach($v in $variants){$seq++;$native=$Group-ceq 'native';[pscustomobject]@{sequence=$seq;fixture=$f;route=$(if($native){'build'}else{'assembly'});cycle=0;variant=$v;kind=$(if($native){'native'}else{'builder-requests'});iterations=$(if($native){Get-Phase8BuildDropBatch $f build}else{1});warmups=1;directory=('{0}-{1:d2}-{2}-{3}'-f $Group,$seq,$v,$f)}}}
 }
 function Get-Phase8BuilderAssemblyArtifact {param([string[]]$Lines,[string]$Kind,$Build)
+ Assert-Phase8BuilderAssemblyCargoCommand $Build $Kind
  if($Kind-cnotin @('native','native-control','builder-requests')){return Get-Phase8BuildDropArtifact $Lines $Kind $Build}
  $example=Get-Phase8BuilderAssemblyExample $Kind;Assert-Phase8ConsumerArtifactOrigin $Lines consumer $Build $example
  $features=@(Get-Phase8BuilderAssemblyFeatures $Kind);$buildArguments=@($Build.cargo_arguments);$at=[Array]::IndexOf($buildArguments,'--features')
@@ -56,6 +86,11 @@ function ConvertTo-Phase8BuilderAssemblySigned {param([string]$Value)
  if($Value-cnotmatch '\A(?:0|[1-9][0-9]*|-[1-9][0-9]*)\z'){throw 'Assembly signed count differs'}
  $n=0D;if(-not [decimal]::TryParse($Value,[Globalization.NumberStyles]::AllowLeadingSign,[Globalization.CultureInfo]::InvariantCulture,[ref]$n)-or $n-lt [long]::MinValue-or $n-gt [long]::MaxValue){throw 'Assembly signed count bound differs'};$n
 }
+function Get-Phase8BuilderAssemblyOperationProfile {param([string]$Fixture)
+ $rows=@(Import-Csv (Join-Path $PSScriptRoot phase8-builder-assembly-operations.csv))
+ if($rows.Count-ne 9-or (Compare-Object -CaseSensitive @($rows.fixture|Sort-Object) @(Get-Phase8OwnedPayloadFixtures|Sort-Object))){throw 'Assembly independent operation coverage differs'}
+ $row=@($rows|Where-Object fixture -CEQ $Fixture);if($row.Count-ne 1){throw 'Assembly independent operation fixture differs'};$row[0]
+}
 function Read-Phase8BuilderAssemblyProtocol {param([string[]]$Lines,$Capture,[object[]]$Cpu,$Process)
  $c=$Capture;$id=$c.run_id;$f=Get-Phase8OwnedPayloadFixture $c.fixture
  if($c.kind-cne 'builder-requests'-or $c.mode-cne 'allocation'-or $c.route-cne 'assembly'-or $c.policy-cne 'optimized'-or $c.iterations-ne 1-or $Lines.Count-ne 13){throw 'Assembly identity/work differs'}
@@ -63,6 +98,8 @@ function Read-Phase8BuilderAssemblyProtocol {param([string[]]$Lines,$Capture,[ob
  if($h.Count-ne 16-or ($h[0..11]-join ',')-cne "ASSEMBLY,1,$id,$($c.pid),$($c.fixture),assembly,optimized,1,1,$($f[0]),$($f[1]),36254"-or $Lines[1]-cne "READY,1,$id"-or $e.Count-ne 6-or ($e[0..3]-join ',')-cne "END,1,$id,1"-or $e[5]-cne $h[15]-or $Lines[11]-cne "PROOF,1,$id,$($f[1]),$($h[15]),$($f[0]),1"-or $Lines[12]-cne "DONE,1,$id"){throw 'Assembly source/options/work/proof differs'}
  $event=ConvertTo-Phase8ConsumerEventProof ($h[11..14]-join ',');$null=ConvertTo-Phase8EditCostDigest $h[15]
  $events=ConvertTo-Phase8EditCostNumber $h[12];$ends=ConvertTo-Phase8EditCostNumber $h[13]
+ $expected=Get-Phase8BuilderAssemblyOperationProfile $c.fixture
+ if($h[12]-cne $expected.events-or $h[13]-cne $expected.ends-or $h[14]-cne $expected.digest){throw 'Assembly independent raw event proof differs'}
  $names=@(Get-Phase8BuilderAssemblyScopes);$rows=@();$fields=@('operations','allocations','deallocations','reallocations','bytes_allocated','bytes_deallocated','bytes_reallocated')
  for($i=0;$i-lt 8;$i++){
   $s=$Lines[$i+3]-split ',';if($s.Count-ne 11-or ($s[0..3]-join ',')-cne "SCOPE,1,$id,$($names[$i])"){throw 'Assembly scope framing/order differs'}
@@ -70,7 +107,7 @@ function Read-Phase8BuilderAssemblyProtocol {param([string[]]$Lines,$Capture,[ob
  }
  foreach($field in $fields){$sum=0D;foreach($r in $rows[0..6]){$sum+=$r.$field};if($sum-ne $rows[7].$field){throw 'Assembly scope sum differs'}}
  foreach($r in $rows[0..5]){if($r.operations-eq 0){foreach($field in $fields[1..6]){if($r.$field-ne 0){throw 'Assembly uncalled scope has allocator activity'}}}}
- if($rows[0].operations-ne $ends+1-or $rows[1].operations-ne $ends-or $rows[2].operations-ne $events-2*$ends-or $rows[3].operations+$rows[4].operations-ne $events-$ends-or $rows[5].operations-lt 1-or $rows[5].operations-gt $ends+1-or $rows[6].operations-ne 0-or $rows[7].operations-gt 2*$events+2){throw 'Assembly raw event/operation binding differs'}
+ for($i=0;$i-lt 8;$i++){if($rows[$i].operations-ne (ConvertTo-Phase8EditCostNumber $expected.($names[$i]))){throw 'Assembly independent depth/operation binding differs'}}
  $cc=$c.Clone();$cc.route='parse';$cc.mode='cpu'
  $wire=@("PAYLOAD,1,$id,$($c.pid),$($c.fixture),parse,optimized,1,1,$($f[0]),$($f[1]),0,0",$Lines[1],"END,1,$id,1,$($e[4]),0,0,0,0,0,0,$($f[1])","PROOF,1,$id,$($f[1]),$($h[15]),$($f[0])",$Lines[12])
  $r=Read-Phase8OwnedPayload $wire $cc $Cpu $Process;$r.route='assembly';$r.mode='allocation';$r.requests=$rows[7].allocations+$rows[7].reallocations;$r.bytes_allocated=$rows[7].bytes_allocated

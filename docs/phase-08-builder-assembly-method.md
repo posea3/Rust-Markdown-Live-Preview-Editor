@@ -39,8 +39,11 @@ source length/FNV, options36254, raw event/end/digest and tree digest. READY/GO
 precedes the build; END captures CPU immediately; PROOF/ACK precedes the8 ordered
 SCOPE rows, actual tree verification and DONE. The result remains owned through
 END/ACK. Operations bind to raw events: frames=end+1,tag=end,leaf=events-2*end,
-shallow+deep pushes=events-end,1<=finish<=end+1. Other operations are0; scope rows
-sum exactly to total. An uncalled explicit scope cannot claim allocator activity.
+shallow+deep pushes=events-end. The checked-in operation authority binds the exact
+event count/digest and all eight operation counts for each fixture. A separate
+Rust event-depth walk checks that authority without invoking the builder/counters;
+a20-quote semantic control asserts16 shallow pushes,6 deep pushes and16 finishes.
+Other operations are0; scope rows sum exactly to total. An uncalled explicit scope cannot claim allocator activity.
 CPU from this counter build is diagnostic and never an ordinary CPU gate.
 
 Native uses the unchanged NATIVE,1 protocol, production build tag and retained
@@ -64,6 +67,13 @@ catalog admission and pending sequence. Known target and sampler lifetimes must
 close before the next admission; an ambiguous exit blocks serial certification
 until separate cleanup proof exists. Failed post-completion validation replays
 the same ordered wire/native/parts checks and exact original error.
+Raw sampler started/exit fields are checked together; a proven unstarted sampler
+has zero lifetime even though its raw PID/creation fields are absent. A single
+READY→END→DONE state machine runs before sampler launch or acknowledgement.
+Deadline/memory/shutdown checks run on every loop, including immediately available
+lines. Failed verification keeps its original message verbatim and stores a
+stable validation identity with the capture directory replaced by `{capture}`;
+replay compares that identity and relative member across archive relocation.
 
 The [prospective experiment](phase-08-builder-assembly-experiment.md) freezes13
 baseline diagnoses before one candidate, then120 comparison captures. Reproduce
@@ -86,9 +96,20 @@ For initial diagnosis build baseline only with `-Kinds native-control,native,bui
 uses one physical source/cache path, with exact source, features, flags, compiler/
 Cargo and lock pinned. Ordinary CPU remains feature-free, parse16/constructor32,
 warmup1 and3 ABBA cycles. Controls parse16; resource/request builds run once.
+The complete ordered Cargo command is reconstructed from the validated recipe,
+paths, kind and example at admission and replay; extra/duplicate overrides fail.
 Accept only the frozen ordinary CPU and nine resource gates. Native and scope
 metrics never override them; a rejected runtime is restored without a second
 candidate or hidden measurement retries.
+
+For an explicitly excluded completed occurrence, pass `-ExclusionsFile` to the
+fresh archiver. The JSON has schema1 and an `exclusions` array of objects with
+`cohort`, `scheduled_directory` and nonblank `reason`. The original file is copied
+into raw `exclusions.json`; policy attempts retain interpreted=false and the exact
+reason. Unknown/duplicate decisions fail. Every completed excluded attempt is
+still validated and retained, but only interpreted occurrences enter preliminary
+CPU/resource gates. Exclude any subsequent uninterpretable suffix too, then resume
+the first uninterpreted sequence in a fresh cohort; replay enforces that history.
 
 Canonical replay checks independent raw membership/hashes before parsing, original
 Git collector/build source and tool bytes, artifact paths/features, all attempt
