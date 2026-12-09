@@ -20,3 +20,8 @@ foreach($fault in 'peak-limit','guard','elapsed','error','processors'){
  $failed=$false;try{$null=Read-Phase8ConsumerProtocol $lines $c $cpu $pp}catch{$failed=$true};if(-not $failed){throw "Accepted consumer envelope $fault"};$cases++
 }
 "PASS: $cases consumer total provenance/envelope cases"
+$shifted=@($cpu|ForEach-Object {$_.PSObject.Copy()})
+foreach($row in $shifted[2..3]){$row.observer_tick+=3600L*$p.stopwatch_frequency}
+$failed=$false;try{$null=Read-Phase8ConsumerProtocol $lines $c $shifted $p}catch{$failed=$true}
+if(-not $failed){throw 'Accepted a one-hour gap between disjoint windows in a short process'}
+'PASS: inter-window span is bounded by collector and process lifetime'

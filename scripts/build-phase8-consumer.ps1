@@ -37,7 +37,7 @@ try{
    foreach($key in $recipe.settings.Keys){$arguments+=@('--config',('profile.release.'+$key.Replace('_','-')+'='+($recipe.settings[$key]|ConvertTo-Json -Compress)))}
    Push-Location $sourceRoot
    try{& $recipe.cargo_executable @arguments 1>(Join-Path $dest ($kind+'-cargo.jsonl')) 2>(Join-Path $dest ($kind+'-build.log'));if($LASTEXITCODE){throw "Second-pass build failed $variant/$kind"}}finally{Pop-Location}
-   $executable=Get-Phase8ConsumerArtifact ([IO.File]::ReadAllLines((Join-Path $dest ($kind+'-cargo.jsonl')))) $kind
+   $executable=Get-Phase8ConsumerArtifact ([IO.File]::ReadAllLines((Join-Path $dest ($kind+'-cargo.jsonl')))) $kind @{cargo_arguments=$arguments;recipe=$recipe}
    $binary=Join-Path $dest ($kind+'.exe');Copy-Item -LiteralPath $executable -Destination $binary
    if($symbol){Copy-Item -LiteralPath (Join-Path (Split-Path $executable -Parent) ($example+'.pdb')) -Destination (Join-Path $dest ($kind+'.pdb'))}
    @{schema=2;recipe=$recipe;cargo_arguments=$arguments;variant=$variant;kind=$kind;controller_commit=$controller;runtime_commit=$commit;features=($features-join ',');debug=[int]$symbol;source_sha256=$pins;overlay_sha256=$overlays;lock_sha256=(Get-FileHash $lock).Hash;binary_sha256=(Get-FileHash $binary).Hash;pdb_sha256=$(if($symbol){(Get-FileHash (Join-Path $dest ($kind+'.pdb'))).Hash}else{''})}|ConvertTo-Json -Depth 8|Set-Content (Join-Path $dest ($kind+'-build.json'))

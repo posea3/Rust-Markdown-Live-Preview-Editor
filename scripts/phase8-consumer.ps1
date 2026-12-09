@@ -14,7 +14,8 @@ function Get-Phase8ConsumerRuntime { param([string]$Variant,[string]$Kind,[strin
  if($Variant-cnotin @('baseline','candidate')){throw 'Consumer variant differs'}
  $r=if($Variant-ceq 'baseline'){$DiagnosticBaseline}else{$Candidate};if($r-cnotmatch '\A[a-f0-9]{40}\z'){throw 'Consumer frozen source required'};$r
 }
-function Get-Phase8ConsumerArtifact { param([string[]]$Lines,[string]$Kind)
+function Get-Phase8ConsumerArtifact { param([string[]]$Lines,[string]$Kind,$Build=$null)
+ if($null-eq $Build){throw 'Consumer artifact requires its frozen build recipe'};Assert-Phase8ConsumerArtifactOrigin $Lines $Kind $Build
  if($Kind-cne 'consumer'){return Get-Phase8SecondpassArtifact $Lines $Kind}
  $rows=@($Lines|ForEach-Object {$_|ConvertFrom-Json -AsHashtable})
  $p=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq 'consumer_cpu'})
@@ -67,6 +68,8 @@ function Read-Phase8ConsumerProtocol { param([string[]]$Lines,$Capture,[object[]
   $null=Get-Phase8EditCostCpuDelta $a $b $observed ([int]$p.logical_processors)
  }
  if($elapsed-gt $duration*1e6D+31250000D-or $wall-gt $life+31250000D){throw 'Consumer windows exceed process envelope'}
+ $span=1e9D*([decimal]$Cpu[-1].observer_tick-[decimal]$Cpu[0].observer_tick)/[decimal]$p.stopwatch_frequency
+ if($span-gt $life+31250000D-or $span-gt $duration*1e6D+31250000D){throw 'Consumer inter-window span exceeds process envelope'}
  [pscustomobject]@{variant=$c.variant;fixture=$c.fixture;route=$c.route;mode='cpu';iterations=$n;warmups=1;window_count=$n;source_digest=$h[8];syntax_digest=$h[13];event_proof=($h[9..12]-join ',');user_ns=$user;kernel_ns=$kernel;process_ns=$user+$kernel;work_wall_ns=$wall;collector_elapsed_ns=$elapsed;observed_peak_working_set_bytes=$p.observed_peak_working_set_bytes}
 }
 function Read-Phase8ConsumerWorkload { param([string]$Directory)
@@ -86,6 +89,46 @@ function Assert-Phase8ConsumerBuild { param([string]$Repository,[string]$Manifes
  if((Compare-Object -CaseSensitive @($pins.Keys|Sort-Object) @($b.source_sha256.Keys|Sort-Object))){throw 'Consumer source inventory differs'};foreach($k in $pins.Keys){if($pins[$k]-cne $b.source_sha256[$k]){throw 'Consumer Git source differs'}}
  $base=Split-Path $Manifest -Parent
  if((Get-FileHash (Join-Path $base ($b.kind+'.exe'))).Hash-cne $b.binary_sha256){throw 'Consumer binary differs'}
- $null=Get-Phase8ConsumerArtifact ([IO.File]::ReadAllLines((Join-Path $base ($b.kind+'-cargo.jsonl')))) $b.kind
+ $null=Get-Phase8ConsumerArtifact ([IO.File]::ReadAllLines((Join-Path $base ($b.kind+'-cargo.jsonl')))) $b.kind $b
  $b
+}
+function ConvertTo-Phase8ConsumerRecordedPath([string]$Path){
+ $p=[regex]::Replace($Path.Replace('\','/'),'/{2,}','/');if($p-cmatch '^/[A-Za-z]:/'){$p=$p.Substring(1)}
+ if($p-cnotmatch '\A(?:[A-Za-z]:/|/)' -or $p-cmatch '(^|/)\.\.?(/|$)'){throw 'Consumer recorded path is not absolute/canonical'};$p.TrimEnd('/')
+}
+function Assert-Phase8ConsumerArtifactOrigin {param([string[]]$Lines,[string]$Kind,$Build)
+ $buildArguments=@($Build.cargo_arguments);$paths=@{}
+ foreach($key in '--manifest-path','--target-dir'){$at=[Array]::IndexOf($buildArguments,$key);if($at-lt 0-or $at+1-ge $buildArguments.Count-or @($buildArguments|Where-Object {$_-ceq $key}).Count-ne 1){throw 'Consumer original build path argument differs'};$paths[$key]=ConvertTo-Phase8ConsumerRecordedPath $buildArguments[$at+1]}
+ $manifest=$paths['--manifest-path'];if(-not $manifest.EndsWith('/Cargo.toml',[StringComparison]::Ordinal)){throw 'Consumer workspace manifest differs'}
+ $owner=$manifest.Substring(0,$manifest.Length-11)+'/crates/mdedit-markdown';$example=Get-Phase8ConsumerExample $Kind
+ $rows=@($Lines|ForEach-Object {$_|ConvertFrom-Json -AsHashtable});$producer=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq $example});$lib=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq 'mdedit_markdown'})
+ if($producer.Count-ne 1-or $lib.Count-ne 1){throw 'Consumer original owner membership differs'}
+ foreach($row in @($producer[0],$lib[0])){
+  if($row.package_id-cnotmatch '\Apath\+(file:.*)#(?:mdedit-markdown@)?0\.1\.0\z'){throw 'Consumer original package differs'}
+  $packagePath=ConvertTo-Phase8ConsumerRecordedPath ([Uri]$Matches[1]).LocalPath
+  $tail=if($row.target.name-ceq $example){'/examples/'+$example+'.rs'}else{'/src/lib.rs'}
+  if($packagePath-cne $owner-or (ConvertTo-Phase8ConsumerRecordedPath $row.target.src_path)-cne ($owner+$tail)){throw 'Consumer original checkout/source differs'}
+ }
+ $exe=$paths['--target-dir']+'/'+$Build.recipe.target+'/release/examples/'+$example+'.exe'
+ if((ConvertTo-Phase8ConsumerRecordedPath $producer[0].executable)-cne $exe){throw 'Consumer original executable target directory differs'}
+}
+function Save-Phase8ConsumerRejection {param([string]$Repository,[string]$Directory,[string]$BuildManifest,$Schedule,[string]$Controller,[string]$Runtime,[string]$ErrorText)
+ $out=Assert-Phase8ConsumerOutput $Repository $Directory;New-Item -ItemType Directory $out|Out-Null
+ $exists=Test-Path -LiteralPath $BuildManifest -PathType Leaf;$hash=''
+ if($exists){$bytes=[IO.File]::ReadAllBytes($BuildManifest);[IO.File]::WriteAllBytes((Join-Path $out rejected-build.json),$bytes);$hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))}
+ $r=[ordered]@{schema=1;status='rejected';run_id=[guid]::NewGuid().ToString('N');controller_commit=$Controller;source_commit=$Runtime;sequence=$Schedule.sequence;fixture=$Schedule.fixture;route=$Schedule.route;variant=$Schedule.variant;kind=$Schedule.kind;iterations=$Schedule.iterations;build_manifest=$BuildManifest;manifest_available=[bool]$exists;manifest_sha256=$hash;error=$ErrorText}
+ $r|ConvertTo-Json -Depth 5|Set-Content (Join-Path $out prelaunch.json);$r
+}
+function Assert-Phase8ConsumerRejection {param($Record,$Schedule,[string]$Controller,[string]$ErrorText,[string]$Directory)
+ if($Record.schema-ne 1-or $Record.status-cne 'rejected'-or $Record.run_id-cnotmatch '\A[a-f0-9]{32}\z'-or $Record.controller_commit-cne $Controller-or $Record.source_commit-cnotmatch '\A[a-f0-9]{40}\z'-or -not $ErrorText-or $Record.error-cne $ErrorText-or -not $Record.build_manifest-or $Record.manifest_available-isnot [bool]){throw 'Consumer prelaunch identity differs'}
+ foreach($k in 'sequence','fixture','route','variant','kind','iterations'){if([string]$Record.$k-cne [string]$Schedule.$k){throw 'Consumer prelaunch scheduled work differs'}}
+ foreach($name in 'capture.json','process.json','verification.json'){if(Test-Path (Join-Path $Directory $name)){throw 'Consumer prelaunch rejection invented child outcome'}}
+ $snapshot=Join-Path $Directory rejected-build.json
+ if($Record.manifest_available){if($Record.manifest_sha256-cnotmatch '\A[A-F0-9]{64}\z'-or (Get-FileHash $snapshot).Hash-cne $Record.manifest_sha256){throw 'Consumer rejected manifest snapshot differs'}}elseif($Record.manifest_sha256-or (Test-Path $snapshot)){throw 'Consumer absent manifest acquired snapshot'}
+}
+function Assert-Phase8ConsumerChronology {param([object[]]$Rows)
+ $last=0D;$rank=-1;$groups=@('diagnosis','cpu','stages','controls','diagnostics')
+ foreach($r in $Rows){$index=[Array]::IndexOf($groups,[string]$r.group);$start=ConvertTo-Phase8EditCostNumber ([string]$r.start);$end=ConvertTo-Phase8EditCostNumber ([string]$r.end)
+  if($index-lt $rank-or $index-lt 0-or $end-le $start-or $start-lt $last){throw 'Consumer frozen-order/all-attempt lifetime differs'};$rank=$index;$last=$end
+ }
 }

@@ -8,7 +8,7 @@ function Assert-Phase8ConsumerInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Consumer archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Consumer archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-consumer-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne 'F7A1453C417FDEA0D20DA1F97CA2809EAAE4F18E44A46555AA19E04DC66B5638'){throw 'Consumer fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '9D5D3438091C74596D14109EA0123D283FC25D472258976199D3026B0CA5D510'){throw 'Consumer fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable
  $m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{}
@@ -29,7 +29,7 @@ function Resolve-Phase8ConsumerCohort {
   if($sequence-gt $schedule.Count-or [int]$cat.sequence-ne $sequence){throw 'Consumer catalog sequence/gap differs'}
   $s=$schedule[$sequence-1]
   foreach($key in 'sequence','fixture','route','cycle','variant','kind','directory'){if([string]$cat.$key-cne [string]$s.$key){throw 'Consumer catalog schedule/order differs'}}
-  $expected=if($State-ceq 'failed'-and $i-eq $Catalog.Count-1){'failed'}else{'completed'}
+  $expected=if($State-ceq 'failed'-and $i-eq $Catalog.Count-1){if($cat.status-cnotin @('failed','rejected')){throw 'Consumer failed cohort terminal outcome differs'};$cat.status}else{'completed'}
   if($cat.status-cne $expected-or $a.status-cne $expected-or $a.scheduled_directory-cne $s.directory-or $a.error-cne $cat.error){throw 'Consumer actual cohort outcome differs'}
   $included=$a.status-ceq 'completed'
   if($a.Contains('interpreted')){if($a.interpreted-isnot [bool]){throw 'Consumer interpretation flag differs'};$included=$a.interpreted}
@@ -55,7 +55,7 @@ function Read-Phase8ConsumerArchive {
   if($b.variant-cne $entry.variant-or $b.kind-cne $entry.kind-or $b.runtime_commit-cne $commit-or $b.controller_commit-cne $entry.controller_commit-or $b.lock_sha256-cne $lock-or $b.features-cne (@(Get-Phase8ConsumerFeatures $entry.kind)-join ',')-or $b.debug-ne 0-or $b.overlay_sha256.Count-or $b.binary_sha256-cnotmatch '\A[A-F0-9]{64}\z'){throw 'Consumer build identity differs'}
   Assert-Phase8GrowthCopyBuildController $Repository $b.controller_commit $b.controller_commit $commit
   if((Compare-Object -CaseSensitive @($pins.Keys|Sort-Object) @($b.source_sha256.Keys|Sort-Object))){throw 'Consumer source membership differs'};foreach($key in $pins.Keys){if($pins[$key]-cne $b.source_sha256[$key]){throw 'Consumer source bytes differ'}}
-  $null=Get-Phase8ConsumerArtifact ([IO.File]::ReadAllLines((Join-Path $Directory $entry.artifact))) $entry.kind;$builds[$entry.id]=$b
+  $null=Get-Phase8ConsumerArtifact ([IO.File]::ReadAllLines((Join-Path $Directory $entry.artifact))) $entry.kind $b;$builds[$entry.id]=$b
  }
  foreach($field in 'compiler_sha256','cargo_sha256'){if(@($builds.Values|ForEach-Object {$_.recipe.$field}|Sort-Object -Unique).Count-ne 1){throw 'Consumer compiler/Cargo changed'}}
  foreach($phase in 'diagnosis','comparison'){foreach($argument in '--manifest-path','--target-dir'){
@@ -69,8 +69,17 @@ function Read-Phase8ConsumerArchive {
   $catalog=@(Import-Csv (Join-Path $Directory ($cohort.directory+'/catalog.csv')));$attempts=@($p.attempts|Where-Object cohort -CEQ $cohort.id)
   foreach($o in @(Resolve-Phase8ConsumerCohort $cohort.group $cohort.state $catalog $attempts)){
    $processed++;$a=$o.attempt;$s=$o.schedule;$cat=$o.catalog;$included=$o.interpreted
-   if($a.group-cne $cohort.group-or $a.directory-cne ($cohort.directory+'/'+$s.directory)-or $cat.error-cne $a.error){throw 'Consumer attempt/catalog differs'}
-   $d=Join-Path $Directory $a.directory;$c=Get-Content (Join-Path $d capture.json) -Raw|ConvertFrom-Json -AsHashtable;$process=Get-Content (Join-Path $d process.json) -Raw|ConvertFrom-Json -AsHashtable;$b=$builds[$a.build]
+   $leaf=if($a.status-ceq 'rejected'){if($cat.rejection_directory-cnotmatch '\Aprelaunch-[1-9][0-9]*-[a-f0-9]{32}\z'){throw 'Consumer rejection directory differs'};$cat.rejection_directory}else{$s.directory};if($a.group-cne $cohort.group-or $a.directory-cne ($cohort.directory+'/'+$leaf)-or $cat.error-cne $a.error){throw 'Consumer attempt/catalog differs'}
+   $d=Join-Path $Directory $a.directory
+   if($a.status-ceq 'rejected'){
+    $rejected=Get-Content (Join-Path $d prelaunch.json) -Raw|ConvertFrom-Json -AsHashtable
+    Assert-Phase8ConsumerRejection $rejected $s $a.controller_commit $a.error $d
+    if($rejected.source_commit-cne (Get-Phase8ConsumerRuntime $s.variant $s.kind $p.runtimes.baseline $p.runtimes.candidate)){throw 'Consumer rejected source differs'}
+    Register-Phase8GrowthCopyAttemptIdentity $rejected.run_id 0 0 $true $ids $lives
+    $null=Read-Phase8GitBytes $Repository @('merge-base','--is-ancestor',$rejected.source_commit,$rejected.controller_commit) 'Consumer rejected controller ancestry differs'
+    continue
+   }
+   $c=Get-Content (Join-Path $d capture.json) -Raw|ConvertFrom-Json -AsHashtable;$process=Get-Content (Join-Path $d process.json) -Raw|ConvertFrom-Json -AsHashtable;$b=$builds[$a.build]
    Register-Phase8GrowthCopyAttemptIdentity ([string]$c.run_id) ([long]$c.pid) ([long]$process.process_creation_100ns) ($a.status-ceq 'failed') $ids $lives
    if($c.variant-cne $s.variant-or $c.fixture-cne $s.fixture-or $c.route-cne $s.route-or $c.kind-cne $s.kind-or $c.iterations-ne $s.iterations-or $c.source_commit-cne $b.runtime_commit-or $c.binary_sha256-cne $b.binary_sha256-or $c.build_controller_commit-cne $b.controller_commit-or $c.controller_commit-cne $a.controller_commit){throw 'Consumer capture/build/work differs'}
    if($ancestry.Add($b.runtime_commit+'/'+$b.controller_commit+'/'+$c.controller_commit)){Assert-Phase8GrowthCopyBuildController $Repository $b.controller_commit $c.controller_commit $b.runtime_commit}
@@ -78,19 +87,20 @@ function Read-Phase8ConsumerArchive {
    if((Compare-Object -CaseSensitive @($c.tool_sha256.Keys|Sort-Object) @($expectedTools|Sort-Object))){throw 'Consumer collector membership differs'}
    foreach($key in $expectedTools){$identity=$c.controller_commit+':'+$key;if(-not $gitBytes.ContainsKey($identity)){$gitBytes[$identity]=Read-Phase8GitBytes $Repository @('show',$identity) 'Consumer collector unavailable'};if($c.tool_sha256[$key]-cnotin @(Get-Phase8IdentityHashes $gitBytes[$identity])){throw 'Consumer original collector differs'}}
    $verification=if(Test-Path (Join-Path $d verification.json)){Get-Content (Join-Path $d verification.json) -Raw|ConvertFrom-Json}else{$null}
+   if([decimal]$process.process_creation_100ns-gt 0-and [decimal]$process.process_exit_100ns-gt 0){$timelines+=@([pscustomobject]@{group=$a.group;start=$process.process_creation_100ns;end=$process.process_exit_100ns})}
    if($a.status-ceq 'failed'){
     $errorText=$a.error;if($null-eq $verification){$errorText=$errorText.Replace('Consumer failed attempt retained: ','Second-pass failed attempt retained: ')}
     Assert-Phase8SecondpassFailure $c $process $verification $errorText {$null=Read-Phase8ConsumerWorkload $d};continue
    }
    if($a.status-cne 'completed'-or $verification.valid-isnot [bool]-or -not $verification.valid-or $verification.run_id-cne $c.run_id){throw 'Consumer verification differs'}
    $r=Read-Phase8ConsumerWorkload $d;$key=$a.group+'/'+$s.directory
-   if($included){if($results.ContainsKey($key)-or [int]$s.sequence-ne [int]$lastSequence[$a.group]+1){throw 'Consumer duplicate/reordered interpreted occurrence'};$lastSequence[$a.group]=[int]$s.sequence;$results[$key]=$r;$timelines+=@([pscustomobject]@{start=$process.process_creation_100ns;end=$process.process_exit_100ns})
+   if($included){if($results.ContainsKey($key)-or [int]$s.sequence-ne [int]$lastSequence[$a.group]+1){throw 'Consumer duplicate/reordered interpreted occurrence'};$lastSequence[$a.group]=[int]$s.sequence;$results[$key]=$r
     $observations+=@([pscustomobject][ordered]@{group=$a.group;sequence=$s.sequence;fixture=$s.fixture;route=$s.route;cycle=$s.cycle;variant=$s.variant;iterations=$s.iterations;user_ns=$r.user_ns;kernel_ns=$r.kernel_ns;process_ns=$r.process_ns;work_wall_ns=$r.work_wall_ns;collector_elapsed_ns=$r.collector_elapsed_ns;observed_peak_working_set_bytes=$r.observed_peak_working_set_bytes;syntax_digest=$r.syntax_digest})
    }
   }
  }
  if($processed-ne $p.attempts.Count){throw 'Consumer orphan attempt'}
- $ordered=@($timelines|Sort-Object {[decimal]$_.start});for($i=1;$i-lt $ordered.Count;$i++){if([decimal]$ordered[$i].start-lt [decimal]$ordered[$i-1].end){throw 'Consumer included workload lifetimes overlap'}}
+ Assert-Phase8ConsumerChronology $timelines
  foreach($group in 'diagnosis','cpu','stages','controls','diagnostics'){if([int]$lastSequence[$group]-ne @(Get-Phase8ConsumerSchedule $group).Count){throw 'Consumer final group coverage differs'}}
  $cpu=@{};foreach($s in Get-Phase8ConsumerSchedule cpu){$cpu[$s.directory]=$results['cpu/'+$s.directory]}
  $cv=Get-Phase8SecondpassCpuComparison @(Get-Phase8ConsumerSchedule cpu) $cpu

@@ -57,5 +57,7 @@
 - [x] Freeze candidate source and run the prospective CPU/resource/stage comparison once; retain failures and explicit recovery.
 - [x] Accept only all gates, otherwise restore runtime changes exactly; preserve diagnosis and candidate source IDs.
 - [x] Archive immutable raw inputs, implement canonical replay and corruption models; add four named CI steps.
-- [ ] Run full relevant Rust/PowerShell checks, request one fresh final review, grade all findings before one Important/Critical fix pass, record deferred minors and rulings.
+- [x] Run full relevant Rust/PowerShell checks, request one fresh final review, grade all findings before one Important/Critical fix pass, record deferred minors and rulings.
 - [ ] Commit/push, open stacked Draft PR, verify six exact-head jobs and four new steps (24 successes), attest in PR body, then guarded own-only scratch cleanup.
+
+The delivery checkbox is attested externally in the Draft PR body after exact final-head CI and guarded cleanup, preserving the rule against a post-proof source commit.

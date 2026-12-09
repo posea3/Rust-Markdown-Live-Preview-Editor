@@ -363,6 +363,9 @@ jobs:
         run: |
           ./scripts/tests/phase8-consumer-acceptance.ps1
           ./scripts/tests/phase8-consumer-evidence-models.ps1
+          ./scripts/tests/phase8-consumer-review.ps1 -Case chronology
+          ./scripts/tests/phase8-consumer-review.ps1 -Case rejection
+          ./scripts/tests/phase8-consumer-review.ps1 -Case artifact
       - name: Consumer archive regressions
         shell: pwsh
         run: ./scripts/tests/phase8-consumer-audit.ps1
