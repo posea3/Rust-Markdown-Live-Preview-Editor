@@ -54,7 +54,7 @@
 - [x] Add candidate semantic regression and observe RED; implement minimally; run relevant Rust suite/Clippy.
 - [x] Freeze source and execute106 comparison captures once. Accept only all gates, otherwise restore runtime exactly.
 - [x] Archive every attempt and all deltas/increases; add corruption/recovery models and four named CI steps.
-- [ ] Run full checks; obtain one fresh strongest read-only review; grade every finding/declined item before one Important fix pass; record Minors and rulings.
+- [x] Run full checks; obtain one fresh strongest read-only review; grade every finding/declined item before one Important fix pass; record Minors and rulings.
 - [ ] Commit/push/Draft PR; verify six exact-head CI jobs and24 new-step successes; attest externally; guard own-only cleanup and preserve lock/siblings/raw files.
 
 Delivery proof is recorded in the PR body after final-head CI, without a post-proof source commit.

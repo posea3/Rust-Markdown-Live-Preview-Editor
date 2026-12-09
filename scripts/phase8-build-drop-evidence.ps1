@@ -1,6 +1,28 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-build-drop.ps1)
 . (Join-Path $PSScriptRoot phase8-secondpass-evidence.ps1)
+function Assert-Phase8BuildDropFailedVerification {param([string]$Directory,$Capture,$Process,$Verification,[string]$ErrorText)
+ Assert-Phase8SecondpassFailure $Capture $Process $Verification $ErrorText {$null=Read-Phase8BuildDropValidation $Directory $Capture $Process}
+}
+function Assert-Phase8BuildDropAttemptHistory {param([object[]]$Rows)
+ $groups=@('diagnosis','cpu','controls','diagnostics','native');$rank=-1;$lastCatalog=0L;$lastExit=0D;$accepted=@{};$next=@{};$cohorts=@{};$seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ foreach($r in $Rows){
+  $index=[Array]::IndexOf($groups,[string]$r.group)
+  if($index-lt 0-or $index-lt $rank){throw 'Build/drop all-attempt phase differs'};$rank=$index
+  if(-not $r.cohort){throw 'Build/drop all-attempt cohort missing'}
+  if($cohorts[$r.group]-cne $r.cohort){if(-not $seen.Add($r.group+'/'+$r.cohort)){throw 'Build/drop resumed old cohort'};$cohorts[$r.group]=$r.cohort;$next[$r.group]=[int]$accepted[$r.group]+1}
+  if($r.sequence-ne $next[$r.group]-or $r.status-cnotin @('completed','failed','rejected')-or $r.included-isnot [bool]-or ($r.included-and $r.status-cne 'completed')){throw 'Build/drop all-attempt pending sequence/outcome differs'}
+  if($r.status-ceq 'completed'){$next[$r.group]++}
+  if($r.included){if($r.sequence-ne [int]$accepted[$r.group]+1){throw 'Build/drop included sequence differs'};$accepted[$r.group]=[int]$r.sequence}
+  $stamp=[DateTimeOffset]::MinValue
+  if(-not [DateTimeOffset]::TryParseExact([string]$r.started_utc,'o',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$stamp)-or $stamp.Offset-ne [TimeSpan]::Zero-or $stamp.UtcTicks-le $lastCatalog){throw 'Build/drop all-attempt catalog time differs'};$lastCatalog=$stamp.UtcTicks
+  $catalog=[decimal]$stamp.UtcDateTime.ToFileTimeUtc();$start=ConvertTo-Phase8EditCostNumber ([string]$r.start);$end=ConvertTo-Phase8EditCostNumber ([string]$r.end);$pidValue=ConvertTo-Phase8EditCostNumber ([string]$r.pid)
+  if($catalog-lt $lastExit){throw 'Build/drop attempt admitted before prior exit'}
+  if($pidValue-eq 0){if($r.status-ceq 'completed'-or $start-ne 0-or $end-ne 0){throw 'Build/drop unlaunched lifetime invented'}}else{
+   if($r.status-ceq 'rejected'-or $start-le 0-or $end-le $start-or $start-lt $catalog-or $start-lt $lastExit){throw 'Build/drop launched lifetime incomplete/overlapping'};$lastExit=$end
+  }
+ }
+}
 function Update-Phase8BuildDropPolicyPin {param([string]$Text,[string]$Hash)
  if($Hash-cnotmatch '\A[A-F0-9]{64}\z'){throw 'Build/drop policy pin hash differs'}
  $pattern='(?m)^[ \t]*if\(\(Get-FileHash -LiteralPath \$policy\)\.Hash-cne ''(?<pin>[A-F0-9]{64})''\)\{throw ''Consumer fixed policy differs''\}\r?$'
@@ -40,7 +62,7 @@ function Assert-Phase8BuildDropInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Consumer archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Consumer archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-build-drop-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne '5FBA55BECF76CE4D27BD747E3F357EEB09F25A4EC2F9CFF1BE933C025D12CE65'){throw 'Consumer fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '543C4DF67E8421296F29A637958974E6DD656739E289246B0EEB1FEBC3837DC8'){throw 'Consumer fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable
  $m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{}
@@ -96,7 +118,7 @@ function Read-Phase8BuildDropArchive {
   $paths=@(foreach($entry in $p.builds|Where-Object {$_.id.StartsWith($phase+'/',[StringComparison]::Ordinal)}){$arguments=@($builds[$entry.id].cargo_arguments);$at=[Array]::IndexOf($arguments,$argument);if($at-lt 0-or $at+1-ge $arguments.Count-or @($arguments|Where-Object {$_-ceq $argument}).Count-ne 1){throw 'Consumer build argument differs'};[string]$arguments[$at+1]})
   if(@($paths|Sort-Object -Unique).Count-ne 1){throw 'Consumer variants used different physical source/cache paths'}
  }}
- $results=@{};$native=@();$observations=@();$timelines=@();$ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lives=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$cohortIds=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lastSequence=@{};$processed=0
+ $results=@{};$native=@();$observations=@();$timelines=@();$history=@();$ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lives=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$cohortIds=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal);$lastSequence=@{};$processed=0
  foreach($cohort in $p.cohorts){
   if(-not $cohortIds.Add($cohort.id)){throw 'Consumer duplicate cohort'}
   $schedule=@(Get-Phase8BuildDropSchedule $cohort.group);Assert-Phase8StackTable $schedule (Join-Path $Directory ($cohort.directory+'/schedule.csv'))
@@ -105,6 +127,7 @@ function Read-Phase8BuildDropArchive {
    $processed++;$a=$o.attempt;$s=$o.schedule;$cat=$o.catalog;$included=$o.interpreted
    $leaf=if($a.status-ceq 'rejected'){if($cat.rejection_directory-cnotmatch '\Aprelaunch-[1-9][0-9]*-[a-f0-9]{32}\z'){throw 'Consumer rejection directory differs'};$cat.rejection_directory}else{$s.directory};if($a.group-cne $cohort.group-or $a.directory-cne ($cohort.directory+'/'+$leaf)-or $cat.error-cne $a.error){throw 'Consumer attempt/catalog differs'}
    $d=Join-Path $Directory $a.directory
+   $h=[pscustomobject]@{group=$a.group;cohort=$cohort.id;sequence=[int]$s.sequence;status=$a.status;included=[bool]$included;started_utc=$cat.started_utc;pid=0;start=0;end=0};$history+=@($h)
    if($a.status-ceq 'rejected'){
     $rejected=Get-Content (Join-Path $d prelaunch.json) -Raw|ConvertFrom-Json -AsHashtable
     Assert-Phase8ConsumerRejection $rejected $s $a.controller_commit $a.error $d
@@ -114,6 +137,7 @@ function Read-Phase8BuildDropArchive {
     continue
    }
    $c=Get-Content (Join-Path $d capture.json) -Raw|ConvertFrom-Json -AsHashtable;$process=Get-Content (Join-Path $d process.json) -Raw|ConvertFrom-Json -AsHashtable;$b=$builds[$a.build]
+   $h.pid=$c.pid;$h.start=$process.process_creation_100ns;$h.end=if($null-eq $process.process_exit_100ns){0}else{$process.process_exit_100ns}
    Register-Phase8GrowthCopyAttemptIdentity ([string]$c.run_id) ([long]$c.pid) ([long]$process.process_creation_100ns) ($a.status-ceq 'failed') $ids $lives
    if($c.variant-cne $s.variant-or $c.fixture-cne $s.fixture-or $c.route-cne $s.route-or $c.kind-cne $s.kind-or $c.iterations-ne $s.iterations-or $c.source_commit-cne $b.runtime_commit-or $c.binary_sha256-cne $b.binary_sha256-or $c.build_controller_commit-cne $b.controller_commit-or $c.controller_commit-cne $a.controller_commit){throw 'Consumer capture/build/work differs'}
    if($ancestry.Add($b.runtime_commit+'/'+$b.controller_commit+'/'+$c.controller_commit)){Assert-Phase8GrowthCopyBuildController $Repository $b.controller_commit $c.controller_commit $b.runtime_commit}
@@ -125,15 +149,15 @@ function Read-Phase8BuildDropArchive {
    if([decimal]$process.process_creation_100ns-gt 0-and [decimal]$process.process_exit_100ns-gt 0){$timelines+=@([pscustomobject]@{group=$a.group;start=$process.process_creation_100ns;end=$process.process_exit_100ns})}
    if($a.status-ceq 'failed'){
     $errorText=$a.error;if($null-eq $verification){$errorText=$errorText.Replace('Build/drop native failed attempt retained: ','Second-pass failed attempt retained: ').Replace('Build/drop failed attempt retained: ','Second-pass failed attempt retained: ')}
-    Assert-Phase8SecondpassFailure $c $process $verification $errorText {$null=Read-Phase8BuildDropWorkload $d};continue
+    Assert-Phase8BuildDropFailedVerification $d $c $process $verification $errorText;continue
    }
    if($a.status-cne 'completed'-or $verification.valid-isnot [bool]-or -not $verification.valid-or $verification.run_id-cne $c.run_id){throw 'Consumer verification differs'}
-   $r=Read-Phase8BuildDropWorkload $d;$key=$a.group+'/'+$s.directory
+   $validation=Read-Phase8BuildDropValidation $d $c $process;$r=$validation.result;$key=$a.group+'/'+$s.directory
    Assert-Phase8StackVerdict $r (Join-Path $d result.json)
    if($s.kind-ceq 'native'){
     $entry=@($p.builds|Where-Object id -CEQ $a.build)[0];$identity=Get-Content (Join-Path $Directory $entry.debug_identity) -Raw|ConvertFrom-Json
     if($c.pdb_sha256-cne $b.pdb_sha256-or $c.pdb_identity-cne $identity.identity){throw 'Native build/drop PDB differs'}
-    $n=Read-Phase8BuildDropNative $d $c $process $r
+    $n=$validation.native
     Assert-Phase8StackTable @($n.rows) (Join-Path $d stacks.csv)
     Assert-Phase8StackVerdict ($n|Select-Object * -ExcludeProperty rows,result) (Join-Path $d samples.json)
     $n|Add-Member group $a.group;if($included){$native+=@($n)}
@@ -144,6 +168,7 @@ function Read-Phase8BuildDropArchive {
   }
  }
  if($processed-ne $p.attempts.Count){throw 'Consumer orphan attempt'}
+ Assert-Phase8BuildDropAttemptHistory $history
  Assert-Phase8BuildDropChronology $timelines
  foreach($group in 'diagnosis','cpu','controls','diagnostics','native'){if([int]$lastSequence[$group]-ne @(Get-Phase8BuildDropSchedule $group).Count){throw 'Consumer final group coverage differs'}}
  $cpu=@{};foreach($s in Get-Phase8BuildDropSchedule cpu){$cpu[$s.directory]=$results['cpu/'+$s.directory]}

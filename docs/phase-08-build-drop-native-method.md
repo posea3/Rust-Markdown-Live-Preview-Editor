@@ -90,3 +90,12 @@ those certificates. Exact Rust semantic/ownership tests complement fingerprints.
 
 Historical archives remain independent byte authorities. Only derived current-tool
 certificates are repinned when a shared checker changes.
+
+Final review hardening: collection and failed-verification replay use the same
+ordered native validation, including ZIP membership and the exact original error.
+Every attempt contributes its UTC catalog admission and pending sequence, even
+without a child. New cohorts resume the first uninterpreted occurrence; excluded
+completed work still advances actual order within its cohort. Known launched
+lifetimes must close before the next catalog admission. An incomplete lifetime
+blocks serial certification and publication until separate cleanup proof is
+available; its raw record remains retained. See [the review record](phase-08-build-drop-native-review.md).

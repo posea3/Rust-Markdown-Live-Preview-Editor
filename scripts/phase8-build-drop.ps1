@@ -64,7 +64,22 @@ function Save-Phase8BuildDropRejection {param([string]$Repository,[string]$Direc
  $r|ConvertTo-Json -Depth 5|Set-Content (Join-Path $out prelaunch.json);$r
 }
 
-function Read-Phase8BuildDropNative {param([string]$Directory,$Capture,$Process,$Result)
+function Read-Phase8BuildDropNativeParts {param([string]$Directory,[switch]$Extract)
+ $zip=[IO.Compression.ZipFile]::OpenRead((Join-Path $Directory profile.sleepy))
+ try{
+  if((Compare-Object -CaseSensitive @($zip.Entries.FullName|Sort-Object) @('Callstacks.txt','IPCounts.txt','Stats.txt','Symbols.txt','Version 0.90 required'))){throw 'Build/drop native native parts/minidump differ'}
+  if($Extract){foreach($e in $zip.Entries){$reader=[IO.StreamReader]::new($e.Open());try{[IO.File]::WriteAllText((Join-Path $Directory $e.FullName),$reader.ReadToEnd())}finally{$reader.Dispose()}}}
+ }finally{$zip.Dispose()}
+}
+function Read-Phase8BuildDropValidation {param([string]$Directory,$Capture,$Process,[switch]$ExtractNativeParts)
+ if($null-eq $Capture){$Capture=Get-Content (Join-Path $Directory capture.json) -Raw|ConvertFrom-Json -AsHashtable}
+ if($null-eq $Process){$Process=Get-Content (Join-Path $Directory process.json) -Raw|ConvertFrom-Json -AsHashtable}
+ $r=Read-Phase8BuildDropWorkload $Directory;$n=$null
+ if($Capture.kind-ceq 'native'){$n=Read-Phase8BuildDropNative $Directory $Capture $Process $r -ExtractParts:$ExtractNativeParts}
+ [pscustomobject]@{result=$r;native=$n}
+}
+function Read-Phase8BuildDropNative {param([string]$Directory,$Capture,$Process,$Result,[switch]$ExtractParts)
+ Read-Phase8BuildDropNativeParts $Directory -Extract:$ExtractParts
  $sampler=Get-Content (Join-Path $Directory sampler.json) -Raw|ConvertFrom-Json -AsHashtable
  $authority=Get-Content (Join-Path $PSScriptRoot ../docs/performance/2026-12-07-stack-cpu/native-tools.json) -Raw|ConvertFrom-Json -AsHashtable
  . (Join-Path $PSScriptRoot phase8-secondpass-evidence.ps1)

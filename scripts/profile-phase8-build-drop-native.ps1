@@ -72,11 +72,9 @@ try{
  }
  if($status-cne 'completed'){throw "Build/drop native failed attempt retained: $failure"}
  try{
-  $result=Read-Phase8BuildDropWorkload $output
+  $validation=Read-Phase8BuildDropValidation $output $capture $process -ExtractNativeParts:$Native;$result=$validation.result
   if($Native){
-   $zip=[IO.Compression.ZipFile]::OpenRead((Join-Path $output profile.sleepy))
-   try{if((Compare-Object -CaseSensitive @($zip.Entries.FullName|Sort-Object) @('Callstacks.txt','IPCounts.txt','Stats.txt','Symbols.txt','Version 0.90 required'))){throw 'Build/drop native native parts/minidump differ'};foreach($e in $zip.Entries){$reader=[IO.StreamReader]::new($e.Open());try{[IO.File]::WriteAllText((Join-Path $output $e.FullName),$reader.ReadToEnd())}finally{$reader.Dispose()}}}finally{$zip.Dispose()}
-   $samples=Read-Phase8BuildDropNative $output $capture $process $result
+   $samples=$validation.native
    $samples.rows|Export-Csv (Join-Path $output stacks.csv) -NoTypeInformation;$samples|Select-Object * -ExcludeProperty rows,result|ConvertTo-Json -Depth 5|Set-Content (Join-Path $output samples.json)
   }
   @{schema=1;valid=$true;run_id=$id}|ConvertTo-Json|Set-Content (Join-Path $output verification.json)

@@ -113,3 +113,7 @@ with node moves. A new candidate needs a new prospective comparison; this slice
 does not select another after observing a failed gate. Integrated editor edit
 latency, CPU/wait separation, large-document memory, giant-line, native/IME and
 accessibility acceptance, stack integration and the Phase9 library gate remain.
+
+The [final review record](phase-08-build-drop-native-review.md) grades two Important
+recovery defects (fixed by19 observed RED→GREEN regression cases) and two deferred
+Minor maintenance findings. The fixes preserve all measurements and the verdict.
