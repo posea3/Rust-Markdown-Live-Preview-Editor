@@ -346,6 +346,29 @@ jobs:
       - name: Second pass canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-08-secondpass/audit-evidence.ps1
+      - name: Consumer protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features consumer-kernel -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features consumer-kernel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --test consumer_kernel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-consumer-protocol.ps1
+          ./scripts/tests/phase8-consumer-artifact.ps1
+          ./scripts/tests/phase8-consumer-start.ps1
+      - name: Consumer acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-consumer-acceptance.ps1
+          ./scripts/tests/phase8-consumer-evidence-models.ps1
+      - name: Consumer archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-consumer-audit.ps1
+      - name: Consumer canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-09-consumer-build-drop/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

@@ -1,0 +1,18 @@
+{
+  "variant": "candidate",
+  "fixture": "mixed-10mb",
+  "route": "drop",
+  "mode": "cpu",
+  "iterations": 16,
+  "warmups": 1,
+  "window_count": 16,
+  "source_digest": "5071661535558807744",
+  "syntax_digest": "13072559345551220731",
+  "event_proof": "36254,2844798,862060,17169506095400049006",
+  "user_ns": 1046875000.0,
+  "kernel_ns": 109375000.0,
+  "process_ns": 1156250000.0,
+  "work_wall_ns": 1131823400.0,
+  "collector_elapsed_ns": 1334113300.0,
+  "observed_peak_working_set_bytes": 579923968
+}

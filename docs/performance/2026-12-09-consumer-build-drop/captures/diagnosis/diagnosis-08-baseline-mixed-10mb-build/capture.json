@@ -1,0 +1,29 @@
+{
+  "run_id": "66e1ca211b4c434eb89d149f62f34868",
+  "started_utc": "2026-12-08T23:38:42.6928584+00:00",
+  "policy": "optimized",
+  "formal": true,
+  "mode": "cpu",
+  "iterations": 16,
+  "build_controller_commit": "5633f097317d0b7155ffd88d0ad8a96b1c49f1d6",
+  "variant": "baseline",
+  "protocol": 1,
+  "schema": 1,
+  "source_commit": "5633f097317d0b7155ffd88d0ad8a96b1c49f1d6",
+  "route": "build",
+  "kind": "consumer",
+  "pid": 5476,
+  "binary_sha256": "270F2FBEF8B5B9F2DB0C1C171B1B1C50BB2E9EE25A61456CD7E0FC01188E9346",
+  "tool_sha256": {
+    "scripts/profile-phase8-consumer.ps1": "CB6EA985A0CA9AAB8BEC8EF8A526855D2B0CB0790AFC1DD4BBA0B97184759207",
+    "scripts/phase8-secondpass.ps1": "BA6BBA4C0A599D158E4BDC3EAC11335F2B63B7A9360CC60BFB0539824FF2C6D8",
+    "scripts/phase8-stack-evidence.ps1": "15DCA6A0F56A9A2CF58528B83F9771F406DC25E4BD4F7F33D57F7532BC790E38",
+    "scripts/phase8-stack-safety.ps1": "907DDD365050AA77452F5A0BBFCE306F794ECCCD57A1499C870AD45C3068CA3D",
+    "scripts/phase8-stack-cpu.ps1": "8120E7A48B182AB635CF025BDB99732427635B1220E6D5F62A55AA9314102E5A",
+    "scripts/phase8-growth-copy.ps1": "25184CECD89B5B6EB5F7200A0557C845724B8CE582A0A0B86AD6A45E25F5AAEF",
+    "scripts/phase8-owned-payload.ps1": "3FEDEDFB49A34561E069A904110AEE33AF22DC4F5EC2AFD70F57E54AAB00C759",
+    "scripts/phase8-consumer.ps1": "AFDFC6159214547D2000DA3DDD63DDB9A8DF3C1CDBCF04C3E621BE8135B9D516"
+  },
+  "controller_commit": "5633f097317d0b7155ffd88d0ad8a96b1c49f1d6",
+  "fixture": "mixed-10mb"
+}

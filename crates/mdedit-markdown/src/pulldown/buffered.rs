@@ -9,24 +9,6 @@ use super::{builder, ownership};
 const DEPTH: usize = 16;
 const INLINE: usize = 4;
 
-fn event_range(
-    source: &str,
-    event: &Event<'_>,
-    bytes: Range<usize>,
-    stack: &[OpenNode],
-) -> Option<TextRange> {
-    if matches!(event, Event::End(_))
-        && let Some(open) = stack.last()
-    {
-        let checked = open.node.range();
-        // Open-node ranges have already passed checked_range on Start.
-        if bytes.start == checked.start().to_usize() && bytes.end == checked.end().to_usize() {
-            return Some(checked);
-        }
-    }
-    checked_range(source, bytes)
-}
-
 #[derive(Default)]
 struct Children {
     inline: [Option<SyntaxNode>; INLINE],
@@ -138,7 +120,7 @@ pub(super) fn build<'a>(
         {
             work.events += 1;
         }
-        let Some(range) = event_range(source, &event, byte_range, &stack) else {
+        let Some(range) = checked_range(source, byte_range) else {
             return SyntaxSnapshot::raw_fallback(
                 revision,
                 source_len,
@@ -250,60 +232,6 @@ mod tests {
     use super::*;
     use crate::SyntaxMetadata;
     use pulldown_cmark::{Tag, TagEnd};
-
-    #[test]
-    fn end_range_reuse_preserves_utf8_validation_and_error_precedence() {
-        let source = "한🙂x";
-        let checked = checked_range(source, 0..3).unwrap();
-        let stack = vec![OpenNode {
-            node: SyntaxNode::new(SyntaxKind::Paragraph, checked),
-            expected_end: Some(TagEnd::Paragraph),
-        }];
-        for event in [
-            Event::End(TagEnd::Paragraph),
-            Event::End(TagEnd::Strong),
-            Event::Start(Tag::Paragraph),
-            Event::Text("x".into()),
-        ] {
-            for range in [
-                0..3,
-                0..7,
-                3..7,
-                1..3,
-                3..4,
-                Range { start: 3, end: 2 },
-                0..9,
-            ] {
-                assert_eq!(
-                    event_range(source, &event, range.clone(), &stack),
-                    checked_range(source, range)
-                );
-            }
-        }
-        assert_eq!(
-            event_range(source, &Event::End(TagEnd::Paragraph), 0..3, &[]),
-            Some(checked)
-        );
-        for range in [1..3, 0..9] {
-            let events = vec![
-                (Event::Start(Tag::Paragraph), 0..3),
-                (Event::End(TagEnd::Strong), range),
-            ];
-            let syntax = build(
-                Revision::initial(),
-                source,
-                events,
-                #[cfg(feature = "parse-allocation-profiling")]
-                None,
-                #[cfg(feature = "parse-allocation-profiling")]
-                None,
-            );
-            assert_eq!(
-                syntax.status(),
-                crate::ParseStatus::RawFallback(RawFallbackReason::InvalidSourceRange)
-            );
-        }
-    }
 
     #[test]
     fn small_and_spilled_children_keep_owned_values_and_order() {

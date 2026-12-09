@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "attempts": 158,
+  "valid": 158,
+  "direct_windows": 960,
+  "native_profiles": 0,
+  "candidate_accepted": false,
+  "cpu_gates": [
+    {
+      "fixture": "mixed-1mb",
+      "route": "parse",
+      "median_paired_cpu_reduction_percent": -2.3809523809523809523809523800,
+      "favorable_cycles": 1,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-1mb",
+      "route": "constructor",
+      "median_paired_cpu_reduction_percent": -1.8867924528301886792452830200,
+      "favorable_cycles": 1,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-10mb",
+      "route": "parse",
+      "median_paired_cpu_reduction_percent": -1.8425460636515912897822445600,
+      "favorable_cycles": 0,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-10mb",
+      "route": "constructor",
+      "median_paired_cpu_reduction_percent": 0.2089864158829676071055381400,
+      "favorable_cycles": 2,
+      "accepted": true
+    }
+  ],
+  "resource_accepted": true,
+  "resource_reasons": [],
+  "stage_cpu": "direct per-iteration user/kernel windows; diagnostic only; no subtraction",
+  "baseline": "5633f097317d0b7155ffd88d0ad8a96b1c49f1d6",
+  "candidate": "a0410a31c4a66db6b51a0c90c640239965c6a5ed"
+}
