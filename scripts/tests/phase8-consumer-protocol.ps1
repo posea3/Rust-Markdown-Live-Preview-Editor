@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 . (Join-Path (Split-Path $PSScriptRoot -Parent) phase8-consumer.ps1)
 $id='a'*32;$f=Get-Phase8OwnedPayloadFixture mixed-1mb
-$c=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=12;fixture='mixed-1mb';route='build';iterations=2;kind='consumer';mode='cpu';variant='baseline'}
+$c=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=12;fixture='mixed-1mb';route='build';iterations=2;kind='consumer';mode='cpu';variant='baseline';controller_commit='a0410a31c4a66db6b51a0c90c640239965c6a5ed'}
 $p=@{status='completed';run_id=$id;pid=12;process_creation_100ns='100';process_exit_100ns='200';exit_available=$true;exit_code=0;stderr_complete=$true;cleanup_error='';done=$true;stopwatch_frequency=10000000;elapsed_ms=100;observed_peak_working_set_bytes=1000;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;logical_processors=1;error=''}
 $lines=@("CONSUMER,1,$id,12,mixed-1mb,build,2,$($f[0]),$($f[1]),36254,100,30,123,456","READY,1,$id,1","END,1,$id,1,100","PROOF,1,$id,1,456","READY,1,$id,2","END,1,$id,2,100","PROOF,1,$id,2,456","DONE,1,$id")
 $cpu=@(0..3|ForEach-Object {[pscustomobject]@{point=$(if($_%2){'END'}else{'READY'});iteration=[int]($_/2-0.25)+1;run_id=$id;user_100ns=(10+10*$_);kernel_100ns=0;observer_tick=(10+10*$_)}})

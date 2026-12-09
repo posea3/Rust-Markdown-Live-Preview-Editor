@@ -8,7 +8,7 @@ function Assert-Phase8ConsumerInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Consumer archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Consumer archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-consumer-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne '9D5D3438091C74596D14109EA0123D283FC25D472258976199D3026B0CA5D510'){throw 'Consumer fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '16A6522B80A58C594468160C2A316B1866AEF1D245E4E458E0D23D4D07208031'){throw 'Consumer fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable
  $m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{}
@@ -108,6 +108,7 @@ function Read-Phase8ConsumerArchive {
  $sv=Get-Phase8ConsumerStageComparison @(Get-Phase8ConsumerSchedule stages) $stages
  $resources=@(Get-Phase8ConsumerSchedule diagnostics|ForEach-Object {$results['diagnostics/'+$_.directory]});$rv=Get-Phase8GrowthCopyResourceComparison $resources
  $deltas=@($cv.deltas)+@($sv.deltas)+@($rv.deltas)
+ Assert-Phase8ConsumerEventProofs @($results.Values|Where-Object {$_.event_proof})
  foreach($f in Get-Phase8OwnedPayloadFixtures){
   $proofs=@($observations|Where-Object fixture -CEQ $f|Select-Object -ExpandProperty syntax_digest -Unique);if($proofs.Count-ne 1){throw 'Consumer cross-route/variant syntax proof differs'}
  }
