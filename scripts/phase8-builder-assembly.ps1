@@ -69,6 +69,7 @@ function Read-Phase8BuilderAssemblyProtocol {param([string[]]$Lines,$Capture,[ob
   $r=[ordered]@{scope=$names[$i]};for($j=0;$j-lt 7;$j++){$r[$fields[$j]]=if($j-eq 6){ConvertTo-Phase8BuilderAssemblySigned $s[$j+4]}else{ConvertTo-Phase8EditCostNumber $s[$j+4]}};$rows+=@([pscustomobject]$r)
  }
  foreach($field in $fields){$sum=0D;foreach($r in $rows[0..6]){$sum+=$r.$field};if($sum-ne $rows[7].$field){throw 'Assembly scope sum differs'}}
+ foreach($r in $rows[0..5]){if($r.operations-eq 0){foreach($field in $fields[1..6]){if($r.$field-ne 0){throw 'Assembly uncalled scope has allocator activity'}}}}
  if($rows[0].operations-ne $ends+1-or $rows[1].operations-ne $ends-or $rows[2].operations-ne $events-2*$ends-or $rows[3].operations+$rows[4].operations-ne $events-$ends-or $rows[5].operations-lt 1-or $rows[5].operations-gt $ends+1-or $rows[6].operations-ne 0-or $rows[7].operations-gt 2*$events+2){throw 'Assembly raw event/operation binding differs'}
  $cc=$c.Clone();$cc.route='parse';$cc.mode='cpu'
  $wire=@("PAYLOAD,1,$id,$($c.pid),$($c.fixture),parse,optimized,1,1,$($f[0]),$($f[1]),0,0",$Lines[1],"END,1,$id,1,$($e[4]),0,0,0,0,0,0,$($f[1])","PROOF,1,$id,$($f[1]),$($h[15]),$($f[0])",$Lines[12])
