@@ -195,6 +195,24 @@ pub struct SyntaxSnapshot {
     root: SyntaxNode,
 }
 
+fn drop_snapshot_children(root: &mut SyntaxNode) {
+    let mut pending = std::mem::take(&mut root.children);
+    while let Some(mut node) = pending.pop() {
+        // Use only slots already owned by the root. If a subtree does not fit,
+        // its ordinary recursive destructor remains responsible for it.
+        if node.children.len() <= pending.capacity() - pending.len() {
+            pending.append(&mut node.children);
+        }
+        drop(node);
+    }
+}
+
+impl Drop for SyntaxSnapshot {
+    fn drop(&mut self) {
+        drop_snapshot_children(&mut self.root);
+    }
+}
+
 impl SyntaxSnapshot {
     #[must_use]
     pub(crate) const fn parsed(revision: Revision, source_len: TextSize, root: SyntaxNode) -> Self {
@@ -248,6 +266,36 @@ impl SyntaxSnapshot {
 #[cfg(test)]
 mod storage_tests {
     use super::*;
+
+    #[test]
+    fn bounded_snapshot_destruction_handles_spare_slots_fallback_and_deep_chains() {
+        let range = TextRange::empty(TextSize::ZERO);
+        for capacity in [1, 128] {
+            let wide = SyntaxNode::new(SyntaxKind::Paragraph, range).with_children(
+                (0..64)
+                    .map(|_| SyntaxNode::new(SyntaxKind::Text, range))
+                    .collect(),
+            );
+            let mut children = Vec::with_capacity(capacity);
+            children.push(wide);
+            let mut root = SyntaxNode::new(SyntaxKind::Document, range).with_children(children);
+            drop_snapshot_children(&mut root);
+            assert!(root.children().is_empty());
+            assert_eq!(root.kind(), SyntaxKind::Document);
+            assert_eq!(root.range(), range);
+        }
+        let mut deep = SyntaxNode::new(SyntaxKind::InlineCode, range).with_metadata(
+            SyntaxMetadata::InlineCode {
+                content: "owned 한🙂".into(),
+            },
+        );
+        for _ in 0..4096 {
+            deep = SyntaxNode::new(SyntaxKind::Paragraph, range).with_children(vec![deep]);
+        }
+        let mut root = SyntaxNode::new(SyntaxKind::Document, range).with_children(vec![deep]);
+        drop_snapshot_children(&mut root);
+        assert!(root.children().is_empty());
+    }
 
     #[test]
     fn list_item_child_storage_is_bounded_for_one_or_two_children_and_wide_items_stay_exact() {
