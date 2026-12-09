@@ -1,0 +1,126 @@
+0x7ff60b5b7cdf "consumer_native" "consumer_native::mdedit_stack_drop_work" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\examples\\consumer_native.rs" 52
+0x7ff60b5b8c4e "consumer_native" "consumer_native::main" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\examples\\consumer_native.rs" 119
+0x7ff60b5b8d03 "consumer_native" "consumer_native::main" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\examples\\consumer_native.rs" 126
+0x7ff60b5b8ed3 "consumer_native" "consumer_native::main" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\examples\\consumer_native.rs" 129
+0x7ff60b5b980c "consumer_native" "main" "[unknown]" 0
+0x7ff60b5c23b5 "consumer_native" "consumer_native::kernel::ack" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\examples\\support\\secondpass_kernel.rs" 66
+0x7ff60b5c671c "consumer_native" "core::ops::function::FnOnce::call_once<std::rt::lang_start::closure_env$0<enum2$<core::result::Result<tuple$<>,alloc::boxed::Box<dyn$<core::error::Error>,alloc::alloc::Global> > > >,tuple$<> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\std\\src\\rt.rs" 206
+0x7ff60b5c7716 "consumer_native" "std::sys::backtrace::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::boxed::Box<dyn$<core::error::Error>,alloc::alloc::Global> > > (*)(),enum2$<core::result::Result<tuple$<>,alloc::boxed::Box<dyn$<core::error::Error>,alloc::alloc::Global> > > >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\std\\src\\sys\\backtrace.rs" 161
+0x7ff60b5c83b0 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c83b2 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c83d1 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c83d9 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c83ec "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c83f0 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c83fc "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c8414 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c8436 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c843b "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c8443 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c844d "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c8454 "consumer_native" "core::ptr::drop_in_place<mdedit_markdown::syntax::SyntaxNode>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c8512 "consumer_native" "core::ptr::drop_in_place<enum2$<mdedit_markdown::metadata::SyntaxMetadata> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c851f "consumer_native" "core::ptr::drop_in_place<enum2$<mdedit_markdown::metadata::SyntaxMetadata> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c857c "consumer_native" "core::ptr::drop_in_place<enum2$<mdedit_markdown::metadata::SyntaxMetadata> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\core\\src\\ptr\\mod.rs" 804
+0x7ff60b5c8e9b "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8e9f "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8eae "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8eb2 "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8eb7 "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8ebb "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8ec1 "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8ee1 "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8ee4 "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8eef "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8ef9 "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8efc "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8f00 "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8f0b "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5c8f27 "consumer_native" "mdedit_markdown::syntax::impl$2::drop" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-build-drop-native\\builds\\comparison\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 212
+0x7ff60b5fbe35 "consumer_native" "std::rt::lang_start_internal" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\rt.rs" 171
+0x7ff60b5fe1d5 "consumer_native" "std::io::stdio::Stdin::read_line" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\io\\stdio.rs" 412
+0x7ff60b60023e "consumer_native" "std::io::read_until<std::io::buffered::bufreader::BufReader<std::io::stdio::StdinRaw> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\io\\mod.rs" 2211
+0x7ff60b6032e6 "consumer_native" "std::alloc::__default_lib_allocator::__rdl_dealloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 407
+0x7ff60b6032fe "consumer_native" "std::alloc::__default_lib_allocator::__rdl_dealloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 410
+0x7ff60b603306 "consumer_native" "std::alloc::__default_lib_allocator::__rdl_dealloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 410
+0x7ff60b60330a "consumer_native" "std::alloc::__default_lib_allocator::__rdl_dealloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 410
+0x7ff60b605004 "consumer_native" "std::sys::pal::windows::handle::Handle::read" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\sys\\pal\\windows\\handle.rs" 81
+0x7ff60b6051d7 "consumer_native" "std::sys::pal::windows::handle::Handle::synchronous_read" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\sys\\pal\\windows\\handle.rs" 264
+0x7ff60b606ef3 "consumer_native" "std::sys::stdio::windows::impl$2::read" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\lib.rs" 1
+0x7ff60b61340f "consumer_native" "__scrt_common_main_seh" "D:\\a\\_work\\1\\s\\src\\vctools\\crt\\vcstartup\\src\\startup\\exe_common.inl" 288
+0x7ff60b613d2b "consumer_native" "memcpy" "[unknown]" 0
+0x7ff828d03460 "KERNEL32" "GetProcessHeap" "[unknown]" 0
+0x7ff828d03469 "KERNEL32" "GetProcessHeap" "[unknown]" 0
+0x7ff828d0346d "KERNEL32" "GetProcessHeap" "[unknown]" 0
+0x7ff828d03e50 "KERNEL32" "HeapFree" "[unknown]" 0
+0x7ff828d0dda7 "KERNEL32" "BaseThreadInitThunk" "[unknown]" 0
+0x7ff829f39a35 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f3a21e "ntdll" "DbgPrint" "[unknown]" 0
+0x7ff829f3ac6a "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3ae9d "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3b257 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3b2a8 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3b434 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f3b722 "ntdll" "RtlSetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff829f57290 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5729e "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f572a3 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f572a5 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f572e3 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f572fc "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5730d "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57311 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57321 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57338 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5734c "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57371 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5737e "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57384 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57388 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57392 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57395 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5739a "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5739e "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f573a1 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f573ce "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f573ef "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57404 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57413 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5746d "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57475 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57487 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57490 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5751c "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f5752b "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f575b2 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f575b6 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f575ba "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f575c8 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f577b7 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57850 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57861 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f57937 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f83e2f "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f83e6a "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f841c9 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85a76 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f88c74 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f88ceb "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f98b9f "ntdll" "RtlCharToInteger" "[unknown]" 0
+0x7ff829fc5fb2 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc7ed2 "ntdll" "RtlTryEnterCriticalSection" "[unknown]" 0
+0x7ff829fc824b "ntdll" "RtlTryEnterCriticalSection" "[unknown]" 0
+0x7ff829ff9c5c "ntdll" "RtlUserThreadStart" "[unknown]" 0
+0x7ff82a034487 "ntdll" "RtlGetProcessPreferredUILanguages" "[unknown]" 0
+0x7ff82a0964a4 "ntdll" "NtReadFile" "[unknown]" 0
+0x7ff82a0967a4 "ntdll" "NtFreeVirtualMemory" "[unknown]" 0
+0x7ffffb6dcb40 "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6dcb60 "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6dcca7 "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6dccab "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6dccb2 "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6dccfe "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6dcd92 "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6dce01 "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6dce16 "VCRUNTIME140" "_NLG_Return2" "[unknown]" 0
+0x7ffffb6df020 "VCRUNTIME140" "memcpy" "[unknown]" 0

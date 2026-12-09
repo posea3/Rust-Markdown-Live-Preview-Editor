@@ -32,28 +32,28 @@
 **Files:** phase8-consumer.ps1/evidence.ps1/tests, experiment/method docs and current-tool policies.
 **Interfaces:** Get-Phase8ConsumerGuardSeconds(controller,repository), normalized event-proof comparison across all relevant results.
 
-- [ ] Add failing cross-group event count/digest and swapped/unknown guard-controller cases; run RED.
-- [ ] Implement generation binding from pinned Git collector source, normalized proof equality and constructor32 prose.
-- [ ] Run consumer models and historical audits; expect original158/960 verdict unchanged; commit.
+- [x] Add failing cross-group event count/digest and swapped/unknown guard-controller cases; run RED.
+- [x] Implement generation binding from pinned Git collector source, normalized proof equality and constructor32 prose.
+- [x] Run consumer models and historical audits; expect original158/960 verdict unchanged; commit.
 
 ### Task2: Native production phases
 
 **Files:** examples/consumer_native.rs; scripts/*build-drop*.ps1; shared stack route/producer validators and tests.
 **Interfaces:** NATIVE,1 framed ready/end/proof protocol with batch/source/event/tree identity; symbol producer consumer_native and tags mdedit_stack_build_work/mdedit_stack_drop_work.
 
-- [ ] Add batch-boundary/ownership and protocol/artifact/native tag failure tests; observe RED.
-- [ ] Implement prepared batches, exact source/build/PDB/tool verification, deadlines/memory/cleanup, preflight rejection and sampler guards.
-- [ ] Freeze diagnostic source; restore pinned portable sampler; collect four profiles; preserve failed calibrations if any.
-- [ ] Identify one measured path, record source-level hypothesis and prospective comparison before changing runtime code; commit.
+- [x] Add batch-boundary/ownership and protocol/artifact/native tag failure tests; observe RED.
+- [x] Implement prepared batches, exact source/build/PDB/tool verification, deadlines/memory/cleanup, preflight rejection and sampler guards.
+- [x] Freeze diagnostic source; restore pinned portable sampler; collect four profiles; preserve failed calibrations if any.
+- [x] Identify one measured path, record source-level hypothesis and prospective comparison before changing runtime code; commit.
 
 ### Task3: Candidate and delivery
 
 **Files:** one actual hotspot; docs/performance/2026-12-09-build-drop-native, reader/models, report/review and CI.
 **Interfaces:** canonical replay reconstructs all comparisons and verdict from independently pinned raw records.
 
-- [ ] Add candidate semantic regression and observe RED; implement minimally; run relevant Rust suite/Clippy.
-- [ ] Freeze source and execute106 comparison captures once. Accept only all gates, otherwise restore runtime exactly.
-- [ ] Archive every attempt and all deltas/increases; add corruption/recovery models and four named CI steps.
+- [x] Add candidate semantic regression and observe RED; implement minimally; run relevant Rust suite/Clippy.
+- [x] Freeze source and execute106 comparison captures once. Accept only all gates, otherwise restore runtime exactly.
+- [x] Archive every attempt and all deltas/increases; add corruption/recovery models and four named CI steps.
 - [ ] Run full checks; obtain one fresh strongest read-only review; grade every finding/declined item before one Important fix pass; record Minors and rulings.
 - [ ] Commit/push/Draft PR; verify six exact-head CI jobs and24 new-step successes; attest externally; guard own-only cleanup and preserve lock/siblings/raw files.
 

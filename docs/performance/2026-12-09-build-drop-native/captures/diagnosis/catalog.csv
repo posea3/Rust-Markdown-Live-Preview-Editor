@@ -1,0 +1,5 @@
+"sequence","fixture","route","cycle","variant","kind","directory","started_utc","status","error","rejection_directory"
+"1","mixed-1mb","build","0","baseline","native","diagnosis-01-baseline-mixed-1mb-build","2026-12-09T04:35:11.5802457+00:00","completed","",""
+"2","mixed-1mb","drop","0","baseline","native","diagnosis-02-baseline-mixed-1mb-drop","2026-12-09T04:35:22.7786063+00:00","completed","",""
+"3","mixed-10mb","build","0","baseline","native","diagnosis-03-baseline-mixed-10mb-build","2026-12-09T04:35:38.7191704+00:00","completed","",""
+"4","mixed-10mb","drop","0","baseline","native","diagnosis-04-baseline-mixed-10mb-drop","2026-12-09T04:35:49.5815643+00:00","completed","",""

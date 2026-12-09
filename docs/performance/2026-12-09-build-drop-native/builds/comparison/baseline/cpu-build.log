@@ -1,0 +1,18 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling thiserror v2.0.21
+   Compiling unicase v2.10.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling memchr v2.8.3
+   Compiling str_indices v0.4.4
+   Compiling bitflags v2.13.2
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-build-drop-native\builds\comparison\source-current\vendor\pulldown-cmark)
+   Compiling syn v3.0.10
+   Compiling crop v0.4.3
+   Compiling pulldown-cmark v0.13.6
+   Compiling smallvec v1.16.6
+   Compiling thiserror-impl v2.0.21
+   Compiling mdedit-core v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-build-drop-native\builds\comparison\source-current\crates\mdedit-core)
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-build-drop-native\builds\comparison\source-current\crates\mdedit-markdown)
+    Finished `release` profile [optimized] target(s) in 25.79s
