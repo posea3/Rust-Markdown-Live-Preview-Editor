@@ -1,0 +1,5 @@
+"sequence","fixture","route","cycle","variant","kind","iterations","warmups","directory"
+"1","mixed-1mb","build","0","baseline","native-control","16","1","diagnosis-native-01-baseline-mixed-1mb-native-control"
+"2","mixed-1mb","build","0","baseline","native","16","1","diagnosis-native-02-baseline-mixed-1mb-native"
+"3","mixed-10mb","build","0","baseline","native-control","1","1","diagnosis-native-03-baseline-mixed-10mb-native-control"
+"4","mixed-10mb","build","0","baseline","native","1","1","diagnosis-native-04-baseline-mixed-10mb-native"

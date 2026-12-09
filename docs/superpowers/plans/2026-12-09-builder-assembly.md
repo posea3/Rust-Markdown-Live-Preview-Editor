@@ -46,8 +46,8 @@
 
 - [x] Add failing scope reconciliation/real-tree parity/early-fallback cases and protocol/artifact/bucket models; observe RED.
 - [x] Implement fixed disjoint frames/tag/leaf/shallow/deep/finish scopes, request producer and opt-in symbol boundaries. Validate all-feature/default compilation and ownership proof.
-- [ ] Extend isolated fresh build/capture/replay pipeline for native control/labels and builder requests; preserve deadlines, lease, preflight failures and source/tool/PDB identities.
-- [ ] Freeze D, verify portable tools, collect4 native+9 request diagnosis captures. Record one source-level hypothesis after the evidence and commit prospective comparison before candidate code.
+- [x] Extend isolated fresh build/capture/replay pipeline for native control/labels and builder requests; preserve deadlines, lease, preflight failures and source/tool/PDB identities.
+- [x] Freeze D, verify portable tools, collect4 native+9 request diagnosis captures. Record one source-level hypothesis after the evidence and commit prospective comparison before candidate code.
 
 ### Task3: One candidate and delivery
 
@@ -55,9 +55,9 @@
 
 **Interfaces:** canonical replay reconstructs request scope tables/native partitions/ordinary CPU/resource verdict and all positive deltas from independently pinned raw inputs.
 
-- [ ] Add meaningful semantic/allocation regression for the selected hotspot; observe RED; implement minimally; relevant Rust tests/Clippy pass.
-- [ ] Freeze E and collect120 comparison captures once in fixed order. Accept only all gates; otherwise restore candidate runtime/tests exactly to D.
-- [ ] Archive all attempts/source/tool certificates and all deltas/increases; add corruption/recovery models and four named CI steps; full verification passes.
+- [x] Add meaningful semantic/allocation regression for the selected hotspot; observe RED; implement minimally; relevant Rust tests/Clippy pass.
+- [x] Freeze E and collect120 comparison captures once in fixed order. Accept only all gates; otherwise restore candidate runtime/tests exactly to D.
+- [x] Archive all attempts/source/tool certificates and all deltas/increases; add corruption/recovery models and four named CI steps; full verification passes.
 - [ ] Obtain one fresh strongest read-only review; grade all findings/declined items before one Important/Critical fix pass; retain all rulings/costs and new deferred Minors.
 - [ ] Commit/push/Draft PR;6 final-head jobs/24 new-step successes; external proof; guard own-only cleanup preserving original siblings, lock and raw files.
 

@@ -1,0 +1,31 @@
+{
+  "build_controller_commit": "4181c1f6562f69330331ca3c4cbab18585a885a3",
+  "policy": "optimized",
+  "binary_sha256": "64DD97F9246122D771D5FE22549CD26D882D9A3411E9A0FE57B58091613E699B",
+  "kind": "builder-requests",
+  "protocol": 1,
+  "route": "assembly",
+  "formal": true,
+  "fixture": "single-line",
+  "pid": 20532,
+  "run_id": "46bdaa36cac34983bf6411f503c7926e",
+  "controller_commit": "9f62dff92db0c5b01344d1b55571bb84cdbe9da8",
+  "schema": 1,
+  "tool_sha256": {
+    "scripts/phase8-build-drop.ps1": "164306D3388D037864AA445ECD1D4B3E6B4F4ACB9497896C2062D3652DE1EF1D",
+    "scripts/phase8-stack-evidence.ps1": "5989D69429956C2994CEC9B1B2A7582CC3FA7A625F75ED4D60B02EA0BFB8AC95",
+    "scripts/phase8-growth-copy.ps1": "25184CECD89B5B6EB5F7200A0557C845724B8CE582A0A0B86AD6A45E25F5AAEF",
+    "scripts/phase8-builder-assembly.ps1": "235C142E7505EFA2F1D9EEF631DC113E651A36EC735A79B531CA27A9CFB37027",
+    "scripts/profile-phase8-builder-assembly.ps1": "684537A87D8232FEF003600FC0AE0A0E4AA0585803CE4D406114DBB23ED0287B",
+    "scripts/phase8-stack-cpu.ps1": "7E5FC19DC3A20EB41FCF5FAE84D9FD3EFF096BC114ED57B8F742733CD4AD5A43",
+    "scripts/phase8-consumer.ps1": "36598AB9E0B9C89970180B7AF6C6E7F27CF8490C962B099C7C4722E5B69C3104",
+    "scripts/phase8-stack-safety.ps1": "907DDD365050AA77452F5A0BBFCE306F794ECCCD57A1499C870AD45C3068CA3D",
+    "scripts/phase8-secondpass.ps1": "BA6BBA4C0A599D158E4BDC3EAC11335F2B63B7A9360CC60BFB0539824FF2C6D8",
+    "scripts/phase8-owned-payload.ps1": "3FEDEDFB49A34561E069A904110AEE33AF22DC4F5EC2AFD70F57E54AAB00C759"
+  },
+  "variant": "baseline",
+  "source_commit": "1b2abc6524a27ee55b4f17edcd59e265bfe2484a",
+  "mode": "allocation",
+  "iterations": 1,
+  "started_utc": "2026-12-09T13:14:50.9429920+00:00"
+}

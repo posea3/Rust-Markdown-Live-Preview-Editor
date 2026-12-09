@@ -19,7 +19,7 @@ requests (about72%). The single-child quote/paragraph control deep-single makes
 358,974 child-finish allocations,17,230,752 stats_alloc bytes. Metadata-dense
 instead makes500,000 of500,023 requests in leaf payload creation; these remain
 an independent bottleneck, not a speed claim from mixed native stacks. The nine
-canonical fixtures nest at most12, so deep-push counts are0 here. Existing deeper
+canonical quote controls use12 quote levels; deep-push counts are0 in this cohort. Existing deeper
 semantic inputs exercise the fallback storage path; no depth16+ performance claim
 is made from these fixtures.
 

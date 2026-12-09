@@ -1,0 +1,22 @@
+{
+  "variant": "candidate",
+  "fixture": "mixed-1mb",
+  "route": "build",
+  "samples": 1214,
+  "duration_seconds": 3.031,
+  "total_seconds": 3.00513,
+  "tagged_seconds": 0.4918349,
+  "other_seconds": 2.513304,
+  "growth_seconds": 0.0245624,
+  "heap_seconds": 0.1997427,
+  "copy_seconds": 0.0165164,
+  "unresolved_seconds": 0.0,
+  "buckets": {
+    "metadata_backing": 0.0369412,
+    "tag_node": 0.0267552,
+    "leaf_node": 0.0100933,
+    "child_push": 0.0742449,
+    "child_finish": 0.1468636,
+    "other": 0.1969367
+  }
+}

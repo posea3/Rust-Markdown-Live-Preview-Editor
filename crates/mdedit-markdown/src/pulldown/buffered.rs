@@ -66,20 +66,11 @@ impl Children {
         if self.spilled.capacity() != 0 {
             return std::mem::take(&mut self.spilled);
         }
-        if len == 1 {
-            return self.finish_single();
-        }
         let mut values = Vec::with_capacity(len);
         for slot in &mut self.inline[..len] {
             values.push(slot.take().expect("buffered child exists"));
         }
         values
-    }
-
-    #[inline]
-    fn finish_single(&mut self) -> Vec<SyntaxNode> {
-        self.len = 0;
-        vec![self.inline[0].take().expect("buffered child exists")]
     }
 
     #[cfg_attr(feature = "builder-stack-labels", inline(never))]
@@ -280,36 +271,6 @@ mod tests {
     use super::*;
     use crate::SyntaxMetadata;
     use pulldown_cmark::{Tag, TagEnd};
-
-    #[test]
-    fn single_child_finish_moves_owned_payload_once_and_reuses_buffer() {
-        let range = TextRange::empty(TextSize::ZERO);
-        let content = "owned 한🙂 payload beyond inline strings".to_owned();
-        let pointer = content.as_ptr();
-        let child = SyntaxNode::new(SyntaxKind::InlineCode, range)
-            .with_metadata(SyntaxMetadata::InlineCode { content });
-        let mut buffer = Children::default();
-        buffer.push(child, false);
-        let first = buffer.finish_single();
-        assert_eq!(first.len(), 1);
-        assert_eq!(first.capacity(), 1);
-        assert_eq!(buffer.len, 0);
-        assert!(buffer.inline.iter().all(Option::is_none));
-        assert_eq!(buffer.spilled.capacity(), 0);
-        match first[0].metadata() {
-            SyntaxMetadata::InlineCode { content } => {
-                assert_eq!(content, "owned 한🙂 payload beyond inline strings");
-                assert_eq!(content.as_ptr(), pointer);
-            }
-            other => panic!("unexpected owned metadata: {other:?}"),
-        }
-        buffer.push(SyntaxNode::new(SyntaxKind::Text, range), false);
-        let second = buffer.finish();
-        assert_eq!(second.len(), 1);
-        assert_eq!(second.capacity(), 1);
-        assert_eq!(second[0].kind(), SyntaxKind::Text);
-        assert_eq!(first[0].kind(), SyntaxKind::InlineCode);
-    }
 
     #[test]
     fn small_and_spilled_children_keep_owned_values_and_order() {
