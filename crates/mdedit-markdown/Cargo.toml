@@ -61,6 +61,11 @@ test = true
 required-features = ["consumer-kernel"]
 
 [[example]]
+name = "consumer_native"
+test = true
+required-features = ["consumer-kernel"]
+
+[[example]]
 name = "secondpass_access"
 test = true
 required-features = ["node-access-diagnostics"]

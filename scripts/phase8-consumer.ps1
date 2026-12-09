@@ -96,11 +96,11 @@ function ConvertTo-Phase8ConsumerRecordedPath([string]$Path){
  $p=[regex]::Replace($Path.Replace('\','/'),'/{2,}','/');if($p-cmatch '^/[A-Za-z]:/'){$p=$p.Substring(1)}
  if($p-cnotmatch '\A(?:[A-Za-z]:/|/)' -or $p-cmatch '(^|/)\.\.?(/|$)'){throw 'Consumer recorded path is not absolute/canonical'};$p.TrimEnd('/')
 }
-function Assert-Phase8ConsumerArtifactOrigin {param([string[]]$Lines,[string]$Kind,$Build)
+function Assert-Phase8ConsumerArtifactOrigin {param([string[]]$Lines,[string]$Kind,$Build,[string]$ExampleName='')
  $buildArguments=@($Build.cargo_arguments);$paths=@{}
  foreach($key in '--manifest-path','--target-dir'){$at=[Array]::IndexOf($buildArguments,$key);if($at-lt 0-or $at+1-ge $buildArguments.Count-or @($buildArguments|Where-Object {$_-ceq $key}).Count-ne 1){throw 'Consumer original build path argument differs'};$paths[$key]=ConvertTo-Phase8ConsumerRecordedPath $buildArguments[$at+1]}
  $manifest=$paths['--manifest-path'];if(-not $manifest.EndsWith('/Cargo.toml',[StringComparison]::Ordinal)){throw 'Consumer workspace manifest differs'}
- $owner=$manifest.Substring(0,$manifest.Length-11)+'/crates/mdedit-markdown';$example=Get-Phase8ConsumerExample $Kind
+ $owner=$manifest.Substring(0,$manifest.Length-11)+'/crates/mdedit-markdown';$example=if($ExampleName){$ExampleName}else{Get-Phase8ConsumerExample $Kind}
  $rows=@($Lines|ForEach-Object {$_|ConvertFrom-Json -AsHashtable});$producer=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq $example});$lib=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq 'mdedit_markdown'})
  if($producer.Count-ne 1-or $lib.Count-ne 1){throw 'Consumer original owner membership differs'}
  foreach($row in @($producer[0],$lib[0])){

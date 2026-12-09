@@ -81,7 +81,7 @@ function ConvertTo-Phase8StackWeight {
  $n
 }
 function Read-Phase8StackSamples {
- param([string[]]$Symbols,[string[]]$Counts,[string[]]$Stacks,[ValidateSet('parse','constructor','events')][string]$Route,[string]$Module)
+ param([string[]]$Symbols,[string[]]$Counts,[string[]]$Stacks,[ValidateSet('parse','constructor','events','build','drop')][string]$Route,[string]$Module)
  $map=@{}
  foreach($line in $Symbols){
   if($line-cnotmatch '^(0x[0-9a-fA-F]+) "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)" ([0-9]+)$'){throw 'Stack symbol framing invalid'}

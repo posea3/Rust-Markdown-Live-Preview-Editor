@@ -40,7 +40,7 @@ function Assert-Phase8StackInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Stack archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Stack archive ancestor differs'}
  $file=Join-Path $PSScriptRoot phase8-stack-inventory.json
- if((Get-FileHash $file).Hash-cne '00760C9BF9314D5966959918D59618EBD1A6F4660A7D4357EFC5853209DE59ED'){throw 'Stack fixed policy differs'}
+ if((Get-FileHash $file).Hash-cne '0F8E6B067F236CFC4529713A73D88DCAE840BAA2D858B7CB58F353B1D4A1153A'){throw 'Stack fixed policy differs'}
  $p=Get-Content $file -Raw|ConvertFrom-Json -AsHashtable
  $m=Get-Content (Join-Path $root raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@()
@@ -54,12 +54,12 @@ function Assert-Phase8StackInventory {
 }
 function Assert-Phase8StackNativeProducerPaths {
  param([string]$Target,[string]$Output,[string]$ProducerName)
- if($ProducerName-cnotin @('stack_cpu_profile','secondpass_cpu')){throw 'Native producer name differs'}
+ if($ProducerName-cnotin @('stack_cpu_profile','secondpass_cpu','consumer_native')){throw 'Native producer name differs'}
  $suffix='/producer/'+$ProducerName+'.exe'
  if(-not $Target.EndsWith($suffix,[StringComparison]::Ordinal)-or $Output-cne ('/o:'+$Target.Substring(0,$Target.Length-$suffix.Length)+'/profile.sleepy')){throw 'Native target/output path differs'}
 }
 function Read-Phase8StackNative {
- param([string]$Directory,$Capture,$Process,$Result,[string]$ProfilerHash,[ValidateSet('stack_cpu_profile','secondpass_cpu')][string]$ProducerName='stack_cpu_profile')
+ param([string]$Directory,$Capture,$Process,$Result,[string]$ProfilerHash,[ValidateSet('stack_cpu_profile','secondpass_cpu','consumer_native')][string]$ProducerName='stack_cpu_profile')
  $sampler=Get-Content (Join-Path $Directory sampler.json) -Raw|ConvertFrom-Json -AsHashtable
  if($sampler.exit_code-ne 0-or $Capture.profiler_sha256-cne $ProfilerHash-or $Capture.pdb_identity-cnotmatch '^[A-F0-9]{32}-[1-9][0-9]*$'-or $Capture.sample_seconds-ne 3-or $Capture.minimum_samples-ne 100-or [decimal]$Capture.minimum_tagged_seconds-ne 0.2D-or [decimal]$Capture.maximum_unresolved_fraction-ne 0.05D){throw 'Native sampler/producer/coverage identity differs'}
  $args=@($sampler.arguments);if($args.Count-ne 5-or $args[0]-cne ('/a:'+$Capture.pid)-or $args[2]-cne '/t:3'-or $args[3]-cne '/q'-or $args[4]-cne '/mt'){throw 'Native controlled PID/arguments differ'}

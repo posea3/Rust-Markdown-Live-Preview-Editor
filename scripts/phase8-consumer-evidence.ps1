@@ -8,7 +8,7 @@ function Assert-Phase8ConsumerInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Consumer archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Consumer archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-consumer-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne '16A6522B80A58C594468160C2A316B1866AEF1D245E4E458E0D23D4D07208031'){throw 'Consumer fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '21B408B64F0E8775B4749B9007A8D349246696ACA94AE2065202A2ABE259B213'){throw 'Consumer fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable
  $m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{}
