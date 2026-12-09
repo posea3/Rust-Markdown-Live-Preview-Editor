@@ -45,13 +45,18 @@ mod callout_embed_widget;
 mod first_refresh;
 mod geometry;
 mod image_widget;
+#[cfg(feature = "interactive-latency")]
+mod interactive_latency;
+#[cfg(feature = "interactive-latency")]
+mod interactive_run;
 mod live_preview;
 mod math_widget;
 #[cfg(feature = "native-host-profiling")]
 mod native_profile;
 #[cfg(any(
     all(feature = "native-host-profiling", target_os = "windows"),
-    feature = "edit-cost-profiling"
+    feature = "edit-cost-profiling",
+    feature = "interactive-latency"
 ))]
 #[path = "../../../crates/mdedit-markdown/examples/support/phase8_fixture.rs"]
 mod phase8_fixture;
@@ -175,6 +180,8 @@ fn initial_document(live_preview_acceptance: bool) -> &'static str {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
+    #[cfg(feature = "interactive-latency")]
+    let interactive_run = interactive_run::Run::from_env()?;
     #[cfg(feature = "edit-cost-profiling")]
     if edit_costs::maybe_run()? {
         return Ok(());
@@ -182,7 +189,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     #[cfg(feature = "native-host-profiling")]
     native_profile::validate_environment()?;
     let event_loop = EventLoop::<AccessKitEvent>::with_user_event().build()?;
-    let mut app = Application::new(event_loop.create_proxy());
+    let mut app = Application::new(
+        event_loop.create_proxy(),
+        #[cfg(feature = "interactive-latency")]
+        interactive_run,
+    );
     event_loop.run_app(&mut app)?;
     #[cfg(feature = "native-host-profiling")]
     if env::var_os("MDEDIT_NATIVE_PIPE").is_some() {
@@ -194,15 +205,22 @@ fn main() -> Result<(), Box<dyn Error>> {
 struct Application {
     event_loop_proxy: EventLoopProxy<AccessKitEvent>,
     state: Option<WindowState>,
+    #[cfg(feature = "interactive-latency")]
+    interactive_run: Option<interactive_run::Run>,
     #[cfg(feature = "native-host-profiling")]
     native_profile: Option<native_profile::Driver>,
 }
 
 impl Application {
-    fn new(event_loop_proxy: EventLoopProxy<AccessKitEvent>) -> Self {
+    fn new(
+        event_loop_proxy: EventLoopProxy<AccessKitEvent>,
+        #[cfg(feature = "interactive-latency")] interactive_run: Option<interactive_run::Run>,
+    ) -> Self {
         Self {
             event_loop_proxy,
             state: None,
+            #[cfg(feature = "interactive-latency")]
+            interactive_run,
             #[cfg(feature = "native-host-profiling")]
             native_profile: None,
         }
@@ -245,6 +263,8 @@ impl ApplicationHandler<AccessKitEvent> for Application {
             window,
             event_loop,
             accessibility_adapter,
+            #[cfg(feature = "interactive-latency")]
+            self.interactive_run.take(),
             #[cfg(feature = "native-host-profiling")]
             self.native_profile
                 .as_ref()
@@ -264,6 +284,8 @@ impl ApplicationHandler<AccessKitEvent> for Application {
             return;
         };
 
+        #[cfg(feature = "interactive-latency")]
+        let observed_input = interactive_run::ObservedInput::begin(state, &event);
         state
             .accessibility_adapter
             .process_event(&state.window, &event);
@@ -321,6 +343,10 @@ impl ApplicationHandler<AccessKitEvent> for Application {
             WindowEvent::RedrawRequested => {
                 state.mark_latency_redraw_received();
                 let continue_drag_scroll = state.continue_drag_auto_scroll();
+                #[cfg(feature = "interactive-latency")]
+                if continue_drag_scroll && let Some(run) = &mut state.interactive_run {
+                    run.capture.invalidate();
+                }
                 let render_result = state.render();
                 state.finish_latency_probe();
                 if let Err(error) = render_result {
@@ -331,6 +357,11 @@ impl ApplicationHandler<AccessKitEvent> for Application {
                 }
             }
             _ => {}
+        }
+
+        #[cfg(feature = "interactive-latency")]
+        if let Some(observed_input) = observed_input {
+            observed_input.finish(state);
         }
     }
 
@@ -380,6 +411,8 @@ struct WindowState {
     session: EditorSession,
     live_preview: LivePreviewState,
     trace_capture: Option<TraceCapture>,
+    #[cfg(feature = "interactive-latency")]
+    interactive_run: Option<interactive_run::Run>,
     clipboard: Option<Clipboard>,
     modifiers: ModifiersState,
     cursor_position: PhysicalPosition<f64>,
@@ -416,6 +449,7 @@ impl WindowState {
         window: Arc<Window>,
         event_loop: &ActiveEventLoop,
         accessibility_adapter: AccessKitAdapter,
+        #[cfg(feature = "interactive-latency")] mut interactive_run: Option<interactive_run::Run>,
         #[cfg(feature = "native-host-profiling")] native_source: Option<&str>,
     ) -> Self {
         let physical_size = window.inner_size();
@@ -513,6 +547,10 @@ impl WindowState {
         let initial_document = initial_document(live_preview_acceptance);
         #[cfg(feature = "native-host-profiling")]
         let initial_document = native_source.unwrap_or(initial_document);
+        #[cfg(feature = "interactive-latency")]
+        let interactive_source = interactive_run.as_ref().map(interactive_run::Run::source);
+        #[cfg(feature = "interactive-latency")]
+        let initial_document = interactive_source.as_deref().unwrap_or(initial_document);
         if live_preview_acceptance {
             eprintln!("[mdedit-ime-lab] live preview acceptance fixture enabled");
         }
@@ -534,6 +572,18 @@ impl WindowState {
                 .unwrap_or(TextSize::new(0))
         } else {
             session.document().len().expect("document length")
+        };
+        #[cfg(feature = "interactive-latency")]
+        let initial_caret = if let Some(run) = &mut interactive_run {
+            run.set_setup(
+                surface_config.width,
+                surface_config.height,
+                window.scale_factor(),
+                surface_config.present_mode,
+            );
+            interactive_run::fixture_caret(initial_document)
+        } else {
+            initial_caret
         };
         session.set_caret(Anchor::new(initial_caret, Affinity::After));
         let trace_capture = TraceCapture::from_env(&session);
@@ -557,6 +607,8 @@ impl WindowState {
             session,
             live_preview: LivePreviewState::new(),
             trace_capture,
+            #[cfg(feature = "interactive-latency")]
+            interactive_run,
             clipboard: Clipboard::new().ok(),
             modifiers: ModifiersState::empty(),
             cursor_position: PhysicalPosition::new(0.0, 0.0),
@@ -2169,6 +2221,11 @@ impl WindowState {
     }
 
     fn render(&mut self) -> Result<(), Box<dyn Error>> {
+        #[cfg(feature = "interactive-latency")]
+        let measured_frame = self
+            .interactive_run
+            .as_mut()
+            .map(|run| run.capture.begin_frame(Instant::now()));
         host_phase!("asset_ready", {
             self.image_widgets.drain_ready(&self.device, &self.queue);
             self.math_widgets
@@ -2493,6 +2550,10 @@ impl WindowState {
 
         host_phase!("queue_submit", self.queue.submit(Some(encoder.finish())));
         host_phase!("present", self.queue.present(frame));
+        #[cfg(feature = "interactive-latency")]
+        if let (Some(run), Some(measured_frame)) = (&mut self.interactive_run, measured_frame) {
+            run.capture.submit(measured_frame, Instant::now());
+        }
         #[cfg(feature = "native-host-profiling")]
         native_profile::presented(self);
         if text_prepared {
@@ -2560,6 +2621,12 @@ impl WindowState {
 impl Drop for WindowState {
     fn drop(&mut self) {
         self.prepare_for_window_teardown();
+        #[cfg(feature = "interactive-latency")]
+        if let Some(run) = self.interactive_run.take()
+            && let Err(error) = run.finish()
+        {
+            eprintln!("[mdedit-interactive] trace write failed: {error}");
+        }
     }
 }
 

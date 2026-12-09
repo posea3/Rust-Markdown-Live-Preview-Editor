@@ -56,6 +56,28 @@ jobs:
         run: cargo clippy -p mdedit-ime-lab --all-targets --features native-host-profiling -- -D warnings
       - name: Test native host profiling
         run: cargo test -p mdedit-ime-lab --features native-host-profiling
+      - name: Clippy interactive latency
+        run: cargo clippy -p mdedit-ime-lab --all-targets --features interactive-latency -- -D warnings
+      - name: Test interactive latency
+        run: cargo test -p mdedit-ime-lab --features interactive-latency
+      - name: Build Windows interactive lab
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/codex/phase-08-interactive-latency'
+        run: cargo build --release -p mdedit-ime-lab --features interactive-latency
+      - name: Package Windows interactive lab
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/codex/phase-08-interactive-latency'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory interactive-dist | Out-Null
+          Copy-Item target/release/mdedit-ime-lab.exe,scripts/profile-phase8-interactive.ps1,docs/phase-08-interactive-latency.md interactive-dist/
+          Copy-Item Cargo.lock interactive-dist/dependencies.lock
+          $env:GITHUB_SHA | Set-Content -LiteralPath interactive-dist/source-commit.txt
+      - name: Upload Windows interactive lab
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/codex/phase-08-interactive-latency'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdedit-interactive-windows-${{ github.sha }}
+          path: interactive-dist/
+          if-no-files-found: error
       - name: Native CPU protocol regressions
         run: pwsh -NoProfile -File ./scripts/tests/phase8-native.ps1
       - name: Native CPU artifact provenance regressions

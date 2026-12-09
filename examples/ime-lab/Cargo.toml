@@ -9,6 +9,8 @@ repository.workspace = true
 
 [features]
 native-host-profiling = []
+# Opt-in lab-only input-to-present submission measurements.
+interactive-latency = []
 # Headless example only: System request counters, without parser probes.
 allocation-profiling = ["dep:stats_alloc"]
 parse-allocation-profiling = ["allocation-profiling", "mdedit-markdown/parse-allocation-profiling"]
