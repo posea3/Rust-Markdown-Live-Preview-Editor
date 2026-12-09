@@ -51,6 +51,10 @@ mod profile;
 
 #[cfg(feature = "parse-allocation-profiling")]
 mod allocation;
+#[cfg(feature = "builder-assembly-profiling")]
+mod assembly;
+#[cfg(feature = "builder-assembly-profiling")]
+pub use assembly::{BuilderAssemblyMetric, BuilderAssemblyProfile};
 #[cfg(feature = "parse-allocation-profiling")]
 mod builder;
 #[cfg(feature = "parse-allocation-profiling")]
@@ -60,6 +64,18 @@ mod storage;
 #[cfg(all(test, feature = "parse-allocation-profiling"))]
 mod storage_shape_tests;
 
+macro_rules! assembly_work {
+    ($profile:expr, $scope:ident, $work:expr) => {{
+        #[cfg(feature = "builder-assembly-profiling")]
+        {
+            assembly::measure($profile, assembly::Scope::$scope, || $work)
+        }
+        #[cfg(not(feature = "builder-assembly-profiling"))]
+        {
+            $work
+        }
+    }};
+}
 macro_rules! builder_work {
     ($profile:expr, $scope:ident, $work:expr) => {{
         #[cfg(feature = "parse-allocation-profiling")]
@@ -183,6 +199,31 @@ pub fn build_prepared<'a>(
     )
 }
 
+/// Diagnostic only: the dedicated caller installs `stats_alloc::INSTRUMENTED_SYSTEM`.
+/// Prepared event storage and retained-tree destruction are outside these scopes.
+#[cfg(feature = "builder-assembly-profiling")]
+#[doc(hidden)]
+pub fn profile_prepared_builder<'a>(
+    revision: Revision,
+    source: &'a str,
+    events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
+) -> (SyntaxSnapshot, BuilderAssemblyProfile) {
+    let counters = assembly::Counters::default();
+    let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
+    let tree = buffered::build(
+        revision,
+        source,
+        events,
+        #[cfg(feature = "parse-allocation-profiling")]
+        None,
+        #[cfg(feature = "parse-allocation-profiling")]
+        None,
+        Some(&counters),
+    );
+    let total = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
+    (tree, counters.finish(total))
+}
+
 #[cfg(any(test, not(feature = "parse-allocation-profiling")))]
 fn build_snapshot<'a>(
     revision: Revision,
@@ -230,6 +271,8 @@ fn build_snapshot_impl<'a>(
             profile,
             #[cfg(feature = "parse-allocation-profiling")]
             builder_profile,
+            #[cfg(feature = "builder-assembly-profiling")]
+            None,
         )
     }
 }
@@ -380,6 +423,7 @@ fn checked_range(source: &str, range: Range<usize>) -> Option<TextRange> {
     TextRange::new(start, end).ok()
 }
 
+#[cfg_attr(feature = "builder-stack-labels", inline(never))]
 fn node_from_tag(
     tag: Tag<'_>,
     range: TextRange,
@@ -499,6 +543,7 @@ fn node_from_tag(
     }
 }
 
+#[cfg_attr(feature = "builder-stack-labels", inline(never))]
 fn node_from_event(
     event: Event<'_>,
     range: TextRange,

@@ -127,6 +127,7 @@ impl SyntaxNode {
         }
     }
 
+    #[cfg_attr(feature = "builder-stack-labels", inline(never))]
     pub(crate) fn with_metadata(mut self, metadata: SyntaxMetadata) -> Self {
         self.common_metadata = CommonMetadata::classify(&metadata);
         self.metadata = if self.common_metadata != CommonMetadata::None
@@ -145,6 +146,7 @@ impl SyntaxNode {
         self
     }
 
+    #[cfg_attr(feature = "builder-stack-labels", inline(never))]
     pub(crate) fn push_child(&mut self, child: SyntaxNode) {
         if self.children.capacity() == 0 {
             // Most inline and leaf-block containers have one child. Keep wide

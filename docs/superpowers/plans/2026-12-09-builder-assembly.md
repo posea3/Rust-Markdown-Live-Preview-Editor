@@ -44,8 +44,8 @@
 
 **Interfaces:** profile_prepared_builder(revision,source,events) returns owned SyntaxSnapshot and fixed assembly stats; builder-stack-labels changes only cfg_attr inline boundaries. Request wire ASSEMBLY,1 binds source/options/events/tree and8 named stat rows. Native buckets use original consumer_native module and build tag.
 
-- [ ] Add failing scope reconciliation/real-tree parity/early-fallback cases and protocol/artifact/bucket models; observe RED.
-- [ ] Implement fixed disjoint frames/tag/leaf/shallow/deep/finish scopes, request producer and opt-in symbol boundaries. Validate all-feature/default compilation and ownership proof.
+- [x] Add failing scope reconciliation/real-tree parity/early-fallback cases and protocol/artifact/bucket models; observe RED.
+- [x] Implement fixed disjoint frames/tag/leaf/shallow/deep/finish scopes, request producer and opt-in symbol boundaries. Validate all-feature/default compilation and ownership proof.
 - [ ] Extend isolated fresh build/capture/replay pipeline for native control/labels and builder requests; preserve deadlines, lease, preflight failures and source/tool/PDB identities.
 - [ ] Freeze D, verify portable tools, collect4 native+9 request diagnosis captures. Record one source-level hypothesis after the evidence and commit prospective comparison before candidate code.
 
