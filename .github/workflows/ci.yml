@@ -304,6 +304,7 @@ jobs:
           ./scripts/tests/phase8-growth-copy-isolation.ps1
           ./scripts/tests/phase8-growth-copy-test-output.ps1
           ./scripts/tests/phase8-growth-copy-exit.ps1
+          ./scripts/tests/phase8-growth-copy-start.ps1
       - name: Growth copy acceptance models
         shell: pwsh
         run: |
@@ -311,12 +312,40 @@ jobs:
           ./scripts/tests/phase8-growth-copy-resources.ps1
           ./scripts/tests/phase8-growth-copy-lifetimes.ps1
           ./scripts/tests/phase8-growth-copy-table.ps1
+          ./scripts/tests/phase8-growth-copy-attempt-identity.ps1
       - name: Growth copy archive regressions
         shell: pwsh
         run: ./scripts/tests/phase8-growth-copy-audit.ps1
       - name: Growth copy canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-08-growth-copy/audit-evidence.ps1
+      - name: Second pass protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features node-access-diagnostics -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features node-access-diagnostics
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features mdedit-node-access-profiling,mdedit-profiling --test mdedit_node_access
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-secondpass-shared.ps1
+          ./scripts/tests/phase8-secondpass-protocol.ps1
+          ./scripts/tests/phase8-secondpass-artifact.ps1
+          ./scripts/tests/phase8-secondpass-start.ps1
+          ./scripts/tests/phase8-secondpass-observation.ps1
+      - name: Second pass acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-secondpass-acceptance.ps1
+          ./scripts/tests/phase8-secondpass-evidence-models.ps1
+          ./scripts/tests/phase8-secondpass-sampler.ps1
+          ./scripts/tests/phase8-secondpass-recovery.ps1
+      - name: Second pass archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-secondpass-audit.ps1
+      - name: Second pass canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-08-secondpass/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

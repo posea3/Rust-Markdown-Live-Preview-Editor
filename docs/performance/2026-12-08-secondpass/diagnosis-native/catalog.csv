@@ -1,0 +1,7 @@
+"sequence","fixture","route","cycle","variant","kind","directory","started_utc","status","error"
+"1","mixed-1mb","parse","0","baseline","symbol","native-01-baseline-mixed-1mb-parse","2026-12-08T10:26:50.8735230+00:00","completed",""
+"2","mixed-1mb","constructor","0","baseline","symbol","native-02-baseline-mixed-1mb-constructor","2026-12-08T10:27:02.0502628+00:00","completed",""
+"3","mixed-1mb","events","0","baseline","symbol","native-03-baseline-mixed-1mb-events","2026-12-08T10:27:10.1758014+00:00","completed",""
+"4","mixed-10mb","parse","0","baseline","symbol","native-04-baseline-mixed-10mb-parse","2026-12-08T10:27:18.4942834+00:00","completed",""
+"5","mixed-10mb","constructor","0","baseline","symbol","native-05-baseline-mixed-10mb-constructor","2026-12-08T10:28:03.2283535+00:00","completed",""
+"6","mixed-10mb","events","0","baseline","symbol","native-06-baseline-mixed-10mb-events","2026-12-08T10:28:25.3571205+00:00","completed",""

@@ -44,3 +44,6 @@ docs/performance/2026-12-07-stack-cpu/** -text whitespace=cr-at-eol,-blank-at-eo
 scripts/phase8-stack-inventory.json -text whitespace=cr-at-eol
 docs/performance/2026-12-08-growth-copy/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 scripts/phase8-growth-copy-inventory.json -text whitespace=cr-at-eol
+
+docs/performance/2026-12-08-secondpass/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+scripts/phase8-secondpass-inventory.json -text whitespace=cr-at-eol

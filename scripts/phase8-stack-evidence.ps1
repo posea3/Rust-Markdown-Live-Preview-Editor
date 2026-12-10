@@ -32,7 +32,7 @@ function Assert-Phase8StackInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Stack archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Stack archive ancestor differs'}
  $file=Join-Path $PSScriptRoot phase8-stack-inventory.json
- if((Get-FileHash $file).Hash-cne '709A5A1D96F2D80419EF91EBB51E949DC4808964B8FAEBB644185149C76F007C'){throw 'Stack fixed policy differs'}
+ if((Get-FileHash $file).Hash-cne '9A5BE0D4733DD3D7276FC27F02C16D99DA8D8C96EAAD3387981CE3C18617C760'){throw 'Stack fixed policy differs'}
  $p=Get-Content $file -Raw|ConvertFrom-Json -AsHashtable
  $m=Get-Content (Join-Path $root raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@()
@@ -44,8 +44,14 @@ function Assert-Phase8StackInventory {
  foreach($key in $p.current_tools.Keys){$bytes=[IO.File]::ReadAllBytes((Join-Path $repo $key));if($p.current_tools[$key]-cnotin @(Get-Phase8IdentityHashes $bytes)){throw 'Stack current tool identity differs'}}
  $p
 }
+function Assert-Phase8StackNativeProducerPaths {
+ param([string]$Target,[string]$Output,[string]$ProducerName)
+ if($ProducerName-cnotin @('stack_cpu_profile','secondpass_cpu')){throw 'Native producer name differs'}
+ $suffix='/producer/'+$ProducerName+'.exe'
+ if(-not $Target.EndsWith($suffix,[StringComparison]::Ordinal)-or $Output-cne ('/o:'+$Target.Substring(0,$Target.Length-$suffix.Length)+'/profile.sleepy')){throw 'Native target/output path differs'}
+}
 function Read-Phase8StackNative {
- param([string]$Directory,$Capture,$Process,$Result,[string]$ProfilerHash)
+ param([string]$Directory,$Capture,$Process,$Result,[string]$ProfilerHash,[ValidateSet('stack_cpu_profile','secondpass_cpu')][string]$ProducerName='stack_cpu_profile')
  $sampler=Get-Content (Join-Path $Directory sampler.json) -Raw|ConvertFrom-Json -AsHashtable
  if($sampler.exit_code-ne 0-or $Capture.profiler_sha256-cne $ProfilerHash-or $Capture.pdb_identity-cnotmatch '^[A-F0-9]{32}-[1-9][0-9]*$'-or $Capture.sample_seconds-ne 3-or $Capture.minimum_samples-ne 100-or [decimal]$Capture.minimum_tagged_seconds-ne 0.2D-or [decimal]$Capture.maximum_unresolved_fraction-ne 0.05D){throw 'Native sampler/producer/coverage identity differs'}
  $args=@($sampler.arguments);if($args.Count-ne 5-or $args[0]-cne ('/a:'+$Capture.pid)-or $args[2]-cne '/t:3'-or $args[3]-cne '/q'-or $args[4]-cne '/mt'){throw 'Native controlled PID/arguments differ'}
@@ -57,13 +63,13 @@ function Read-Phase8StackNative {
  }finally{$zip.Dispose()}
  $stats=[IO.File]::ReadAllLines((Join-Path $Directory Stats.txt))
  if($stats.Count-ne 4-or $stats[0]-cnotmatch '^Filename: (.+)$'){throw 'Native stats framing differs'};$target=$Matches[1].Replace('\','/')
- if(-not $target.EndsWith('/producer/stack_cpu_profile.exe',[StringComparison]::Ordinal)-or $args[1].Replace('\','/')-cne ('/o:'+$target.Substring(0,$target.Length-('/producer/stack_cpu_profile.exe').Length)+'/profile.sleepy')){throw 'Native target/output path differs'}
+ Assert-Phase8StackNativeProducerPaths $target $args[1].Replace('\','/') $ProducerName
  if($stats[1]-cnotmatch '^Duration: ([0-9.]+)$'){throw 'Native duration missing'};$duration=ConvertTo-Phase8StackWeight $Matches[1]
  if($duration-lt 2.5D-or $duration-gt 3.5D-or $stats[3]-cnotmatch '^Samples: ([0-9]+)$'-or [long]$Matches[1]-lt 100){throw 'Native sample/duration coverage differs'};$count=[long]$Matches[1]
- $s=Read-Phase8StackSamples ([IO.File]::ReadAllLines((Join-Path $Directory Symbols.txt))) ([IO.File]::ReadAllLines((Join-Path $Directory IPCounts.txt))) ([IO.File]::ReadAllLines((Join-Path $Directory Callstacks.txt))) $Capture.route stack_cpu_profile
+ $s=Read-Phase8StackSamples ([IO.File]::ReadAllLines((Join-Path $Directory Symbols.txt))) ([IO.File]::ReadAllLines((Join-Path $Directory IPCounts.txt))) ([IO.File]::ReadAllLines((Join-Path $Directory Callstacks.txt))) $Capture.route $ProducerName
  if($s.work_weight-lt 0.2D-or $s.unresolved_weight-gt 0.05D*$s.work_weight){throw 'Native tag/unresolved coverage differs'}
  $base=[ulong]$Capture.module_base;$end=$base+[ulong]$Capture.module_size
- foreach($f in $s.symbols.Values|Where-Object module -CEQ stack_cpu_profile){$address=[Convert]::ToUInt64($f.address.Substring(2),16);if($address-lt $base-or $address-ge $end){throw 'Native app address outside loaded module'}}
+ foreach($f in $s.symbols.Values|Where-Object module -CEQ $ProducerName){$address=[Convert]::ToUInt64($f.address.Substring(2),16);if($address-lt $base-or $address-ge $end){throw 'Native app address outside loaded module'}}
  [pscustomobject]@{variant=$Capture.variant;fixture=$Capture.fixture;route=$Capture.route;samples=$count;duration_seconds=$duration;total_seconds=$s.total_weight;tagged_seconds=$s.work_weight;other_seconds=$s.other_weight;growth_seconds=$s.growth_weight;heap_seconds=$s.heap_weight;copy_seconds=$s.copy_weight;unresolved_seconds=$s.unresolved_weight;rows=$s.rows;result=$Result}
 }
 function Read-Phase8StackArchive {

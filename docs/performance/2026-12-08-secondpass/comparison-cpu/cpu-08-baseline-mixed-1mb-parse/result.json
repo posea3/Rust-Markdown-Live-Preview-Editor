@@ -1,0 +1,27 @@
+{
+  "fixture": "mixed-1mb",
+  "route": "parse",
+  "policy": "optimized",
+  "mode": "cpu",
+  "iterations": 16,
+  "warmups": 1,
+  "work_wall_ns": 1057316600,
+  "user_ns": 828125000.0,
+  "kernel_ns": 187500000.0,
+  "process_ns": 1015625000.0,
+  "collector_elapsed_ns": 2029974400,
+  "observed_peak_working_set_bytes": 37613568,
+  "requests": 0,
+  "bytes_allocated": 0,
+  "syntax_digest": "16751308431504266975",
+  "growth": null,
+  "census": null,
+  "event_proof": {
+    "options": "36254",
+    "events": 284460,
+    "ends": 86200,
+    "digest": "9636073198472685358",
+    "access": null
+  },
+  "variant": "baseline"
+}

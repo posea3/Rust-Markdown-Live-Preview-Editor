@@ -1,0 +1,11 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.52s
+     Running tests\mdedit_node_access.rs (vendor\pulldown-cmark\target\debug\deps\mdedit_node_access-7f087eafaf878963.exe)
+
+running 3 tests
+test diagnostic_parser_keeps_send ... ok
+test end_events_need_only_one_item_and_one_sibling_shared_request ... ok
+test constructor_and_second_pass_accesses_keep_the_exact_event_stream ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

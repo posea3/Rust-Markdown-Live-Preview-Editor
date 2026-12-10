@@ -81,7 +81,7 @@ function ConvertTo-Phase8StackWeight {
  $n
 }
 function Read-Phase8StackSamples {
- param([string[]]$Symbols,[string[]]$Counts,[string[]]$Stacks,[ValidateSet('parse','constructor')][string]$Route,[string]$Module)
+ param([string[]]$Symbols,[string[]]$Counts,[string[]]$Stacks,[ValidateSet('parse','constructor','events')][string]$Route,[string]$Module)
  $map=@{}
  foreach($line in $Symbols){
   if($line-cnotmatch '^(0x[0-9a-fA-F]+) "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)" ([0-9]+)$'){throw 'Stack symbol framing invalid'}
@@ -94,7 +94,7 @@ function Read-Phase8StackSamples {
  $tolerance=0.000001D*[Math]::Max(1D,$total)*[Math]::Max(1,$Counts.Count+$Stacks.Count)
  if($total-le 0-or [Math]::Abs($sum-$total)-gt $tolerance){throw 'Stack IP total differs'}
  $work=0D;$other=0D;$growth=0D;$heap=0D;$copy=0D;$unknown=0D;$stackSum=0D;$byIp=@{};$rows=@()
- $tag='mdedit_stack_'+$(if($Route-ceq 'parse'){'parse'}else{'constructor'})+'_work'
+ $tag='mdedit_stack_'+$Route+'_work'
  foreach($line in $Stacks){
   $p=$line-split ' ';if($p.Count-lt 2){throw 'Stack row framing invalid'};$w=ConvertTo-Phase8StackWeight $p[0];$frames=@()
   foreach($a0 in $p[1..($p.Count-1)]){$a=$a0.ToLowerInvariant();if(-not $map.ContainsKey($a)){throw 'Unknown stack address'};$frames+=@($map[$a])}

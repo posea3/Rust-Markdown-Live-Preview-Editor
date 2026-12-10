@@ -1,0 +1,7 @@
+"sequence","fixture","route","cycle","variant","kind","iterations","warmups","directory"
+"1","mixed-1mb","parse","0","baseline","symbol","64","1","native-01-baseline-mixed-1mb-parse"
+"2","mixed-1mb","constructor","0","baseline","symbol","64","1","native-02-baseline-mixed-1mb-constructor"
+"3","mixed-1mb","events","0","baseline","symbol","64","1","native-03-baseline-mixed-1mb-events"
+"4","mixed-10mb","parse","0","baseline","symbol","64","1","native-04-baseline-mixed-10mb-parse"
+"5","mixed-10mb","constructor","0","baseline","symbol","64","1","native-05-baseline-mixed-10mb-constructor"
+"6","mixed-10mb","events","0","baseline","symbol","64","1","native-06-baseline-mixed-10mb-events"

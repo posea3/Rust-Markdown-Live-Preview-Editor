@@ -88,8 +88,12 @@ pub mod utils;
 mod entities;
 mod firstpass;
 mod linklabel;
+#[cfg(feature = "mdedit-node-access-profiling")]
+mod mdedit_access;
 #[cfg(feature = "mdedit-copy-profiling")]
 mod mdedit_copy;
+#[cfg(feature = "mdedit-node-access-profiling")]
+pub use mdedit_access::NodeAccessProfile;
 #[cfg(feature = "mdedit-profiling")]
 mod mdedit_profile;
 #[cfg(feature = "mdedit-storage-profiling")]

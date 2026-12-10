@@ -354,6 +354,13 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
         self.tree.growth_profile()
     }
 
+    /// Logical TreeIndex requests so far, excluding direct backing operations.
+    /// Counter-enabled timings are diagnostic, not ordinary CPU measurements.
+    #[cfg(feature = "mdedit-node-access-profiling")]
+    pub fn mdedit_node_access_profile(&self) -> crate::NodeAccessProfile {
+        self.tree.node_access_profile()
+    }
+
     /// Returns a reference to the internal `RefDefs` object, which provides access
     /// to the internal map of reference definitions.
     pub fn reference_definitions(&self) -> &RefDefs<'_> {
@@ -2333,6 +2340,11 @@ pub struct OffsetIter<'a, F = DefaultBrokenLinkCallback> {
 }
 
 impl<'a, F: BrokenLinkCallback<'a>> OffsetIter<'a, F> {
+    /// Logical requests accumulated by the constructor and event iterator.
+    #[cfg(feature = "mdedit-node-access-profiling")]
+    pub fn mdedit_node_access_profile(&self) -> crate::NodeAccessProfile {
+        self.inner.tree.node_access_profile()
+    }
     /// Returns a reference to the internal reference definition tracker.
     pub fn reference_definitions(&self) -> &RefDefs<'_> {
         self.inner.reference_definitions()

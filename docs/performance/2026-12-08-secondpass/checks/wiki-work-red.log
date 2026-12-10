@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-fdb25728db2546e9.exe)
+
+running 1 test
+test obsidian::tests::wiki_scanner_logical_search_work_is_bounded_on_long_lines ... FAILED
+
+failures:
+
+---- obsidian::tests::wiki_scanner_logical_search_work_is_bounded_on_long_lines stdout ----
+
+thread 'obsidian::tests::wiki_scanner_logical_search_work_is_bounded_on_long_lines' panicked at crates\mdedit-markdown\src\obsidian.rs:734:9:
+logical search byte bounds exceeded: [("ordinary", 3166208, 147556), ("nested", 3166219, 73948), ("protected-nested", 3167249, 73996)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    obsidian::tests::wiki_scanner_logical_search_work_is_bounded_on_long_lines
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.94s
+
+error: test failed, to rerun pass `-p mdedit-markdown --lib`

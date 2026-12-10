@@ -44,6 +44,7 @@ repository = "https://github.com/raphlinus/pulldown-cmark"
 mdedit-profiling = []
 mdedit-storage-profiling = []
 mdedit-copy-profiling = []
+mdedit-node-access-profiling = []
 mdedit-allocation-profiling = ["dep:stats_alloc"]
 default = [
     "getopts",
@@ -155,6 +156,11 @@ optional = true
 name = "mdedit_allocations"
 path = "tests/mdedit_allocations.rs"
 required-features = ["mdedit-allocation-profiling"]
+
+[[test]]
+name = "mdedit_node_access"
+path = "tests/mdedit_node_access.rs"
+required-features = ["mdedit-node-access-profiling"]
 
 [dev-dependencies.bincode]
 version = "1.3.1"

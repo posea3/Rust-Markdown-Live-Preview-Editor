@@ -20,7 +20,7 @@ function Assert-Phase8GrowthCopyInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Growth/copy archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Growth/copy archive ancestor differs'}
  $policy=Join-Path $PSScriptRoot phase8-growth-copy-inventory.json
- if((Get-FileHash $policy).Hash-cne '6A5F4A8FA12ABF1961085E4895FC8A7C1786E11A8C330A1DA1EC164A0A7F42B8'){throw 'Growth/copy fixed policy differs'}
+ if((Get-FileHash $policy).Hash-cne 'E32F4C59705BBD53ED3C015891739E5A8AC0603CCBF7DAF4F322DACF6ACC2546'){throw 'Growth/copy fixed policy differs'}
  $p=Get-Content $policy -Raw|ConvertFrom-Json -AsHashtable;$m=Get-Content (Join-Path $root raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@()
  while($queue.Count){foreach($f in Get-ChildItem -LiteralPath $queue.Dequeue() -Force){if($f.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Growth/copy archive linked child'};if($f.PSIsContainer){$queue.Enqueue($f.FullName)}else{$files+=@([IO.Path]::GetRelativePath($root,$f.FullName).Replace('\','/'))}}}
@@ -58,7 +58,7 @@ function Read-Phase8GrowthCopyArchive {
  $tools=Get-Content (Join-Path $Directory native-tools.json) -Raw|ConvertFrom-Json -AsHashtable
  foreach($a in $p.attempts){
   $d=Join-Path $Directory $a.directory;$c=Get-Content (Join-Path $d capture.json) -Raw|ConvertFrom-Json -AsHashtable;$process=Get-Content (Join-Path $d process.json) -Raw|ConvertFrom-Json -AsHashtable;$b=$builds[$a.build]
-  if(-not $ids.Add([string]$c.run_id)-or -not $lives.Add(($c.pid.ToString()+'/'+$process.process_creation_100ns))){throw 'Growth/copy duplicate process/run'}
+  Register-Phase8GrowthCopyAttemptIdentity ([string]$c.run_id) ([long]$c.pid) ([long]$process.process_creation_100ns) ($a.status-ceq 'failed') $ids $lives
   if($c.variant-cne $a.variant-or $c.source_commit-cne $b.runtime_commit-or $c.binary_sha256-cne $b.binary_sha256-or $c.controller_commit-cne $a.controller_commit-or $c.fixture-cne $a.fixture-or $c.route-cne $a.route-or $c.kind-cne $b.kind){throw 'Growth/copy capture/build/work identity differs'}
   if($a.status-ceq 'failed'){if($process.status-cnotin @('failed','completed')-or -not $a.error){throw 'Growth/copy retained failure differs'};continue}
   if($a.status-cnotin @('completed','recovered','excluded')){throw 'Growth/copy attempt outcome differs'}

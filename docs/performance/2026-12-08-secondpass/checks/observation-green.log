@@ -1,0 +1,4 @@
+PASS: live READY observation preserves peak memory before short target exit
+PASS: 16 second-pass explicit wire/tag/producer cases
+PASS: 28 second-pass strict proof/access/schedule cases
+PASS: 25 second-pass exact artifact feature/recipe cases

@@ -1,0 +1,86 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\vendor\pulldown-cmark)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.44s
+     Running unittests src\lib.rs (vendor\pulldown-cmark\target\debug\deps\pulldown_cmark-2aa5180611c6f1b7.exe)
+
+running 69 tests
+test linklabel::test::return_carriage_linefeed_ok ... ok
+test linklabel::test::whitespace_normalization ... ok
+test mdedit_access::tests::counters_saturate_report_overflow_and_clone_independently ... ok
+test mdedit_copy::tests::explicit_reserve_and_push_calls_are_separate_saturating_wall_observations ... ok
+test mdedit_copy::tests::relocation_distinguishes_in_place_and_marks_overflow ... ok
+test parse::test::another_emphasis_panic ... ok
+test parse::test::body_size ... ok
+test parse::test::broken_links_called_only_once ... ok
+test parse::test::code_block_kind_check_fenced ... ok
+test firstpass::mdedit_scan_tests::dispatch_preserves_short_tails_empty_input_and_bounded_skips ... ok
+test parse::test::code_block_kind_check_indented ... ok
+test parse::test::common_lifetime_patterns_allowed ... ok
+test parse::test::current_event_preserves_owned_table_metadata_and_utf8_ranges_before_advancing ... ok
+test parse::test::footnote_offsets ... ok
+test parse::test::footnote_offsets_exclamation ... ok
+test parse::test::inline_html_inside_blockquote ... ok
+test parse::test::issue_1030 ... ok
+test parse::test::issue_1095 ... ok
+test parse::test::issue_1084 ... ok
+test parse::test::issue_1142_deflist_offset_is_char_boundary ... ok
+test parse::test::issue_1154 ... ok
+test parse::test::issue_283 ... ok
+test parse::test::issue_289 ... ok
+test parse::test::issue_305 ... ok
+test parse::test::issue_303 ... ok
+test parse::test::issue_306 ... ok
+test parse::test::issue_311 ... ok
+test parse::test::issue_319 ... ok
+test parse::test::issue_313 ... ok
+test parse::test::issue_320 ... ok
+test parse::test::lone_hashtag ... ok
+test parse::test::lots_of_backslashes ... ok
+test parse::test::node_size ... ok
+test parse::test::offset_iter ... ok
+test parse::test::offset_iter_issue_378 ... ok
+test parse::test::offset_iter_issue_404 ... ok
+test parse::test::ref_defs ... ok
+test parse::test::reference_link_offsets ... ok
+test parse::test::simple_broken_link_callback ... ok
+test parse::test::table_cell_span ... ok
+test parse::test::single_open_fish_bracket ... ok
+test parse::test::table_offset ... ok
+test parse::test::wikilink_has_pothole ... ok
+test parse::test::wikilink_no_event_blowup ... ok
+test puncttable::tests::test_ascii ... ok
+test puncttable::tests::test_unicode ... ok
+test scanners::test::bad_emails ... ok
+test scanners::test::good_emails ... ok
+test scanners::test::overflow_by_addition ... ok
+test scanners::test::overflow_list ... ok
+test strings::test_special_string::cow_char_to_cow_str ... ok
+test strings::test_special_string::cow_str_to_cow ... ok
+test strings::test_special_string::cow_str_to_string ... ok
+test strings::test_special_string::cow_to_cow_str ... ok
+test strings::test_special_string::cowstr_char_to_string ... ok
+test strings::test_special_string::cowstr_size ... ok
+test strings::test_special_string::inlinestr_ascii ... ok
+test strings::test_special_string::inlinestr_fits_twentytwo ... ok
+test strings::test_special_string::inlinestr_not_fits_twentythree ... ok
+test strings::test_special_string::inlinestr_unicode ... ok
+test strings::test_special_string::max_inline_str_len_atleast_four ... ok
+test strings::test_special_string::small_boxed_str_clones_to_stack ... ok
+test tree::copy_tests::census_accounts_for_every_midpoint_growth_and_bounds_relocation ... ok
+test tree::storage_tests::midpoint_growth_bounds_capacity_and_preserves_every_index ... ok
+test tree::storage_tests::midpoint_growth_checks_unrepresentable_ceilings ... ok
+test utils::test::text_merge_empty_is_discarded ... ok
+test firstpass::mdedit_scan_tests::dispatch_matches_scalar_for_all_bytes_options_offsets_skips_and_breaks ... ok
+test utils::test::text_merge_stream_indent ... ok
+test utils::test::text_merge_with_offset_indent ... ok
+
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\mdedit_node_access.rs (vendor\pulldown-cmark\target\debug\deps\mdedit_node_access-751bd18711b653e8.exe)
+
+running 3 tests
+test diagnostic_parser_keeps_send ... ok
+test constructor_and_second_pass_accesses_keep_the_exact_event_stream ... ok
+test end_events_need_only_one_item_and_one_sibling_shared_request ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
