@@ -40,8 +40,8 @@
 **Files:** new pulldown/child_payload.rs and example child_requests.rs; Cargo.toml/lib/pulldown/buffered; leaf helper boundaries; tests/child_payload.rs; new scripts/*child-payload*.ps1 and protocol/artifact/native/shape/start models.
 **Interfaces:** profile_prepared_child_payload returns an owned tree and fixed16-row exclusive profile: frames,tag_payload,push_inline,spill_alloc,spill_grow,spill_push,deep_push,finish_empty,finish_single,finish_multi,finish_spilled,leaf_string,leaf_metadata,leaf_other,other,total. Child labels are separate from counter feature. CHILD,1 wire binds one build/source/options/event/tree and exact independent counts.
 
-- [ ] Test missing API/scopes first; expect RED. Add disjoint scope accounting and real default tree/ownership/fallback/deep/wide tests; expect GREEN.
-- [ ] Extend exact feature/recipe/argument/artifact/PDB/control/metadata-dense batch and nearest-frame checks. Test malformed wire, counters in CPU builds, no-op counts and bucket residuals; expect GREEN.
+- [x] Test missing API/scopes first; expect RED. Add disjoint scope accounting and real default tree/ownership/fallback/deep/wide tests; expect GREEN.
+- [x] Extend exact feature/recipe/argument/artifact/PDB/control/metadata-dense batch and nearest-frame checks. Test malformed wire, counters in CPU builds, no-op counts and bucket residuals; expect GREEN.
 - [ ] Add independent event/depth/shape and leaf-kind authority, one-window/guard/failure/exclusion replay models. Freeze D; verify portable tool pins; capture15 diagnoses in order with complete records.
 
 ### Task3: One candidate, evidence and delivery

@@ -1,6 +1,8 @@
 //! Bounded child buffers; frames deeper than the window keep the original Vec path.
 #[cfg(feature = "builder-assembly-profiling")]
 use super::assembly;
+#[cfg(feature = "child-payload-profiling")]
+use super::child_payload;
 use super::{
     Event, OpenNode, Range, RawFallbackReason, Revision, SyntaxKind, SyntaxNode, SyntaxSnapshot,
     TextRange, TextSize, checked_range, node_from_event, node_from_tag,
@@ -18,6 +20,34 @@ struct Children {
     spilled: Vec<SyntaxNode>,
 }
 impl Children {
+    #[cfg(feature = "child-payload-profiling")]
+    fn push_scope(&self) -> child_payload::Scope {
+        use child_payload::Scope::*;
+        if self.spilled.capacity() != 0 {
+            if self.spilled.len() == self.spilled.capacity() {
+                SpillGrow
+            } else {
+                SpillPush
+            }
+        } else if self.len < INLINE {
+            PushInline
+        } else {
+            SpillAlloc
+        }
+    }
+    #[cfg(feature = "child-payload-profiling")]
+    fn finish_scope(&self) -> child_payload::Scope {
+        use child_payload::Scope::*;
+        if self.spilled.capacity() != 0 {
+            FinishSpilled
+        } else {
+            match self.len {
+                0 => FinishEmpty,
+                1 => FinishSingle,
+                _ => FinishMulti,
+            }
+        }
+    }
     #[cfg_attr(feature = "builder-stack-labels", inline(never))]
     fn push(&mut self, child: SyntaxNode, midpoint: bool) {
         if self.spilled.capacity() != 0 {
@@ -53,10 +83,8 @@ impl Children {
         if self.spilled.capacity() != 0 {
             return self.spilled;
         }
-        let mut values = Vec::with_capacity(self.len);
-        for value in &mut self.inline[..self.len] {
-            values.push(value.take().expect("buffered child exists"));
-        }
+        let mut values = finish_vec_allocate(self.len);
+        finish_vec_transfer(&mut self.inline[..self.len], &mut values);
         values
     }
 
@@ -66,10 +94,8 @@ impl Children {
         if self.spilled.capacity() != 0 {
             return std::mem::take(&mut self.spilled);
         }
-        let mut values = Vec::with_capacity(len);
-        for slot in &mut self.inline[..len] {
-            values.push(slot.take().expect("buffered child exists"));
-        }
+        let mut values = finish_vec_allocate(len);
+        finish_vec_transfer(&mut self.inline[..len], &mut values);
         values
     }
 
@@ -83,6 +109,19 @@ impl Children {
     }
 }
 
+#[cfg_attr(feature = "child-payload-stack-labels", inline(never))]
+#[cfg_attr(not(feature = "child-payload-stack-labels"), inline(always))]
+fn finish_vec_allocate(len: usize) -> Vec<SyntaxNode> {
+    Vec::with_capacity(len)
+}
+#[cfg_attr(feature = "child-payload-stack-labels", inline(never))]
+#[cfg_attr(not(feature = "child-payload-stack-labels"), inline(always))]
+fn finish_vec_transfer(slots: &mut [Option<SyntaxNode>], values: &mut Vec<SyntaxNode>) {
+    for slot in slots {
+        values.push(slot.take().expect("buffered child exists"));
+    }
+}
+
 pub(super) fn build<'a>(
     revision: Revision,
     source: &'a str,
@@ -90,6 +129,7 @@ pub(super) fn build<'a>(
     #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
     #[cfg(feature = "parse-allocation-profiling")] builder_profile: Option<&builder::Counters>,
     #[cfg(feature = "builder-assembly-profiling")] assembly_profile: Option<&assembly::Counters>,
+    #[cfg(feature = "child-payload-profiling")] detail_profile: Option<&child_payload::Counters>,
 ) -> SyntaxSnapshot {
     let legacy_finish = {
         #[cfg(feature = "cost-profiling")]
@@ -197,7 +237,11 @@ pub(super) fn build<'a>(
                         builder_work!(
                             builder_profile,
                             Children,
-                            children[depth].finish_policy(legacy_finish)
+                            child_work!(
+                                detail_profile,
+                                children[depth].finish_scope(),
+                                children[depth].finish_policy(legacy_finish)
+                            )
                         )
                     );
                     open.node = open.node.with_children(values);
@@ -219,7 +263,9 @@ pub(super) fn build<'a>(
                             leaf,
                             range,
                             #[cfg(feature = "parse-allocation-profiling")]
-                            profile
+                            profile,
+                            #[cfg(feature = "child-payload-profiling")]
+                            detail_profile
                         )
                     )
                 )
@@ -231,7 +277,11 @@ pub(super) fn build<'a>(
                 assembly_work!(
                     assembly_profile,
                     ShallowPush,
-                    children[depth].push(child, depth >= 8)
+                    child_work!(
+                        detail_profile,
+                        children[depth].push_scope(),
+                        children[depth].push(child, depth >= 8)
+                    )
                 );
             } else {
                 assembly_work!(
@@ -260,7 +310,11 @@ pub(super) fn build<'a>(
         builder_work!(
             builder_profile,
             Children,
-            children[0].finish_policy(legacy_finish)
+            child_work!(
+                detail_profile,
+                children[0].finish_scope(),
+                children[0].finish_policy(legacy_finish)
+            )
         )
     );
     SyntaxSnapshot::parsed(revision, source_len, root.with_children(values))
@@ -340,6 +394,8 @@ mod tests {
                 None,
                 #[cfg(feature = "builder-assembly-profiling")]
                 None,
+                #[cfg(feature = "child-payload-profiling")]
+                None,
             );
             assert_eq!(old.status(), new.status());
             assert_eq!(old.root(), new.root());
@@ -405,6 +461,8 @@ mod tests {
                     #[cfg(feature = "parse-allocation-profiling")]
                     None,
                     #[cfg(feature = "builder-assembly-profiling")]
+                    None,
+                    #[cfg(feature = "child-payload-profiling")]
                     None,
                 );
                 assert_eq!(old.root(), new.root());
