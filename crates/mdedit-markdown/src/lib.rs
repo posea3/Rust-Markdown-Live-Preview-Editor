@@ -53,6 +53,9 @@ pub use obsidian::{
 };
 pub use parser::MarkdownParser;
 pub use pulldown::PulldownCmarkParser;
+#[cfg(feature = "consumer-kernel")]
+#[doc(hidden)]
+pub use pulldown::build_prepared;
 pub use reconcile::{
     ParseConfigEpoch, ParseDiscardReason, ParseReconcileError, ParseReconcileOutcome,
     ParseReconciler, ParseRequestId, ParseTicket,

@@ -1,0 +1,23 @@
+{
+  "rustc": [
+    "rustc 1.90.0 (1159e78c4 2025-09-14)",
+    "binary: rustc",
+    "commit-hash: 1159e78c4747b02ef996e55082b704c09b970588",
+    "commit-date: 2025-09-14",
+    "host: x86_64-pc-windows-msvc",
+    "release: 1.90.0",
+    "LLVM version: 20.1.8"
+  ],
+  "os": "Microsoft Windows 10.0.26200",
+  "lock": "A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87",
+  "architecture": "X64",
+  "cpu": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz",
+  "schema": 1,
+  "client_date": "2026-12-09",
+  "baseline": "5633f097317d0b7155ffd88d0ad8a96b1c49f1d6",
+  "cargo": [
+    "cargo 1.90.0 (840b83a10 2025-07-30)"
+  ],
+  "powershell": "7.6.9",
+  "logical_processors": 4
+}

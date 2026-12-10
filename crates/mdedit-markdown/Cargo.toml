@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [features]
+consumer-kernel = []
 request-profiling = ["dep:stats_alloc"]
 payload-diagnostics = []
 node-access-diagnostics = ["pulldown-cmark/mdedit-node-access-profiling"]
@@ -53,6 +54,11 @@ test = true
 [[example]]
 name = "secondpass_cpu"
 test = true
+
+[[example]]
+name = "consumer_cpu"
+test = true
+required-features = ["consumer-kernel"]
 
 [[example]]
 name = "secondpass_access"

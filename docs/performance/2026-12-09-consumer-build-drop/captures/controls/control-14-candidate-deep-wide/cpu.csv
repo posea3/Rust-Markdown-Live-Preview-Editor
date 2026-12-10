@@ -1,0 +1,3 @@
+"point","run_id","user_100ns","kernel_100ns","observer_tick","iteration"
+"READY","bf2b4d95af81467eace69eb28be53946","937500","468750","3892699273484","1"
+"END","bf2b4d95af81467eace69eb28be53946","14687500","4375000","3892717320169","1"

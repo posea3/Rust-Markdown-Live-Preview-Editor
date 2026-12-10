@@ -10,9 +10,17 @@ function Get-Phase8StackAllocationComparison {
   foreach($r in @($a,$b)){if($r.mode-cne 'allocation'-or $r.iterations-ne 1-or -not $r.census){throw 'Stack allocation work/census differs'}}
   if($a.syntax_digest-cne $b.syntax_digest){$reasons+="$fixture syntax differs"}
   if($b.requests-gt $a.requests-or $b.bytes_allocated-gt $a.bytes_allocated){$reasons+="$fixture allocation increased"}
-  $left=(@($a.census.head[3..13])-join ',')+'|'+(($a.census.strings|ForEach-Object {$_[3..7]-join ','})-join '|')+'|'+(($a.census.children|ForEach-Object {$_[3..8]-join ','})-join '|')
-  $right=(@($b.census.head[3..13])-join ',')+'|'+(($b.census.strings|ForEach-Object {$_[3..7]-join ','})-join '|')+'|'+(($b.census.children|ForEach-Object {$_[3..8]-join ','})-join '|')
-  if($left-cne $right){$reasons+="$fixture public/private backing differs"}
+  # Values/counts/layout stay equal; each retained backing budget may decrease.
+  foreach($i in 3,6,7,8,10,11,12){if($a.census.head[$i]-cne $b.census.head[$i]){$reasons+="$fixture census value/count/layout differs"}}
+  foreach($i in 4,5,9,13){if([decimal]$b.census.head[$i]-gt [decimal]$a.census.head[$i]){$reasons+="$fixture retained metadata/private backing increased"}}
+  foreach($i in 0..9){
+   if(($a.census.strings[$i][3..6]-join ',')-cne ($b.census.strings[$i][3..6]-join ',')){$reasons+="$fixture public String values/counts differ"}
+   if([decimal]$b.census.strings[$i][7]-gt [decimal]$a.census.strings[$i][7]){$reasons+="$fixture public String backing increased"}
+  }
+  foreach($i in 0..3){
+   if(($a.census.children[$i][3,4,5,7,8]-join ',')-cne ($b.census.children[$i][3,4,5,7,8]-join ',')){$reasons+="$fixture child values/counts differ"}
+   if([decimal]$b.census.children[$i][6]-gt [decimal]$a.census.children[$i][6]){$reasons+="$fixture child backing increased"}
+  }
   foreach($m in 'requests','bytes_allocated','user_ns','kernel_ns','process_ns','work_wall_ns','collector_elapsed_ns','observed_peak_working_set_bytes'){$av=[decimal]$a.$m;$bv=[decimal]$b.$m;$deltas+=@([pscustomobject]@{fixture=$fixture;cycle=0;metric=$m;baseline=$av;candidate=$bv;delta=$bv-$av;percent=$(if($av){100D*($bv/$av-1D)}else{$null})})}
  }
  [pscustomobject]@{accepted=($reasons.Count-eq 0);reasons=$reasons;deltas=$deltas;increases=@($deltas|Where-Object delta -GT 0)}
@@ -32,7 +40,7 @@ function Assert-Phase8StackInventory {
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Stack archive linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Stack archive ancestor differs'}
  $file=Join-Path $PSScriptRoot phase8-stack-inventory.json
- if((Get-FileHash $file).Hash-cne '9A5BE0D4733DD3D7276FC27F02C16D99DA8D8C96EAAD3387981CE3C18617C760'){throw 'Stack fixed policy differs'}
+ if((Get-FileHash $file).Hash-cne '00760C9BF9314D5966959918D59618EBD1A6F4660A7D4357EFC5853209DE59ED'){throw 'Stack fixed policy differs'}
  $p=Get-Content $file -Raw|ConvertFrom-Json -AsHashtable
  $m=Get-Content (Join-Path $root raw.manifest.json) -Raw|ConvertFrom-Json -AsHashtable
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@()
