@@ -56,6 +56,9 @@ pub use pulldown::PulldownCmarkParser;
 #[cfg(feature = "consumer-kernel")]
 #[doc(hidden)]
 pub use pulldown::build_prepared;
+#[cfg(feature = "builder-assembly-profiling")]
+#[doc(hidden)]
+pub use pulldown::{BuilderAssemblyMetric, BuilderAssemblyProfile, profile_prepared_builder};
 pub use reconcile::{
     ParseConfigEpoch, ParseDiscardReason, ParseReconcileError, ParseReconcileOutcome,
     ParseReconciler, ParseRequestId, ParseTicket,

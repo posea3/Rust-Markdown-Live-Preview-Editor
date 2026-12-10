@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "powershell": "7.6.9",
+  "scope": "Host environment observed before diagnosis",
+  "os": "Microsoft Windows 10.0.26200",
+  "logical_processors": 4,
+  "captured_utc": "2026-12-09T12:47:18.1416682+00:00",
+  "stopwatch_frequency": 10000000,
+  "processor": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz",
+  "architecture": "X64",
+  "native_tool_authority_sha256": "BFA331F7D6A8B4D9795096009CE9EA849318D9F06FCA73CE75571717C59E6954"
+}

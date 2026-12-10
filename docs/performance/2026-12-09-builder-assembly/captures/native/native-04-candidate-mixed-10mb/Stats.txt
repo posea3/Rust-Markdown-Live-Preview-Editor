@@ -1,0 +1,4 @@
+Filename: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-builder-assembly\captures\native\native-04-candidate-mixed-10mb\producer\consumer_native.exe
+Duration: 3.047
+Date: Wed Dec 09 22:16:05 2026
+Samples: 1204

@@ -1,4 +1,6 @@
 //! Bounded child buffers; frames deeper than the window keep the original Vec path.
+#[cfg(feature = "builder-assembly-profiling")]
+use super::assembly;
 use super::{
     Event, OpenNode, Range, RawFallbackReason, Revision, SyntaxKind, SyntaxNode, SyntaxSnapshot,
     TextRange, TextSize, checked_range, node_from_event, node_from_tag,
@@ -16,6 +18,7 @@ struct Children {
     spilled: Vec<SyntaxNode>,
 }
 impl Children {
+    #[cfg_attr(feature = "builder-stack-labels", inline(never))]
     fn push(&mut self, child: SyntaxNode, midpoint: bool) {
         if self.spilled.capacity() != 0 {
             // Newly buffered depths formerly used 4/8/16 Vec slots. Skip the
@@ -45,6 +48,7 @@ impl Children {
             self.spilled = values;
         }
     }
+    #[cfg_attr(feature = "builder-stack-labels", inline(never))]
     fn finish_legacy(mut self) -> Vec<SyntaxNode> {
         if self.spilled.capacity() != 0 {
             return self.spilled;
@@ -56,6 +60,7 @@ impl Children {
         values
     }
 
+    #[cfg_attr(feature = "builder-stack-labels", inline(never))]
     fn finish(&mut self) -> Vec<SyntaxNode> {
         let len = std::mem::take(&mut self.len);
         if self.spilled.capacity() != 0 {
@@ -68,6 +73,7 @@ impl Children {
         values
     }
 
+    #[cfg_attr(feature = "builder-stack-labels", inline(never))]
     fn finish_policy(&mut self, legacy: bool) -> Vec<SyntaxNode> {
         if legacy {
             std::mem::take(self).finish_legacy()
@@ -83,6 +89,7 @@ pub(super) fn build<'a>(
     events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
     #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
     #[cfg(feature = "parse-allocation-profiling")] builder_profile: Option<&builder::Counters>,
+    #[cfg(feature = "builder-assembly-profiling")] assembly_profile: Option<&assembly::Counters>,
 ) -> SyntaxSnapshot {
     let legacy_finish = {
         #[cfg(feature = "cost-profiling")]
@@ -107,13 +114,17 @@ pub(super) fn build<'a>(
     // Keep OpenNode and its heap Vec identical to the legacy baseline. Only a
     // fixed number of shallow frames use extra stack scratch.
     let mut children: [Children; DEPTH] = std::array::from_fn(|_| Children::default());
-    let mut stack = builder_work!(
-        builder_profile,
-        Stack,
-        vec![OpenNode {
-            node: SyntaxNode::new(SyntaxKind::Document, whole_range),
-            expected_end: None
-        }]
+    let mut stack = assembly_work!(
+        assembly_profile,
+        Frames,
+        builder_work!(
+            builder_profile,
+            Stack,
+            vec![OpenNode {
+                node: SyntaxNode::new(SyntaxKind::Document, whole_range),
+                expected_end: None
+            }]
+        )
     );
     for (event, byte_range) in events {
         #[cfg(feature = "cost-profiling")]
@@ -134,23 +145,31 @@ pub(super) fn build<'a>(
                     work.nodes += 1;
                 }
                 let expected_end = tag.to_end();
-                let node = builder_work!(
-                    builder_profile,
-                    Payload,
-                    node_from_tag(
-                        tag,
-                        range,
-                        #[cfg(feature = "parse-allocation-profiling")]
-                        profile
+                let node = assembly_work!(
+                    assembly_profile,
+                    TagPayload,
+                    builder_work!(
+                        builder_profile,
+                        Payload,
+                        node_from_tag(
+                            tag,
+                            range,
+                            #[cfg(feature = "parse-allocation-profiling")]
+                            profile
+                        )
                     )
                 );
-                builder_work!(
-                    builder_profile,
-                    Stack,
-                    stack.push(OpenNode {
-                        node,
-                        expected_end: Some(expected_end)
-                    })
+                assembly_work!(
+                    assembly_profile,
+                    Frames,
+                    builder_work!(
+                        builder_profile,
+                        Stack,
+                        stack.push(OpenNode {
+                            node,
+                            expected_end: Some(expected_end)
+                        })
+                    )
                 );
                 continue;
             }
@@ -172,10 +191,14 @@ pub(super) fn build<'a>(
                 }
                 let depth = stack.len();
                 if depth < DEPTH {
-                    let values = builder_work!(
-                        builder_profile,
-                        Children,
-                        children[depth].finish_policy(legacy_finish)
+                    let values = assembly_work!(
+                        assembly_profile,
+                        ChildFinish,
+                        builder_work!(
+                            builder_profile,
+                            Children,
+                            children[depth].finish_policy(legacy_finish)
+                        )
                     );
                     open.node = open.node.with_children(values);
                 }
@@ -186,14 +209,18 @@ pub(super) fn build<'a>(
                 {
                     work.nodes += 1;
                 }
-                builder_work!(
-                    builder_profile,
-                    Payload,
-                    node_from_event(
-                        leaf,
-                        range,
-                        #[cfg(feature = "parse-allocation-profiling")]
-                        profile
+                assembly_work!(
+                    assembly_profile,
+                    LeafPayload,
+                    builder_work!(
+                        builder_profile,
+                        Payload,
+                        node_from_event(
+                            leaf,
+                            range,
+                            #[cfg(feature = "parse-allocation-profiling")]
+                            profile
+                        )
                     )
                 )
             }
@@ -201,13 +228,21 @@ pub(super) fn build<'a>(
         let depth = stack.len() - 1;
         builder_work!(builder_profile, Children, {
             if depth < DEPTH {
-                children[depth].push(child, depth >= 8);
+                assembly_work!(
+                    assembly_profile,
+                    ShallowPush,
+                    children[depth].push(child, depth >= 8)
+                );
             } else {
-                stack
-                    .last_mut()
-                    .expect("document root remains")
-                    .node
-                    .push_child(child);
+                assembly_work!(
+                    assembly_profile,
+                    DeepPush,
+                    stack
+                        .last_mut()
+                        .expect("document root remains")
+                        .node
+                        .push_child(child)
+                );
             }
         });
     }
@@ -219,10 +254,14 @@ pub(super) fn build<'a>(
         );
     }
     let root = stack.pop().expect("document root exists").node;
-    let values = builder_work!(
-        builder_profile,
-        Children,
-        children[0].finish_policy(legacy_finish)
+    let values = assembly_work!(
+        assembly_profile,
+        ChildFinish,
+        builder_work!(
+            builder_profile,
+            Children,
+            children[0].finish_policy(legacy_finish)
+        )
     );
     SyntaxSnapshot::parsed(revision, source_len, root.with_children(values))
 }
@@ -299,6 +338,8 @@ mod tests {
                 None,
                 #[cfg(feature = "parse-allocation-profiling")]
                 None,
+                #[cfg(feature = "builder-assembly-profiling")]
+                None,
             );
             assert_eq!(old.status(), new.status());
             assert_eq!(old.root(), new.root());
@@ -362,6 +403,8 @@ mod tests {
                     #[cfg(feature = "parse-allocation-profiling")]
                     None,
                     #[cfg(feature = "parse-allocation-profiling")]
+                    None,
+                    #[cfg(feature = "builder-assembly-profiling")]
                     None,
                 );
                 assert_eq!(old.root(), new.root());

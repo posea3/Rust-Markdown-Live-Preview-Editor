@@ -392,12 +392,48 @@ jobs:
           ./scripts/tests/phase8-build-drop-pins.ps1
           ./scripts/tests/phase8-build-drop-review.ps1 -Case native-failure
           ./scripts/tests/phase8-build-drop-review.ps1 -Case history
+          ./scripts/tests/phase8-builder-deferred.ps1
       - name: Build drop native archive regressions
         shell: pwsh
         run: ./scripts/tests/phase8-build-drop-audit.ps1
       - name: Build drop native canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-09-build-drop-native/audit-evidence.ps1
+      - name: Builder assembly protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features builder-stack-labels -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features builder-stack-labels --example consumer_native
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy -p mdedit-markdown --all-targets --features builder-assembly-profiling -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features builder-assembly-profiling --test builder_assembly --example builder_requests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --lib --test builder_assembly
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-builder-assembly-protocol.ps1
+          ./scripts/tests/phase8-builder-assembly-artifact.ps1
+          ./scripts/tests/phase8-builder-assembly-start.ps1
+      - name: Builder assembly acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-builder-assembly-buckets.ps1
+          ./scripts/tests/phase8-builder-assembly-comparison.ps1
+          ./scripts/tests/phase8-builder-assembly-evidence-models.ps1
+          ./scripts/tests/phase8-builder-assembly-native.ps1
+          ./scripts/tests/phase8-builder-assembly-pins.ps1
+          ./scripts/tests/phase8-builder-assembly-review.ps1 -Case native-failure
+          ./scripts/tests/phase8-builder-assembly-review.ps1 -Case history
+          foreach ($case in 'command','sampler','windows','operations','exclusions','relocation') {
+            ./scripts/tests/phase8-builder-assembly-final.ps1 -Case $case
+          }
+      - name: Builder assembly archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-builder-assembly-audit.ps1
+      - name: Builder assembly canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-09-builder-assembly/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals
