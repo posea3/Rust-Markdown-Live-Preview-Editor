@@ -14,6 +14,17 @@ function Get-Phase8ChildPayloadFeatures {param([string]$Kind)
 function Get-Phase8ChildPayloadExample {param([string]$Kind)
  if($Kind-cin @('native','native-control')){'child_payload_native'}elseif($Kind-ceq 'child-requests'){'child_requests'}else{Get-Phase8BuildDropExample $Kind}
 }
+function Initialize-Phase8ChildPayloadSymbols {param([string]$BuildDirectory,[string]$Kind,[string]$Producer)
+ if($Kind-cnotin @('native','native-control')){throw 'Child native symbol kind differs'}
+ # The executable may be renamed for stable module attribution. DbgHelp still
+ # searches the original CodeView PDB basename, which differs from that alias.
+ $binary=Join-Path $Producer consumer_native.exe
+ $pdb=Join-Path $Producer ((Get-Phase8ChildPayloadExample $Kind)+'.pdb')
+ Copy-Item -LiteralPath (Join-Path $BuildDirectory ($Kind+'.exe')) -Destination $binary
+ Copy-Item -LiteralPath (Join-Path $BuildDirectory ($Kind+'.pdb')) -Destination $pdb
+ $identity=Get-Phase8StackPdbIdentity ([IO.File]::ReadAllBytes($binary)) ([IO.File]::ReadAllBytes($pdb))
+ [pscustomobject]@{binary=$binary;pdb=$pdb;identity=$identity}
+}
 function Get-Phase8ChildPayloadCargoArguments {param($Recipe,[string]$Kind,[string]$ManifestPath,[string]$TargetDirectory)
  $a=@('build','--release','--offline','--locked','--message-format=json-render-diagnostics','--manifest-path',$ManifestPath,'--target-dir',$TargetDirectory,'-p','mdedit-markdown','--example',(Get-Phase8ChildPayloadExample $Kind),'--no-default-features')
  $features=@(Get-Phase8ChildPayloadFeatures $Kind);if($features.Count){$a+=@('--features',($features-join ','))}

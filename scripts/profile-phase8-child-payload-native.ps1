@@ -17,9 +17,8 @@ try{
  $pdbIdentity=''
  if($Native){
   $producer=Join-Path $output producer;New-Item -ItemType Directory $producer|Out-Null
-  Copy-Item -LiteralPath $binary -Destination (Join-Path $producer consumer_native.exe)
-  Copy-Item -LiteralPath (Join-Path $base ($kind+'.pdb')) -Destination (Join-Path $producer consumer_native.pdb)
-  $binary=Join-Path $producer consumer_native.exe;$pdbIdentity=Get-Phase8StackPdbIdentity ([IO.File]::ReadAllBytes($binary)) ([IO.File]::ReadAllBytes((Join-Path $producer consumer_native.pdb)))
+  $symbols=Initialize-Phase8ChildPayloadSymbols $base $kind $producer
+  $binary=$symbols.binary;$pdbIdentity=$symbols.identity
  }
  $id=[guid]::NewGuid().ToString('N');$mode=if($kind-ceq 'parse-allocation'){'allocation'}elseif($kind-ceq 'constructor-growth'){'growth'}else{'cpu'}
  $tools=@{};foreach($file in 'scripts/profile-phase8-child-payload-native.ps1','scripts/phase8-child-payload.ps1','scripts/phase8-child-payload-operations.csv','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-growth-copy.ps1'){$tools[$file]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $file))))[0]}
