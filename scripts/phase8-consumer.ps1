@@ -42,7 +42,7 @@ function Read-Phase8ConsumerProtocol { param([string[]]$Lines,$Capture,[object[]
  if($p.status-cne 'completed'-or $p.run_id-cne $id-or $p.pid-ne $c.pid-or $p.exit_available-isnot [bool]-or -not $p.exit_available-or $p.exit_code-ne 0-or $p.stderr_complete-isnot [bool]-or -not $p.stderr_complete-or [string]$p.cleanup_error-or $p.done-isnot [bool]-or -not $p.done){throw 'Consumer exit/cleanup identity differs'}
  foreach($k in 'process_creation_100ns','process_exit_100ns','stopwatch_frequency','observed_peak_working_set_bytes'){$v=ConvertTo-Phase8EditCostNumber ([string]$p.$k);if($v-le 0){throw 'Consumer lifetime/clock/peak unavailable'}}
  if([decimal]$p.process_exit_100ns-le [decimal]$p.process_creation_100ns){throw 'Consumer lifetime ordering differs'}
- if($p.timeout_seconds-cnotin @(90,180)-or $p.max_working_set_bytes-ne 1500000000-or $p.shutdown_grace_seconds-ne 5-or $p.observed_peak_working_set_bytes-gt 1500000000-or $p.logical_processors-lt 1-or $p.logical_processors-gt 1024-or [string]$p.error){throw 'Consumer process guard differs'}
+ if($p.timeout_seconds-ne (Get-Phase8ConsumerGuardSeconds $c.controller_commit)-or $p.max_working_set_bytes-ne 1500000000-or $p.shutdown_grace_seconds-ne 5-or $p.observed_peak_working_set_bytes-gt 1500000000-or $p.logical_processors-lt 1-or $p.logical_processors-gt 1024-or [string]$p.error){throw 'Consumer process guard differs'}
  [decimal]$duration=0
  if(-not [decimal]::TryParse([string]$p.elapsed_ms,[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$duration)-or $duration-le 0-or $duration-gt (1000D*$p.timeout_seconds+5000D)){throw 'Consumer elapsed envelope differs'}
  $life=100D*([decimal]$p.process_exit_100ns-[decimal]$p.process_creation_100ns)
@@ -96,11 +96,11 @@ function ConvertTo-Phase8ConsumerRecordedPath([string]$Path){
  $p=[regex]::Replace($Path.Replace('\','/'),'/{2,}','/');if($p-cmatch '^/[A-Za-z]:/'){$p=$p.Substring(1)}
  if($p-cnotmatch '\A(?:[A-Za-z]:/|/)' -or $p-cmatch '(^|/)\.\.?(/|$)'){throw 'Consumer recorded path is not absolute/canonical'};$p.TrimEnd('/')
 }
-function Assert-Phase8ConsumerArtifactOrigin {param([string[]]$Lines,[string]$Kind,$Build)
+function Assert-Phase8ConsumerArtifactOrigin {param([string[]]$Lines,[string]$Kind,$Build,[string]$ExampleName='')
  $buildArguments=@($Build.cargo_arguments);$paths=@{}
  foreach($key in '--manifest-path','--target-dir'){$at=[Array]::IndexOf($buildArguments,$key);if($at-lt 0-or $at+1-ge $buildArguments.Count-or @($buildArguments|Where-Object {$_-ceq $key}).Count-ne 1){throw 'Consumer original build path argument differs'};$paths[$key]=ConvertTo-Phase8ConsumerRecordedPath $buildArguments[$at+1]}
  $manifest=$paths['--manifest-path'];if(-not $manifest.EndsWith('/Cargo.toml',[StringComparison]::Ordinal)){throw 'Consumer workspace manifest differs'}
- $owner=$manifest.Substring(0,$manifest.Length-11)+'/crates/mdedit-markdown';$example=Get-Phase8ConsumerExample $Kind
+ $owner=$manifest.Substring(0,$manifest.Length-11)+'/crates/mdedit-markdown';$example=if($ExampleName){$ExampleName}else{Get-Phase8ConsumerExample $Kind}
  $rows=@($Lines|ForEach-Object {$_|ConvertFrom-Json -AsHashtable});$producer=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq $example});$lib=@($rows|Where-Object {$_.reason-ceq 'compiler-artifact'-and $_.target.name-ceq 'mdedit_markdown'})
  if($producer.Count-ne 1-or $lib.Count-ne 1){throw 'Consumer original owner membership differs'}
  foreach($row in @($producer[0],$lib[0])){
@@ -130,5 +130,34 @@ function Assert-Phase8ConsumerChronology {param([object[]]$Rows)
  $last=0D;$rank=-1;$groups=@('diagnosis','cpu','stages','controls','diagnostics')
  foreach($r in $Rows){$index=[Array]::IndexOf($groups,[string]$r.group);$start=ConvertTo-Phase8EditCostNumber ([string]$r.start);$end=ConvertTo-Phase8EditCostNumber ([string]$r.end)
   if($index-lt $rank-or $index-lt 0-or $end-le $start-or $start-lt $last){throw 'Consumer frozen-order/all-attempt lifetime differs'};$rank=$index;$last=$end
+ }
+}
+function Get-Phase8ConsumerGuardSeconds {
+ param([string]$Controller,[string]$Repository=(Split-Path $PSScriptRoot -Parent))
+ if($Controller-cnotmatch '\A[a-f0-9]{40}\z'){throw 'Consumer guard requires frozen collector revision'}
+ $repo=[IO.Path]::GetFullPath($Repository);$key=$repo+'/'+$Controller
+ if($null-eq $script:phase8ConsumerGuardCache){$script:phase8ConsumerGuardCache=@{}}
+ if($script:phase8ConsumerGuardCache.ContainsKey($key)){return $script:phase8ConsumerGuardCache[$key]}
+ $bytes=Read-Phase8GitBytes $repo @('show',($Controller+':scripts/profile-phase8-consumer.ps1')) 'Consumer guard collector source unavailable'
+ $source=[Text.Encoding]::UTF8.GetString($bytes)
+ $declared=@([regex]::Matches($source,'(?<![A-Za-z0-9_])timeout_seconds=(90|180)(?=;)'))
+ $enforced=@([regex]::Matches($source,'\$watch\.Elapsed\.TotalSeconds-ge (90|180)-or'))
+ if($declared.Count-ne 1-or $enforced.Count-ne 1-or $declared[0].Groups[1].Value-cne $enforced[0].Groups[1].Value){throw 'Consumer collector guard generation unrecognized'}
+ $value=[int]$declared[0].Groups[1].Value;$script:phase8ConsumerGuardCache[$key]=$value;$value
+}
+function ConvertTo-Phase8ConsumerEventProof {
+ param($Proof)
+ if($Proof-is [string]){$parts=$Proof-split ','}elseif($null-ne $Proof){$parts=@([string]$Proof.options,[string]$Proof.events,[string]$Proof.ends,[string]$Proof.digest)}else{throw 'Consumer event proof missing'}
+ if($parts.Count-ne 4-or $parts[0]-cne '36254'){throw 'Consumer normalized options differ'}
+ $events=ConvertTo-Phase8EditCostNumber $parts[1];$ends=ConvertTo-Phase8EditCostNumber $parts[2];$null=ConvertTo-Phase8EditCostDigest $parts[3]
+ if($events-le 0-or 2D*$ends-gt $events){throw 'Consumer normalized event/end counts differ'}
+ $parts-join ','
+}
+function Assert-Phase8ConsumerEventProofs {
+ param([object[]]$Rows)
+ if(-not $Rows.Count){throw 'Consumer cross-group event proof coverage empty'}
+ foreach($fixture in @($Rows.fixture|Sort-Object -Unique)){
+  $values=@($Rows|Where-Object fixture -CEQ $fixture|ForEach-Object {ConvertTo-Phase8ConsumerEventProof $_.event_proof}|Sort-Object -Unique)
+  if($values.Count-ne 1){throw 'Consumer cross-group event proof differs'}
  }
 }

@@ -1,0 +1,5 @@
+"group","sequence","fixture","route","cycle","variant","iterations","user_ns","kernel_ns","process_ns","work_wall_ns","collector_elapsed_ns","observed_peak_working_set_bytes","syntax_digest"
+"diagnosis","1","mixed-1mb","build","0","baseline","16","343750000","62500000","406250000","559833500","7043635200","662683648","16751308431504266975"
+"diagnosis","2","mixed-1mb","drop","0","baseline","64","437500000","46875000","484375000","687772600","13191284700","920092672","16751308431504266975"
+"diagnosis","3","mixed-10mb","build","0","baseline","1","187500000","15625000","203125000","334117600","8260298200","573403136","13072559345551220731"
+"diagnosis","4","mixed-10mb","drop","0","baseline","4","156250000","171875000","328125000","415250400","11821271700","970493952","13072559345551220731"

@@ -1,0 +1,12 @@
+{
+  "powershell": "7.6.9",
+  "schema": 1,
+  "processor": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz",
+  "stopwatch_frequency": 10000000,
+  "architecture": "X64",
+  "logical_processors": 4,
+  "scope": "Host environment observed during comparison, not a pre-run timestamp",
+  "native_tool_authority_sha256": "BFA331F7D6A8B4D9795096009CE9EA849318D9F06FCA73CE75571717C59E6954",
+  "os": "Microsoft Windows 10.0.26200",
+  "captured_utc": "2026-12-09T13:53:17.9809664+09:00"
+}

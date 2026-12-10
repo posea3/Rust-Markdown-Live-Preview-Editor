@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "attempts": 110,
+  "valid": 110,
+  "native_profiles": 12,
+  "candidate_accepted": false,
+  "cpu_gates": [
+    {
+      "fixture": "mixed-1mb",
+      "route": "parse",
+      "median_paired_cpu_reduction_percent": -0.787401574803149606299212600,
+      "favorable_cycles": 1,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-1mb",
+      "route": "constructor",
+      "median_paired_cpu_reduction_percent": 0.9259259259259259259259259300,
+      "favorable_cycles": 2,
+      "accepted": true
+    },
+    {
+      "fixture": "mixed-10mb",
+      "route": "parse",
+      "median_paired_cpu_reduction_percent": -2.8877887788778877887788778900,
+      "favorable_cycles": 1,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-10mb",
+      "route": "constructor",
+      "median_paired_cpu_reduction_percent": 0.0,
+      "favorable_cycles": 1,
+      "accepted": false
+    }
+  ],
+  "resource_accepted": true,
+  "resource_reasons": [],
+  "native_weights": "QPC stack residence; diagnostic only; no subtraction",
+  "baseline": "428c10583ef3fe01140a3bf063d929d47cde4ff8",
+  "candidate": "6eeac4017fd4fd0fb45f14e338633b1c309c905a"
+}

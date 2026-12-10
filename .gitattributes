@@ -49,3 +49,6 @@ docs/performance/2026-12-08-secondpass/** -text whitespace=cr-at-eol,-blank-at-e
 scripts/phase8-secondpass-inventory.json -text whitespace=cr-at-eol
 docs/performance/2026-12-09-consumer-build-drop/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 scripts/phase8-consumer-inventory.json -text whitespace=cr-at-eol
+
+docs/performance/2026-12-09-build-drop-native/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+scripts/phase8-build-drop-inventory.json -text whitespace=cr-at-eol
