@@ -115,6 +115,8 @@ The [method](phase-08-child-payload-method.md),
 [frozen experiment](phase-08-child-payload-experiment.md) and
 [raw archive](performance/2026-12-10-child-payload/README.md) describe source,
 collector, recipe, lock, PDB, lifetime, failure and replay guarantees.
+The [final review](phase-08-child-payload-review.md) records all rulings and
+scope limits; no Critical, Important or Minor finding was identified.
 
 ## Remaining Phase 8 work
 

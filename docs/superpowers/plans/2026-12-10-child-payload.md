@@ -52,5 +52,5 @@
 - [x] After diagnosis choose one candidate, record reason and freeze122 schedule before code. Candidate semantic/resource regression RED → minimal implementation → relevant full Rust suite/Clippy GREEN.
 - [x] Freeze E; collect all122 comparison attempts once in order. Apply unchanged gates; restore rejected runtime/tests exactly to D.
 - [x] Archive all raw/source/tool/PDB and exact errors/lifetimes/exclusions; generate all metrics/increases; add corruption models and four named CI steps; full checks GREEN.
-- [ ] One fresh strongest final read-only reviewer; grade every finding and declined item before one Important fix pass, retain all rulings/costs and new deferred Minors.
+- [x] One fresh strongest final read-only reviewer; grade every finding and declined item before one Important fix pass, retain all rulings/costs and new deferred Minors.
 - [ ] Commit/push/Draft PR; six exact-head jobs/24 new steps; external proof; guarded own-only cleanup preserving original siblings/lock/raw. Delivery proof stays external without a post-proof source commit.
