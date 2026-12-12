@@ -15,7 +15,7 @@
 - Existing public slices/metadata/owned String/clone/range/Debug/fallback contracts; no unsafe/dependencies/shared nonempty storage.
 - Windows64/PS7.3+/Rust1.90/lockSHA A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87.
 - Separate labels/counters/CPU kernels; default no added instrumentation.
-- Native16/1/8 batches,3s/100 samples/0.2s/5%,1s attach,90s/1.5GB/5s; direct CPU1024/128/16 with preparation/proofs/destruction excluded.
+- Native16/1/8 batches,3s/100 samples/0.2s/5%,1s attach,90s/1.5GB/5s; direct String1024/128/16 and metadata512/64/8, with preparation/proofs/destruction excluded and per-leaf CPU reported.
 -21 intended diagnosis then one frozen194 comparison; unchanged ordinary CPU and9 resource gates; all failures/increases retained; rejected source/tests restored D.
 - PR50 unmerged: stack without merge; one final reviewer/one fix pass;6 jobs/24 steps/external proof before own-only cleanup.
 
@@ -32,8 +32,8 @@
 **Files:** syntax/storage_design.rs; pulldown/leaf_string.rs; pulldown.rs/lib.rs/Cargo.toml; examples/leaf_cpu.rs; tests/leaf_string.rs and storage ownership design.
 **Interfaces:** feature-only production conversion/metadata entry points; independent input-kind/shape census; exact representation-preserving preparation; existing production paths/APIs unchanged without the new label feature.
 
-- [ ] Write missing API/ownership/kernel/shape assertions; observe RED. Implement minimal hidden kernel entry points and label boundaries; verify borrowed/boxed/inlined Unicode/empty inputs, all4 metadata variants, clone/range/source independence and old16 scopes GREEN.
-- [ ] Independently measure Vec-to-Box-slice layout, shrink calls and backing on all9 fixtures with one serial allocator test. Document budget violations; keep production storage when requests increase. Run workspace/default/all-feature/separate-feature tests and Clippy; commit.
+- [x] Write missing API/ownership/kernel/shape assertions; observe RED. Implement minimal hidden kernel entry points and label boundaries; verify borrowed/boxed/inlined Unicode/empty inputs, all4 metadata variants, clone/range/source independence and old16 scopes GREEN.
+- [x] Independently measure Vec-to-Box-slice layout, shrink calls and backing on all9 fixtures with one serial allocator test. Document budget violations; keep production storage when requests increase. Run workspace/default/all-feature/separate-feature tests and Clippy; commit.
 
 ### Task2: Bounded diagnosis and one candidate
 

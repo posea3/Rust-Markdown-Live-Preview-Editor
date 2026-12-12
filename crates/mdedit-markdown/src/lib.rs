@@ -62,8 +62,18 @@ pub use pulldown::{BuilderAssemblyMetric, BuilderAssemblyProfile, profile_prepar
 #[cfg(feature = "child-payload-profiling")]
 #[doc(hidden)]
 pub use pulldown::{ChildPayloadProfile, profile_prepared_child_payload};
+#[cfg(feature = "consumer-kernel")]
+#[doc(hidden)]
+pub use pulldown::{
+    profile_copy_leaf_string_input, profile_leaf_metadata_node, profile_leaf_string_convert,
+};
 pub use reconcile::{
     ParseConfigEpoch, ParseDiscardReason, ParseReconcileError, ParseReconcileOutcome,
     ParseReconciler, ParseRequestId, ParseTicket,
+};
+#[cfg(feature = "payload-diagnostics")]
+#[doc(hidden)]
+pub use syntax::{
+    BoxedNodeLayout, ChildStorageDesign, ChildStorageGroup, profile_child_storage_design,
 };
 pub use syntax::{ParseStatus, RawFallbackReason, SyntaxKind, SyntaxNode, SyntaxSnapshot};

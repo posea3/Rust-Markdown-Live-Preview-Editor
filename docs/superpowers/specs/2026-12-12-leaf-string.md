@@ -36,8 +36,11 @@ Native controls/labels keep mixed1MB16/10MB1/metadata-dense8,3seconds/100 sample
 5second cleanup. Match original PE/PDB basename, bytes/GUID+age, tools/modules,
 source/controller/recipe/exact Cargo arguments and closed known lifetimes.
 
-Direct CPU routes string/metadata use mixed1MB1024, mixed10MB128 and
-metadata-dense16 batches. Prepare exact CowStr representation copies and output
+Direct CPU string uses mixed1MB1024, mixed10MB128 and metadata-dense16 batches;
+metadata uses512/64/8 to keep retained node+box+input backing below the unchanged
+memory guard. Report actual work counts and per-leaf CPU alongside raw CPU;
+the routes have different batch sizes and are never compared by subtraction.
+Prepare exact CowStr representation copies and output
 capacity before READY; measure only production work; retain outputs until ACK;
 validate source/options/events/default tree and independently expected leaf
 values/ranges/counts/digests. Boxed short values must stay Boxed when copied.
