@@ -1,0 +1,183 @@
+{
+  "fixture": "mixed-1mb",
+  "route": "assembly",
+  "policy": "optimized",
+  "mode": "allocation",
+  "iterations": 1,
+  "warmups": 1,
+  "work_wall_ns": 34825100,
+  "user_ns": 15625000.0,
+  "kernel_ns": 31250000.0,
+  "process_ns": 46875000.0,
+  "collector_elapsed_ns": 1844198400,
+  "observed_peak_working_set_bytes": 72581120,
+  "requests": 107766,
+  "bytes_allocated": 12955512,
+  "syntax_digest": "16751308431504266975",
+  "growth": null,
+  "census": null,
+  "variant": "candidate",
+  "metrics": [
+    {
+      "scope": "frames",
+      "operations": 86201,
+      "allocations": 1,
+      "deallocations": 0,
+      "reallocations": 1,
+      "bytes_allocated": 224,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 168.0
+    },
+    {
+      "scope": "tag_payload",
+      "operations": 86200,
+      "allocations": 17240,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 1155080,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "push_inline",
+      "operations": 137924,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "spill_alloc",
+      "operations": 8621,
+      "allocations": 8621,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 3310464,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "spill_grow",
+      "operations": 13,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 13,
+      "bytes_allocated": 3145344,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 3145344.0
+    },
+    {
+      "scope": "spill_push",
+      "operations": 51702,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "deep_push",
+      "operations": 0,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "finish_empty",
+      "operations": 0,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "finish_single",
+      "operations": 51720,
+      "allocations": 51720,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 2482560,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "finish_multi",
+      "operations": 25860,
+      "allocations": 25860,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 2482560,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "finish_spilled",
+      "operations": 8621,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "leaf_string",
+      "operations": 4310,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "leaf_metadata",
+      "operations": 4310,
+      "allocations": 4310,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 379280,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "leaf_other",
+      "operations": 112060,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "other",
+      "operations": 0,
+      "allocations": 0,
+      "deallocations": 1,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 224,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "total",
+      "operations": 577542,
+      "allocations": 107752,
+      "deallocations": 1,
+      "reallocations": 14,
+      "bytes_allocated": 12955512,
+      "bytes_deallocated": 224,
+      "bytes_reallocated": 3145512.0
+    }
+  ],
+  "event_proof": "36254,284460,86200,9636073198472685358"
+}

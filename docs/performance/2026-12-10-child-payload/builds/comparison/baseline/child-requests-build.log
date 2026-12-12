@@ -1,0 +1,5 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-child-payload\builds\comparison\source-current\vendor\pulldown-cmark)
+   Compiling stats_alloc v0.1.10
+   Compiling mdedit-core v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-child-payload\builds\comparison\source-current\crates\mdedit-core)
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-child-payload\builds\comparison\source-current\crates\mdedit-markdown)
+    Finished `release` profile [optimized] target(s) in 17.28s

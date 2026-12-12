@@ -42,15 +42,15 @@
 
 - [x] Test missing API/scopes first; expect RED. Add disjoint scope accounting and real default tree/ownership/fallback/deep/wide tests; expect GREEN.
 - [x] Extend exact feature/recipe/argument/artifact/PDB/control/metadata-dense batch and nearest-frame checks. Test malformed wire, counters in CPU builds, no-op counts and bucket residuals; expect GREEN.
-- [ ] Add independent event/depth/shape and leaf-kind authority, one-window/guard/failure/exclusion replay models. Freeze D; verify portable tool pins; capture15 diagnoses in order with complete records.
+- [x] Add independent event/depth/shape and leaf-kind authority, one-window/guard/failure/exclusion replay models. Freeze D; verify portable tool pins; capture15 diagnoses in order with complete records.
 
 ### Task3: One candidate, evidence and delivery
 
 **Files:** one diagnosed production hotspot; prospective experiment; docs/performance/2026-12-10-child-payload; independent policy/replay/comparisons/tests; report/method/review/README/roadmap and four CI steps.
 **Interfaces:** replay reconstructs all137 intended runs, native partitions/calibration,16-row request deltas and ordinary CPU/resource verdict. Failed/recovered/excluded attempts add to history without disappearing.
 
-- [ ] After diagnosis choose one candidate, record reason and freeze122 schedule before code. Candidate semantic/resource regression RED → minimal implementation → relevant full Rust suite/Clippy GREEN.
-- [ ] Freeze E; collect all122 comparison attempts once in order. Apply unchanged gates; restore rejected runtime/tests exactly to D.
-- [ ] Archive all raw/source/tool/PDB and exact errors/lifetimes/exclusions; generate all metrics/increases; add corruption models and four named CI steps; full checks GREEN.
+- [x] After diagnosis choose one candidate, record reason and freeze122 schedule before code. Candidate semantic/resource regression RED → minimal implementation → relevant full Rust suite/Clippy GREEN.
+- [x] Freeze E; collect all122 comparison attempts once in order. Apply unchanged gates; restore rejected runtime/tests exactly to D.
+- [x] Archive all raw/source/tool/PDB and exact errors/lifetimes/exclusions; generate all metrics/increases; add corruption models and four named CI steps; full checks GREEN.
 - [ ] One fresh strongest final read-only reviewer; grade every finding and declined item before one Important fix pass, retain all rulings/costs and new deferred Minors.
 - [ ] Commit/push/Draft PR; six exact-head jobs/24 new steps; external proof; guarded own-only cleanup preserving original siblings/lock/raw. Delivery proof stays external without a post-proof source commit.

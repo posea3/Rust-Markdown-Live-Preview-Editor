@@ -1,0 +1,173 @@
+0x7ff6bc8d7af4 "consumer_native" "child_payload_native::mdedit_stack_build_work" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\examples\\child_payload_native.rs" 39
+0x7ff6bc8d8b56 "consumer_native" "child_payload_native::main" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\examples\\child_payload_native.rs" 119
+0x7ff6bc8d8ddb "consumer_native" "child_payload_native::main" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\examples\\child_payload_native.rs" 129
+0x7ff6bc8d8e90 "consumer_native" "child_payload_native::main" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\examples\\child_payload_native.rs" 122
+0x7ff6bc8d970c "consumer_native" "main" "[unknown]" 0
+0x7ff6bc8da8ec "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 169
+0x7ff6bc8da91c "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 169
+0x7ff6bc8da93f "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 169
+0x7ff6bc8da947 "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 169
+0x7ff6bc8da95e "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 169
+0x7ff6bc8da971 "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 174
+0x7ff6bc8da987 "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 174
+0x7ff6bc8daca7 "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 251
+0x7ff6bc8dacdf "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 251
+0x7ff6bc8dad07 "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 262
+0x7ff6bc8dad46 "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 283
+0x7ff6bc8dad4d "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 283
+0x7ff6bc8dad72 "consumer_native" "mdedit_markdown::pulldown::buffered::build<alloc::vec::drain::Drain<tuple$<enum2$<pulldown_cmark::Event>,core::ops::range::Range<usize> >,alloc::alloc::Global> >" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 283
+0x7ff6bc8e22b5 "consumer_native" "child_payload_native::kernel::ack" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\examples\\support\\secondpass_kernel.rs" 66
+0x7ff6bc8e657c "consumer_native" "core::ops::function::FnOnce::call_once<std::rt::lang_start::closure_env$0<enum2$<core::result::Result<tuple$<>,alloc::boxed::Box<dyn$<core::error::Error>,alloc::alloc::Global> > > >,tuple$<> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\std\\src\\rt.rs" 206
+0x7ff6bc8e7576 "consumer_native" "std::sys::backtrace::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::boxed::Box<dyn$<core::error::Error>,alloc::alloc::Global> > > (*)(),enum2$<core::result::Result<tuple$<>,alloc::boxed::Box<dyn$<core::error::Error>,alloc::alloc::Global> > > >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\std\\src\\sys\\backtrace.rs" 161
+0x7ff6bc8e8fb6 "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 53
+0x7ff6bc8e9242 "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 68
+0x7ff6bc8e9245 "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 68
+0x7ff6bc8e9255 "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 68
+0x7ff6bc8e9263 "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 68
+0x7ff6bc8e9268 "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 68
+0x7ff6bc8e9271 "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 68
+0x7ff6bc8e927f "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 80
+0x7ff6bc8e9284 "consumer_native" "mdedit_markdown::pulldown::buffered::Children::push" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown\\buffered.rs" 80
+0x7ff6bc8ec180 "consumer_native" "mdedit_markdown::pulldown::checked_range" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 469
+0x7ff6bc8ec188 "consumer_native" "mdedit_markdown::pulldown::checked_range" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 469
+0x7ff6bc8ec197 "consumer_native" "mdedit_markdown::pulldown::checked_range" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 471
+0x7ff6bc8ec1c3 "consumer_native" "mdedit_markdown::pulldown::checked_range" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 472
+0x7ff6bc8ec1c9 "consumer_native" "mdedit_markdown::pulldown::checked_range" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 472
+0x7ff6bc8ec1f3 "consumer_native" "mdedit_markdown::pulldown::checked_range" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 479
+0x7ff6bc8ecac2 "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 613
+0x7ff6bc8ecafe "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 632
+0x7ff6bc8ecb01 "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 632
+0x7ff6bc8eccff "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 660
+0x7ff6bc8ecd03 "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 646
+0x7ff6bc8ecd24 "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 627
+0x7ff6bc8ecd2c "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 627
+0x7ff6bc8ecd30 "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 627
+0x7ff6bc8ecd34 "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 627
+0x7ff6bc8ecd45 "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 624
+0x7ff6bc8ecd7f "consumer_native" "mdedit_markdown::pulldown::node_from_event" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\pulldown.rs" 624
+0x7ff6bc8ed030 "consumer_native" "mdedit_markdown::syntax::metadata_storage::CommonMetadata::classify" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax\\metadata_storage.rs" 91
+0x7ff6bc8ed075 "consumer_native" "mdedit_markdown::syntax::metadata_storage::CommonMetadata::classify" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax\\metadata_storage.rs" 124
+0x7ff6bc8ed75a "consumer_native" "mdedit_markdown::syntax::SyntaxNode::with_metadata" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 131
+0x7ff6bc8ed768 "consumer_native" "mdedit_markdown::syntax::SyntaxNode::with_metadata" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 132
+0x7ff6bc8ed791 "consumer_native" "mdedit_markdown::syntax::SyntaxNode::with_metadata" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 138
+0x7ff6bc8ed7a5 "consumer_native" "mdedit_markdown::syntax::SyntaxNode::with_metadata" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 138
+0x7ff6bc8ed7c4 "consumer_native" "mdedit_markdown::syntax::SyntaxNode::with_metadata" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 138
+0x7ff6bc8ed7ef "consumer_native" "mdedit_markdown::syntax::SyntaxNode::with_metadata" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 133
+0x7ff6bc8ed873 "consumer_native" "mdedit_markdown::syntax::SyntaxNode::with_metadata" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\crates\\mdedit-markdown\\src\\syntax.rs" 141
+0x7ff6bc8ee83f "consumer_native" "alloc::raw_vec::RawVec::grow_one<mdedit_markdown::extension::KeptConflict,alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 340
+0x7ff6bc8fba62 "consumer_native" "pulldown_cmark::strings::CowStr::into_string" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\vendor\\pulldown-cmark\\src\\strings.rs" 0
+0x7ff6bc8fba75 "consumer_native" "pulldown_cmark::strings::CowStr::into_string" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\vendor\\pulldown-cmark\\src\\strings.rs" 0
+0x7ff6bc8fbaf8 "consumer_native" "pulldown_cmark::strings::CowStr::into_string" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\vendor\\pulldown-cmark\\src\\strings.rs" 0
+0x7ff6bc8fbb09 "consumer_native" "pulldown_cmark::strings::CowStr::into_string" "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\builds\\diagnosis\\source-current\\vendor\\pulldown-cmark\\src\\strings.rs" 0
+0x7ff6bc91ba75 "consumer_native" "std::rt::lang_start_internal" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\rt.rs" 171
+0x7ff6bc91de15 "consumer_native" "std::io::stdio::Stdin::read_line" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\io\\stdio.rs" 412
+0x7ff6bc91fe7e "consumer_native" "std::io::read_until<std::io::buffered::bufreader::BufReader<std::io::stdio::StdinRaw> >" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\io\\mod.rs" 2211
+0x7ff6bc922ec7 "consumer_native" "std::alloc::__default_lib_allocator::__rdl_alloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 397
+0x7ff6bc922ed4 "consumer_native" "std::alloc::__default_lib_allocator::__rdl_alloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 402
+0x7ff6bc922edd "consumer_native" "std::alloc::__default_lib_allocator::__rdl_alloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\alloc.rs" 402
+0x7ff6bc924c44 "consumer_native" "std::sys::pal::windows::handle::Handle::read" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\sys\\pal\\windows\\handle.rs" 81
+0x7ff6bc924e17 "consumer_native" "std::sys::pal::windows::handle::Handle::synchronous_read" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\sys\\pal\\windows\\handle.rs" 264
+0x7ff6bc925ef7 "consumer_native" "std::sys::alloc::windows::process_heap_alloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\sys\\alloc\\windows.rs" 95
+0x7ff6bc925f04 "consumer_native" "std::sys::alloc::windows::process_heap_alloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\sys\\alloc\\windows.rs" 99
+0x7ff6bc925f0b "consumer_native" "std::sys::alloc::windows::process_heap_alloc" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\sys\\alloc\\windows.rs" 99
+0x7ff6bc926b33 "consumer_native" "std::sys::stdio::windows::impl$2::read" "/rustc/1159e78c4747b02ef996e55082b704c09b970588/library\\std\\src\\lib.rs" 1
+0x7ff6bc93304f "consumer_native" "__scrt_common_main_seh" "D:\\a\\_work\\1\\s\\src\\vctools\\crt\\vcstartup\\src\\startup\\exe_common.inl" 288
+0x7ff6bc933a9e "consumer_native" "alloc::raw_vec::finish_grow<alloc::alloc::Global>" "/rustc/1159e78c4747b02ef996e55082b704c09b970588\\library\\alloc\\src\\raw_vec\\mod.rs" 781
+0x7ff828d0dda7 "KERNEL32" "BaseThreadInitThunk" "[unknown]" 0
+0x7ff829f3752f "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f379da "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f37ade "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f37bc9 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f38660 "ntdll" "RtlGetSuiteMask" "[unknown]" 0
+0x7ff829f57850 "ntdll" "RtlFreeHeap" "[unknown]" 0
+0x7ff829f61240 "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f61243 "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f6124a "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f61256 "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f61267 "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f61cfb "ntdll" "RtlAllocateHeap" "[unknown]" 0
+0x7ff829f841c9 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f853d3 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f853e5 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f853f3 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85408 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85416 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85433 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8543d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8544c "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85469 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8548e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8549b "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f854a6 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f854af "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8554e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85561 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8557b "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8572d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85ad5 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85ae0 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85ae1 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85ae5 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85ae7 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85b00 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85b0c "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85b13 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85b25 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85b2a "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85bb7 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85c35 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85c3d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85c63 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f85c92 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86065 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86078 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86080 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86083 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86084 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86138 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8613d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86156 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8619b "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86216 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8622d "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86239 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86248 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86253 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8625e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8626b "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86272 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86278 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8627c "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f862b8 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f862fb "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86325 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8665f "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86919 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86b2e "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f86b6c "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a060 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8a8ac "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8aa17 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8aca0 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8acb7 "ntdll" "RtlSizeHeap" "[unknown]" 0
+0x7ff829f8bddd "ntdll" "RtlReAllocateHeap" "[unknown]" 0
+0x7ff829f975a6 "ntdll" "RtlCharToInteger" "[unknown]" 0
+0x7ff829f98b9f "ntdll" "RtlCharToInteger" "[unknown]" 0
+0x7ff829fc664a "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc66dd "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829fc6857 "ntdll" "RtlQueryWnfStateDataWithExplicitScope" "[unknown]" 0
+0x7ff829ff9c5c "ntdll" "RtlUserThreadStart" "[unknown]" 0
+0x7ff82a001599 "ntdll" "RtlUpcaseUnicodeString" "[unknown]" 0
+0x7ff82a0015a2 "ntdll" "RtlUpcaseUnicodeString" "[unknown]" 0
+0x7ff82a0015a5 "ntdll" "RtlUpcaseUnicodeString" "[unknown]" 0
+0x7ff82a0015c7 "ntdll" "RtlUpcaseUnicodeString" "[unknown]" 0
+0x7ff82a00b9e5 "ntdll" "RtlAcquireResourceExclusive" "[unknown]" 0
+0x7ff82a00bcfc "ntdll" "RtlAcquireResourceExclusive" "[unknown]" 0
+0x7ff82a0964a4 "ntdll" "NtReadFile" "[unknown]" 0
+0x7ff82a0966e4 "ntdll" "NtAllocateVirtualMemory" "[unknown]" 0
+0x7ff82a0967a4 "ntdll" "NtFreeVirtualMemory" "[unknown]" 0
+0x7ff82a096de4 "ntdll" "NtProtectVirtualMemory" "[unknown]" 0
+0x7ff82a09bc66 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bd13 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bd17 "ntdll" "RtlMoveMemory" "[unknown]" 0
+0x7ff82a09bd20 "ntdll" "RtlMoveMemory" "[unknown]" 0
