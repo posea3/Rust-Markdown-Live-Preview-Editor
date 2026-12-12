@@ -1,0 +1,21 @@
+{
+  "elapsed_ms": 14147.1938,
+  "status": "completed",
+  "done": true,
+  "logical_processors": 4,
+  "process_creation_100ns": "134415535436042468",
+  "process_exit_100ns": 134415535566306605,
+  "shutdown_grace_seconds": 5,
+  "exit_available": true,
+  "run_id": "10906fdac47c4c9a8ee82e37ad0e4216",
+  "observed_peak_working_set_bytes": 311681024,
+  "exit_code": 0,
+  "error": "",
+  "timeout_seconds": 90,
+  "stderr_complete": true,
+  "pid": 20340,
+  "max_working_set_bytes": 1500000000,
+  "cleanup_error": "",
+  "schema": 1,
+  "stopwatch_frequency": 10000000
+}

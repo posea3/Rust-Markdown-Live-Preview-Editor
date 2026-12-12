@@ -1,0 +1,4 @@
+Filename: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-leaf-string\captures\diagnosis-native\diagnosis-native-05-baseline-metadata-dense-native-control\producer\consumer_native.exe
+Duration: 3.031
+Date: Sat Dec 12 21:35:38 2026
+Samples: 1225
