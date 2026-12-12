@@ -1,7 +1,18 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-leaf-string-comparison.ps1)
 . (Join-Path $PSScriptRoot phase8-secondpass-evidence.ps1)
+function Assert-Phase8LeafStringCaptureMode {param($Capture)
+ if($Capture.kind-isnot [string]){throw 'Leaf String capture kind type differs'}
+ $mode=switch -CaseSensitive($Capture.kind){
+  {$_-cin @('cpu','leaf-cpu','native','native-control')}{'cpu'}
+  {$_-cin @('child-requests','parse-allocation')}{'allocation'}
+  'constructor-growth'{'growth'}
+  default{throw 'Leaf String capture kind differs'}
+ }
+ if($Capture.mode-isnot [string]-or $Capture.mode-cne $mode-or $Capture.policy-isnot [string]-or $Capture.policy-cne 'optimized'){throw 'Leaf String capture mode/policy differs'}
+}
 function Assert-Phase8LeafStringFailedVerification {param([string]$Directory,$Capture,$Process,$Verification,[string]$ErrorText)
+ Assert-Phase8LeafStringCaptureMode $Capture
  if($null-ne $Verification-and ($Process.exit_available-isnot [bool]-or -not $Process.exit_available)){throw 'Assembly completed verification has no known target exit'}
  if($null-ne $Verification){$hasIdentity=if($Verification-is [Collections.IDictionary]){$Verification.Contains('failure_identity')}else{$Verification.PSObject.Properties.Name-ccontains 'failure_identity'};if($hasIdentity-and ($Verification.failure_identity-isnot [string]-or -not $Verification.failure_identity.StartsWith('assembly-validation-v1|',[StringComparison]::Ordinal))){throw 'Assembly verification identity type differs'}}
  Assert-Phase8SecondpassFailure $Capture $Process $Verification $ErrorText {
@@ -167,6 +178,7 @@ function Read-Phase8LeafStringArchive {
    if($s.kind-cin @('native','native-control')){$sampler=Get-Content (Join-Path $d sampler.json) -Raw|ConvertFrom-Json -AsHashtable;$lifetime=Get-Phase8LeafStringSamplerLifetime $sampler $process;foreach($field in $lifetime.PSObject.Properties.Name){$h.$field=$lifetime.$field}}
    Register-Phase8GrowthCopyAttemptIdentity ([string]$c.run_id) ([long]$c.pid) ([long]$process.process_creation_100ns) ($a.status-ceq 'failed') $ids $lives
    if($c.variant-cne $s.variant-or $c.fixture-cne $s.fixture-or $c.route-cne $s.route-or $c.kind-cne $s.kind-or $c.iterations-ne $s.iterations-or $c.source_commit-cne $b.runtime_commit-or $c.binary_sha256-cne $b.binary_sha256-or $c.build_controller_commit-cne $b.controller_commit-or $c.controller_commit-cne $a.controller_commit){throw 'Consumer capture/build/work differs'}
+   Assert-Phase8LeafStringCaptureMode $c
    if($ancestry.Add($b.runtime_commit+'/'+$b.controller_commit+'/'+$c.controller_commit)){Assert-Phase8GrowthCopyBuildController $Repository $b.controller_commit $c.controller_commit $b.runtime_commit}
    $profile=if($s.kind-cin @('native','native-control')){'scripts/profile-phase8-leaf-string-native.ps1'}else{'scripts/profile-phase8-leaf-string.ps1'}
    $expectedTools=@($profile,'scripts/phase8-leaf-string.ps1','scripts/phase8-build-drop.ps1','scripts/phase8-consumer.ps1','scripts/phase8-secondpass.ps1','scripts/phase8-owned-payload.ps1','scripts/phase8-stack-cpu.ps1','scripts/phase8-stack-evidence.ps1','scripts/phase8-stack-safety.ps1','scripts/phase8-growth-copy.ps1')

@@ -60,6 +60,10 @@ cleanup. Every loop/read wait enforces one-window state and guards. Every known
 target/sampler lifetime must close before later admission. Keep exact failure
 text,stable relocated identities,prelaunch snapshots and explicit reasoned
 exclusions; no hidden retries or overwritten capture directories.
+Archive admission and standalone failed-history validation both require the
+kind-derived mode (cpu/allocation/growth) and the optimized policy, including
+collector failures without verification sidecars. Missing, non-string and
+case-mismatched identity fields are rejected before failure acceptance.
 
 ## Fixed study and reproduction
 

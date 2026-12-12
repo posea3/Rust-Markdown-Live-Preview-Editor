@@ -122,6 +122,10 @@ The rejected runtime and candidate-only test are restored exactly to D in
 syntax.rs,metadata_storage.rs and metadata_storage_tests.rs. E remains in Git.
 Feature-free production storage and String conversion remain at the baseline;
 the opt-in kernels, source authority, labels and storage cost design remain.
+The [single final review](phase-08-leaf-string-review.md) found one failed-history
+mode/policy admission gap. Its real failed-collector regression observed RED,
+then73 kind/mode/policy cases passed GREEN after strict admission was added.
+The215 successful captures and their immutable originals remain unchanged.
 
 ## Remaining Phase 8 work
 

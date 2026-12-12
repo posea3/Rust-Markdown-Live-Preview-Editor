@@ -491,6 +491,7 @@ jobs:
           ./scripts/tests/phase8-leaf-string-comparison.ps1
           ./scripts/tests/phase8-leaf-string-direct-comparison.ps1
           ./scripts/tests/phase8-leaf-string-evidence-models.ps1
+          ./scripts/tests/phase8-leaf-string-identity.ps1
           ./scripts/tests/phase8-leaf-string-native.ps1
           ./scripts/tests/phase8-leaf-string-pins.ps1
           ./scripts/tests/phase8-leaf-string-review.ps1 -Case native-failure
