@@ -55,3 +55,6 @@ scripts/phase8-build-drop-inventory.json -text whitespace=cr-at-eol
 
 docs/performance/2026-12-09-builder-assembly/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 scripts/phase8-builder-assembly-inventory.json -text whitespace=cr-at-eol
+
+docs/performance/2026-12-10-child-payload/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+scripts/phase8-child-payload-inventory.json -text whitespace=cr-at-eol

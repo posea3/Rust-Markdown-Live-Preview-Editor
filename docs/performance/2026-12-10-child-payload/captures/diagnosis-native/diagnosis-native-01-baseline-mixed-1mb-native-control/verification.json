@@ -1,0 +1,7 @@
+{
+  "error": "No tagged workload stack",
+  "schema": 1,
+  "failure_identity": "assembly-validation-v1|No tagged workload stack",
+  "valid": false,
+  "run_id": "a549a60f45c34f5f93281d326fdb3916"
+}

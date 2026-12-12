@@ -74,10 +74,34 @@ fn all_metadata_fields_reuse_boxed_buffers_and_keep_borrowed_inline_values_owned
                 Some(&profile),
             ),
             node_from_tag(Tag::FootnoteDefinition(make()), range, Some(&profile)),
-            node_from_event(Event::Code(make()), range, Some(&profile)),
-            node_from_event(Event::InlineMath(make()), range, Some(&profile)),
-            node_from_event(Event::DisplayMath(make()), range, Some(&profile)),
-            node_from_event(Event::FootnoteReference(make()), range, Some(&profile)),
+            node_from_event(
+                Event::Code(make()),
+                range,
+                Some(&profile),
+                #[cfg(feature = "child-payload-profiling")]
+                None,
+            ),
+            node_from_event(
+                Event::InlineMath(make()),
+                range,
+                Some(&profile),
+                #[cfg(feature = "child-payload-profiling")]
+                None,
+            ),
+            node_from_event(
+                Event::DisplayMath(make()),
+                range,
+                Some(&profile),
+                #[cfg(feature = "child-payload-profiling")]
+                None,
+            ),
+            node_from_event(
+                Event::FootnoteReference(make()),
+                range,
+                Some(&profile),
+                #[cfg(feature = "child-payload-profiling")]
+                None,
+            ),
             node_from_tag(
                 Tag::Link {
                     link_type: LinkType::Inline,
@@ -162,6 +186,8 @@ fn metadata_survives_dynamic_source_drop_and_early_fallback_keeps_observer_scope
     let node = node_from_event(
         Event::InlineMath(CowStr::Borrowed(&backing)),
         TextRange::empty(TextSize::ZERO),
+        None,
+        #[cfg(feature = "child-payload-profiling")]
         None,
     );
     drop(backing);
