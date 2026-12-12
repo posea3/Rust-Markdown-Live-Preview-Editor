@@ -90,6 +90,9 @@ impl Children {
 
     #[cfg_attr(feature = "builder-stack-labels", inline(never))]
     fn finish(&mut self) -> Vec<SyntaxNode> {
+        if self.spilled.capacity() == 0 && (2..=INLINE).contains(&self.len) {
+            return self.finish_multi();
+        }
         let len = std::mem::take(&mut self.len);
         if self.spilled.capacity() != 0 {
             return std::mem::take(&mut self.spilled);
@@ -97,6 +100,32 @@ impl Children {
         let mut values = finish_vec_allocate(len);
         finish_vec_transfer(&mut self.inline[..len], &mut values);
         values
+    }
+
+    #[cfg_attr(feature = "child-payload-stack-labels", inline(never))]
+    #[cfg_attr(not(feature = "child-payload-stack-labels"), inline(always))]
+    fn finish_multi(&mut self) -> Vec<SyntaxNode> {
+        debug_assert_eq!(self.spilled.capacity(), 0);
+        let len = std::mem::take(&mut self.len);
+        let [a, b, c, d] = &mut self.inline;
+        match len {
+            2 => vec![
+                a.take().expect("buffered child exists"),
+                b.take().expect("buffered child exists"),
+            ],
+            3 => vec![
+                a.take().expect("buffered child exists"),
+                b.take().expect("buffered child exists"),
+                c.take().expect("buffered child exists"),
+            ],
+            4 => vec![
+                a.take().expect("buffered child exists"),
+                b.take().expect("buffered child exists"),
+                c.take().expect("buffered child exists"),
+                d.take().expect("buffered child exists"),
+            ],
+            _ => unreachable!("multi finish requires two to four inline children"),
+        }
     }
 
     #[cfg_attr(feature = "builder-stack-labels", inline(never))]
@@ -323,6 +352,38 @@ pub(super) fn build<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn multi_finish_moves_owned_values_once_and_reuses_every_inline_slot() {
+        use crate::SyntaxMetadata;
+        let mut children = Children::default();
+        for len in [2, 3, 4, 4, 2, 3] {
+            let mut expected = Vec::new();
+            let mut pointers = Vec::new();
+            for index in 0..len {
+                let content = format!("owned 한🙂 {len}/{index}");
+                pointers.push(content.as_ptr());
+                let node =
+                    SyntaxNode::new(SyntaxKind::InlineCode, TextRange::empty(TextSize::ZERO))
+                        .with_metadata(SyntaxMetadata::InlineCode { content });
+                expected.push(node.clone());
+                children.push(node, false);
+            }
+            let values = children.finish_multi();
+            assert_eq!(values, expected);
+            assert_eq!(values.len(), len);
+            assert_eq!(values.capacity(), len);
+            for (node, pointer) in values.iter().zip(pointers) {
+                let SyntaxMetadata::InlineCode { content } = node.metadata() else {
+                    panic!("owned inline payload lost")
+                };
+                assert_eq!(content.as_ptr(), pointer);
+            }
+            assert_eq!(children.len, 0);
+            assert!(children.inline.iter().all(Option::is_none));
+            assert_eq!(children.spilled.capacity(), 0);
+        }
+    }
     use crate::SyntaxMetadata;
     use pulldown_cmark::{Tag, TagEnd};
 
