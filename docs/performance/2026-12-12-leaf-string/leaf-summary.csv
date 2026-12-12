@@ -1,0 +1,7 @@
+"fixture","route","paired_cycles","median_paired_cpu_change_percent","favorable_cycles","claim"
+"mixed-1mb","string","3","-9.090909090909090909090909090","2","Isolated operation kernel, diagnostic only"
+"mixed-1mb","metadata","3","-6.2500","2","Isolated operation kernel, diagnostic only"
+"mixed-10mb","string","3","-7.6923076923076923076923076900","2","Isolated operation kernel, diagnostic only"
+"mixed-10mb","metadata","3","-5.00","2","Isolated operation kernel, diagnostic only"
+"metadata-dense","string","3","3.5714285714285714285714285700","0","Isolated operation kernel, diagnostic only"
+"metadata-dense","metadata","3","-3.703703703703703703703703700","2","Isolated operation kernel, diagnostic only"

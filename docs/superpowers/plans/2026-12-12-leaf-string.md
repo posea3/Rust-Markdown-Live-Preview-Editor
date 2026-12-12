@@ -49,6 +49,6 @@
 **Files:** docs/performance/2026-12-12-leaf-string; policy/reader/comparison/archive/model scripts; report/method/review/README/roadmap; four CI steps.
 **Interfaces:** independent raw membership, exact source/tool/artifact/proof/lifetime history, CPU/kernel/scope/native/calibration comparisons and all increases; public hash/GUID certificates retain the established offline-reconstruction limit.
 
-- [ ] Archive immutable originals and reconstruct all215 intended valid runs, every output table/increase/verdict and exact rejection restoration. Run corruption/history/relocation models and full checks GREEN.
+- [x] Archive immutable originals and reconstruct all215 intended valid runs, every output table/increase/verdict and exact rejection restoration. Run corruption/history/relocation models and full checks GREEN.
 - [ ] One fresh whole-branch read-only review; grade every finding/declined item before one Important/Critical RED-to-GREEN fix pass and green suite. Preserve every ruling/cost and deferred Minor.
 - [ ] Commit/push Draft PR; verify6 exact-head jobs/24 new steps; external proof/read-back; guarded own-only cleanup preserving recorded siblings, lock and every raw archive. Keep final delivery checkbox externally attested without post-proof commit.

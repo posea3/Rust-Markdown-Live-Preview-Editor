@@ -1,0 +1,7 @@
+"sequence","fixture","route","cycle","variant","kind","iterations","warmups","directory"
+"1","mixed-1mb","build","0","baseline","native","16","1","native-01-baseline-mixed-1mb"
+"2","mixed-1mb","build","0","candidate","native","16","1","native-02-candidate-mixed-1mb"
+"3","mixed-10mb","build","0","baseline","native","1","1","native-03-baseline-mixed-10mb"
+"4","mixed-10mb","build","0","candidate","native","1","1","native-04-candidate-mixed-10mb"
+"5","metadata-dense","build","0","baseline","native","8","1","native-05-baseline-metadata-dense"
+"6","metadata-dense","build","0","candidate","native","8","1","native-06-candidate-metadata-dense"

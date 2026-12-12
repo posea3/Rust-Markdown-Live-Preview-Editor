@@ -1,0 +1,7 @@
+"sequence","fixture","route","cycle","variant","kind","directory","started_utc","status","error","rejection_directory"
+"1","mixed-1mb","build","0","baseline","native-control","diagnosis-native-01-baseline-mixed-1mb-native-control","2026-12-12T12:34:42.0133594+00:00","completed","",""
+"2","mixed-1mb","build","0","baseline","native","diagnosis-native-02-baseline-mixed-1mb-native","2026-12-12T12:34:55.1154866+00:00","completed","",""
+"3","mixed-10mb","build","0","baseline","native-control","diagnosis-native-03-baseline-mixed-10mb-native-control","2026-12-12T12:35:06.1615571+00:00","completed","",""
+"4","mixed-10mb","build","0","baseline","native","diagnosis-native-04-baseline-mixed-10mb-native","2026-12-12T12:35:18.3682041+00:00","completed","",""
+"5","metadata-dense","build","0","baseline","native-control","diagnosis-native-05-baseline-metadata-dense-native-control","2026-12-12T12:35:30.5679383+00:00","completed","",""
+"6","metadata-dense","build","0","baseline","native","diagnosis-native-06-baseline-metadata-dense-native","2026-12-12T12:35:41.4503228+00:00","completed","",""

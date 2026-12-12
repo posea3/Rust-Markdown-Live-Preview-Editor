@@ -471,6 +471,39 @@ jobs:
       - name: Child payload canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-10-child-payload/audit-evidence.ps1
+      - name: Leaf String protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features leaf-string-stack-labels -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features leaf-string-stack-labels --test leaf_string --example leaf_string_native
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --lib --test child_payload --test builder_assembly --test leaf_string --test owned_storage_design --example leaf_cpu --example leaf_requests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-leaf-string-protocol.ps1
+          ./scripts/tests/phase8-leaf-string-kernels.ps1
+          ./scripts/tests/phase8-leaf-string-artifact.ps1
+          ./scripts/tests/phase8-leaf-string-start.ps1
+      - name: Leaf String acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-leaf-string-buckets.ps1
+          ./scripts/tests/phase8-leaf-string-comparison.ps1
+          ./scripts/tests/phase8-leaf-string-direct-comparison.ps1
+          ./scripts/tests/phase8-leaf-string-evidence-models.ps1
+          ./scripts/tests/phase8-leaf-string-native.ps1
+          ./scripts/tests/phase8-leaf-string-pins.ps1
+          ./scripts/tests/phase8-leaf-string-review.ps1 -Case native-failure
+          ./scripts/tests/phase8-leaf-string-review.ps1 -Case history
+          foreach ($case in 'command','sampler','windows','operations','exclusions','relocation') {
+            ./scripts/tests/phase8-leaf-string-final.ps1 -Case $case
+          }
+      - name: Leaf String archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-leaf-string-audit.ps1
+      - name: Leaf String canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-12-leaf-string/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals
