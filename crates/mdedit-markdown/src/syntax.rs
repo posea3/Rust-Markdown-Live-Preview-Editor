@@ -134,13 +134,7 @@ impl SyntaxNode {
     }
 
     #[cfg_attr(feature = "builder-stack-labels", inline(never))]
-    #[cfg_attr(not(feature = "builder-stack-labels"), inline(always))]
-    pub(crate) fn with_metadata(self, metadata: SyntaxMetadata) -> Self {
-        self.store_owned_metadata(metadata)
-    }
-
-    #[inline(always)]
-    fn store_owned_metadata(mut self, metadata: SyntaxMetadata) -> Self {
+    pub(crate) fn with_metadata(mut self, metadata: SyntaxMetadata) -> Self {
         self.common_metadata = CommonMetadata::classify(&metadata);
         self.metadata = if self.common_metadata != CommonMetadata::None
             || matches!(metadata, SyntaxMetadata::None)

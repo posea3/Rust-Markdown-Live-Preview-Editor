@@ -88,7 +88,6 @@ pub(super) enum CommonMetadata {
     TableEmpty,
 }
 impl CommonMetadata {
-    #[inline(always)]
     pub(super) fn classify(metadata: &SyntaxMetadata) -> Self {
         match metadata {
             SyntaxMetadata::Heading {

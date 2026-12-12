@@ -40,9 +40,9 @@
 **Files:** examples/leaf_requests.rs/leaf_string_native.rs; scripts/*leaf-string*.ps1; scripts/tests/*leaf-string*.ps1; leaf representation authority; prospective experiment.
 **Interfaces:** strict leaf CPU wire with actual source/event/default-tree/leaf proof;16 old request scopes;12 native buckets (3 input-kind String labels plus residual);9 ordered groups and D/E builds.
 
-- [ ] RED-to-GREEN malformed protocol/artifact/feature/command/batch/shape/guard/failure models. Freeze D; verify portable tools; collect21 diagnoses once in order, retain every failure.
-- [ ] Select one candidate only after diagnosis; freeze194 schedules and hypothesis before code. Observe candidate semantic/resource RED-to-GREEN; full relevant checks GREEN; freeze E.
-- [ ] Collect194 comparisons in frozen order with clean source/controller. Apply unchanged CPU/resource gates; restore rejected runtime/tests exactly to D. No further candidate.
+- [x] RED-to-GREEN malformed protocol/artifact/feature/command/batch/shape/guard/failure models. Freeze D; verify portable tools; collect21 diagnoses once in order, retain every failure.
+- [x] Select one candidate only after diagnosis; freeze194 schedules and hypothesis before code. Observe candidate semantic/resource RED-to-GREEN; full relevant checks GREEN; freeze E.
+- [x] Collect194 comparisons in frozen order with clean source/controller. Apply unchanged CPU/resource gates; restore rejected runtime/tests exactly to D. No further candidate.
 
 ### Task3: Evidence and delivery
 
