@@ -5,6 +5,12 @@ use crate::SyntaxMetadata;
 
 mod metadata_storage;
 use metadata_storage::CommonMetadata;
+#[cfg(feature = "payload-diagnostics")]
+mod storage_design;
+#[cfg(feature = "payload-diagnostics")]
+pub use storage_design::{
+    BoxedNodeLayout, ChildStorageDesign, ChildStorageGroup, profile_child_storage_design,
+};
 
 #[cfg(test)]
 mod metadata_storage_tests;

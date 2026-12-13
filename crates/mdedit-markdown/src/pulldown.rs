@@ -106,11 +106,16 @@ macro_rules! child_work {
 }
 macro_rules! leaf_string {
     ($profile:expr, $field:ident, $value:ident, $detail:expr) => {
-        child_work!(
-            $detail,
-            child_payload::Scope::LeafString,
-            leaf_payload_string(|| metadata_string!($profile, $field, $value))
-        )
+        child_work!($detail, child_payload::Scope::LeafString, {
+            #[cfg(feature = "leaf-string-stack-labels")]
+            {
+                leaf_string::convert($value, |value| metadata_string!($profile, $field, value))
+            }
+            #[cfg(not(feature = "leaf-string-stack-labels"))]
+            {
+                leaf_payload_string(|| metadata_string!($profile, $field, $value))
+            }
+        })
     };
 }
 
@@ -133,6 +138,37 @@ macro_rules! metadata_string {
 }
 
 mod buffered;
+#[cfg(feature = "consumer-kernel")]
+mod leaf_string;
+#[cfg(feature = "consumer-kernel")]
+pub use leaf_string::profile_copy_leaf_string_input;
+
+// Diagnostic entry points call the same conversion and metadata construction as
+// leaf events. Preparation, output reservation and destruction belong to callers.
+#[cfg(feature = "consumer-kernel")]
+#[doc(hidden)]
+#[inline(always)]
+pub fn profile_leaf_string_convert(value: pulldown_cmark::CowStr<'_>) -> String {
+    value.into_string()
+}
+
+#[cfg(feature = "consumer-kernel")]
+#[doc(hidden)]
+#[inline(always)]
+pub fn profile_leaf_metadata_node(
+    kind: SyntaxKind,
+    range: TextRange,
+    content: String,
+) -> SyntaxNode {
+    let metadata = match kind {
+        SyntaxKind::InlineCode => SyntaxMetadata::InlineCode { content },
+        SyntaxKind::InlineMath => SyntaxMetadata::InlineMath { content },
+        SyntaxKind::DisplayMath => SyntaxMetadata::DisplayMath { content },
+        SyntaxKind::FootnoteReference => SyntaxMetadata::FootnoteReference { label: content },
+        _ => panic!("leaf metadata kind required"),
+    };
+    leaf_payload_metadata(kind, range, metadata)
+}
 
 impl MarkdownParser for PulldownCmarkParser {
     fn parse(&self, snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> SyntaxSnapshot {
@@ -599,6 +635,7 @@ fn node_from_tag(
     }
 }
 
+#[cfg(not(feature = "leaf-string-stack-labels"))]
 #[cfg_attr(feature = "child-payload-stack-labels", inline(never))]
 #[cfg_attr(not(feature = "child-payload-stack-labels"), inline(always))]
 fn leaf_payload_string(work: impl FnOnce() -> String) -> String {

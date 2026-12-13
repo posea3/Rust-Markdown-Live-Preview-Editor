@@ -13,6 +13,7 @@ builder-stack-labels = ["consumer-kernel"]
 builder-assembly-profiling = ["consumer-kernel", "dep:stats_alloc"]
 child-payload-stack-labels = ["builder-stack-labels"]
 child-payload-profiling = ["builder-assembly-profiling"]
+leaf-string-stack-labels = ["child-payload-stack-labels"]
 request-profiling = ["dep:stats_alloc"]
 payload-diagnostics = []
 node-access-diagnostics = ["pulldown-cmark/mdedit-node-access-profiling"]
@@ -86,5 +87,20 @@ test = true
 
 [[example]]
 name = "child_payload_native"
+required-features = ["consumer-kernel"]
+test = true
+
+[[example]]
+name = "leaf_cpu"
+required-features = ["consumer-kernel"]
+test = true
+
+[[example]]
+name = "leaf_requests"
+required-features = ["child-payload-profiling"]
+test = true
+
+[[example]]
+name = "leaf_string_native"
 required-features = ["consumer-kernel"]
 test = true

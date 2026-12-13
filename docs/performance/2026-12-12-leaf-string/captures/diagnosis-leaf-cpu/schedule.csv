@@ -1,0 +1,7 @@
+"sequence","fixture","route","cycle","variant","kind","iterations","warmups","directory"
+"1","mixed-1mb","string","0","baseline","leaf-cpu","1024","1","diagnosis-leaf-cpu-01-baseline-mixed-1mb-string"
+"2","mixed-1mb","metadata","0","baseline","leaf-cpu","512","1","diagnosis-leaf-cpu-02-baseline-mixed-1mb-metadata"
+"3","mixed-10mb","string","0","baseline","leaf-cpu","128","1","diagnosis-leaf-cpu-03-baseline-mixed-10mb-string"
+"4","mixed-10mb","metadata","0","baseline","leaf-cpu","64","1","diagnosis-leaf-cpu-04-baseline-mixed-10mb-metadata"
+"5","metadata-dense","string","0","baseline","leaf-cpu","16","1","diagnosis-leaf-cpu-05-baseline-metadata-dense-string"
+"6","metadata-dense","metadata","0","baseline","leaf-cpu","8","1","diagnosis-leaf-cpu-06-baseline-metadata-dense-metadata"
