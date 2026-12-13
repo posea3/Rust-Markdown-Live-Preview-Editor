@@ -1,5 +1,6 @@
 #Requires -Version 7.3
 . (Join-Path $PSScriptRoot phase8-leaf-string.ps1)
+. (Join-Path $PSScriptRoot phase8-noalloc-allocation.ps1)
 function Assert-Phase8NoallocOutput {param([string]$Repository,[string]$Directory)
  $repo=[IO.Path]::GetFullPath($Repository);$p=Assert-Phase8DiagnosticScratchRoot $repo $Directory;$own=Join-Path $repo target/phase-08-noalloc-editor
  if(-not $p.StartsWith($own+[IO.Path]::DirectorySeparatorChar,(Get-Phase8DiagnosticScratchComparison))-or (Test-Path -LiteralPath $p)){throw 'Noalloc output requires fresh owned scratch'};$p
@@ -26,7 +27,14 @@ function Assert-Phase8NoallocBuild {param([string]$Repository,[string]$Manifest,
 function Move-Phase8NoallocWindow {param([string]$State,[string]$Line,[string]$RunId) Move-Phase8LeafStringWindow $State $Line $RunId}
 function Assert-Phase8NoallocGuard {param([double]$Elapsed,[long]$Peak,[bool]$Done,[double]$DoneAt) Assert-Phase8LeafStringGuard $Elapsed $Peak $Done $DoneAt}
 function Get-Phase8NoallocFailureIdentity {param([string]$Message,[string]$Directory) Get-Phase8LeafStringFailureIdentity $Message $Directory}
-function Read-Phase8NoallocWorkload {param([string]$Directory) Read-Phase8LeafStringWorkload $Directory}
+function Read-Phase8NoallocWorkload {param([string]$Directory)
+ $c=Get-Content -LiteralPath (Join-Path $Directory capture.json) -Raw|ConvertFrom-Json -AsHashtable
+ if($c.kind-cne 'parse-allocation'){return Read-Phase8LeafStringWorkload $Directory}
+ $p=Get-Content -LiteralPath (Join-Path $Directory process.json) -Raw|ConvertFrom-Json -AsHashtable
+ if($p.exit_available-isnot [bool]-or -not $p.exit_available-or $p.stderr_complete-isnot [bool]-or -not $p.stderr_complete-or [string]$p.cleanup_error-or [IO.File]::ReadAllText((Join-Path $Directory stderr.log)).Length){throw 'Noalloc allocation cleanup/stderr differs'}
+ $r=Read-Phase8NoallocPayload ([IO.File]::ReadAllLines((Join-Path $Directory stdout.log))) $c @(Import-Csv (Join-Path $Directory cpu.csv)) $p
+ $r|Add-Member event_proof $null;$r|Add-Member variant $c.variant;$r
+}
 function Save-Phase8NoallocRejection {param([string]$Repository,[string]$Directory,[string]$BuildManifest,$Schedule,[string]$Controller,[string]$Runtime,[string]$ErrorText)
  $out=Assert-Phase8NoallocOutput $Repository $Directory;New-Item -ItemType Directory $out|Out-Null
  $exists=Test-Path -LiteralPath $BuildManifest -PathType Leaf;$hash=''

@@ -17,7 +17,7 @@ try{
  $output=Assert-Phase8NoallocOutput $repo $Directory;New-Item -ItemType Directory $output|Out-Null
  Copy-Item -LiteralPath $BuildManifest -Destination (Join-Path $output build-manifest.json)
  Copy-Item -LiteralPath (Join-Path (Split-Path $BuildManifest -Parent) native-editor-cargo.jsonl) -Destination (Join-Path $output native-editor-cargo.jsonl)
- $run=[guid]::NewGuid().ToString('N');$pipe='mdedit-memory-'+$run
+ $run=[guid]::NewGuid().ToString('N');$pipe=Get-Phase8EditorMemoryPipe $run
  $run|Set-Content -LiteralPath (Join-Path $output .native-profile-run)
  $tools=@{};foreach($file in Get-Phase8EditorMemoryTools){$tools[$file]=@(Get-Phase8IdentityHashes ([IO.File]::ReadAllBytes((Join-Path $repo $file))))[0]}
  $capture=@{schema=6;memory_observer_schema=1;kind='native-editor';mode='cpu-memory';policy='optimized';variant=$build.variant;controller_commit=$head;tool_sha256=$tools;preparation='indexed';anchor_layout='optimized';refresh_reuse='optimized';first_refresh='optimized';action=$Action;formal=$true;build_manifest_sha256=(Get-FileHash -LiteralPath $BuildManifest).Hash;run_id=$run;source_commit=$build.runtime_commit;source_dirty=$false;binary_sha256=$build.binary_sha256;fixture=$Fixture;role=$Role;samples=$Samples;warmups=$Warmups;features='native-host-profiling';started_utc=[DateTimeOffset]::UtcNow.ToString('o')}
@@ -33,12 +33,13 @@ try{
   $child=[Diagnostics.Process]::Start($info);$ownedPid=$child.Id;$creation=$child.StartTime.ToUniversalTime().ToFileTimeUtc()
   $outTask=$child.StandardOutput.BaseStream.CopyToAsync($stdout);$errTask=$child.StandardError.BaseStream.CopyToAsync($stderr)
   $accepted=$observer.Run($child)
+  if(-not $accepted){$failure=(Get-Content -LiteralPath (Join-Path $output process.json) -Raw|ConvertFrom-Json).error}
  }catch{$failure=$_.Exception.Message}
  finally{
   try{if($null-ne $child){if(-not $child.HasExited){$child.Kill($true);if(-not $child.WaitForExit(5000)){throw 'Editor memory target shutdown deadline'}};$exitCode=$child.ExitCode;$exitTime=$child.ExitTime.ToUniversalTime().ToFileTimeUtc();$exitAvailable=$true}}catch{$failure+='; '+$_.Exception.Message}
   foreach($name in 'out','err'){
    $task=if($name-ceq 'out'){$outTask}else{$errTask};$complete=$false
-   try{if($null-ne $task){if(-not $task.Wait(5000)){throw 'Editor memory stream drain deadline'};$task.GetAwaiter().GetResult();$complete=$true}}catch{$failure+='; '+$_.Exception.Message}
+   try{if($null-ne $task){if(-not $task.Wait(5000)){throw 'Editor memory stream drain deadline'};$null=$task.GetAwaiter().GetResult();$complete=$true}}catch{$failure+='; '+$_.Exception.Message}
    if($name-ceq 'out'){$outComplete=$complete}else{$errComplete=$complete}
   }
   foreach($stream in @($stdout,$stderr)){if($null-ne $stream){$stream.Dispose()}};$observer.Dispose();if($null-ne $child){$child.Dispose()}
