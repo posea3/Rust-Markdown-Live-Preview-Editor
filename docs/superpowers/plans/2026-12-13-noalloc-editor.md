@@ -41,7 +41,7 @@
 **Interfaces:** memory.csv version1 root begin/end/frame/reset records with PID,creation,QPC start/end,working/private/peak;exact16-field protocol6 handshake and old raw tables retained;frozen build/source/observer manifests and10 ordered study groups (3 diagnosis,7 comparison).
 
 - [x] Malformed/missing/duplicate memory points,negative/overflow/decreasing peak,QPC/CPU-end/source/PID/stderr/lifetime/guard/case/relocation/provenance tests RED-to-GREEN. Assert old CPU validator reads unchanged raw records in owned scratch only.
-- [ ] Bind whole-editor result fields to original root UI/process/wall,source/reservation/reference/present/reset proofs and independently measured memory. Build frozen D only after full checks;collect17 diagnoses sequentially,retain every failure;commit baseline conclusions.
+- [x] Bind whole-editor result fields to original root UI/process/wall,source/reservation/reference/present/reset proofs and independently measured memory. Build frozen D only after full checks;collect17 diagnoses sequentially,retain every failure;commit baseline conclusions.
 
 ### Task3: One storage candidate and delivery
 
