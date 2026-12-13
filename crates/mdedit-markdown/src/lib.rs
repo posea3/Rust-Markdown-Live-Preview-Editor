@@ -17,6 +17,8 @@ mod dialect;
 mod extension;
 mod fallible;
 mod metadata;
+#[cfg(feature = "payload-diagnostics")]
+mod metadata_reference;
 mod metadata_text;
 mod obsidian;
 mod parser;
@@ -25,6 +27,8 @@ mod parser;
 pub mod payload_profile;
 mod pulldown;
 mod reconcile;
+#[cfg(feature = "payload-diagnostics")]
+mod reference_storage_profile;
 mod syntax;
 
 pub use block::{
@@ -70,6 +74,13 @@ pub use pulldown::{
 pub use reconcile::{
     ParseConfigEpoch, ParseDiscardReason, ParseReconcileError, ParseReconcileOutcome,
     ParseReconciler, ParseRequestId, ParseTicket,
+};
+#[cfg(feature = "payload-diagnostics")]
+#[doc(hidden)]
+pub use reference_storage_profile::{
+    ProfileReferenceInput, ReferenceStorageCost, ReferenceStorageLayout, ReferenceStorageModel,
+    profile_pack_reference, profile_prepare_reference, profile_reference_storage_cost,
+    profile_reference_storage_layout,
 };
 #[cfg(feature = "payload-diagnostics")]
 #[doc(hidden)]

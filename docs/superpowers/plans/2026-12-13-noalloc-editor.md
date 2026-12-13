@@ -31,9 +31,9 @@
 **Files:** create src/metadata_reference.rs,src/reference_storage_profile.rs and tests/noalloc_reference.rs in mdedit-markdown;modify lib.rs;create nine-fixture model CSV/report.
 **Interfaces:** private MetadataReference::new(kind,SyntaxLinkType input MetadataText),const kind(),as_str(),census();feature-only ProfileReferenceInput/ReferenceStorageModel prepare/pack/getters and ReferenceStorageLayout/ReferenceStorageCost. Production SyntaxLinkMetadata remains unchanged in D.
 
-- [ ] Missing-model/size/move tests RED. Implement all11 heap-kind variants plus inline15 representation; prove source-drop/UTF8/NUL/empty/clone/const kind and logical Debug/Equality semantics GREEN.
-- [ ] Serial allocator cases prepare inputs outside Region; packing has0 allocations/reallocations/deallocations and clones match old reference requests. Compile exact legacy/target metadata enums and assert64-bit24/80/88 versus24/72/80;actual sizes elsewhere.
-- [ ] Walk nine real ASTs,independently check metadata-box/count/byte arithmetic and existing source proofs;emit model CSV,report all costs. Full relevant tests/Clippy/default checks GREEN;commit.
+- [x] Missing-model/size/move tests RED. Implement all11 heap-kind variants plus inline15 representation; prove source-drop/UTF8/NUL/empty/clone/const kind and logical Debug/Equality semantics GREEN.
+- [x] Serial allocator cases prepare inputs outside Region; packing has0 allocations/reallocations/deallocations and clones match old reference requests. Compile exact legacy/target metadata enums and assert64-bit24/80/88 versus24/72/80;actual sizes elsewhere.
+- [x] Walk nine real ASTs,independently check metadata-box/count/byte arithmetic and existing source proofs;emit model CSV,report all costs. Full relevant tests/Clippy/default checks GREEN;commit.
 
 ### Task2: Actual editor memory observer and baseline diagnosis
 
