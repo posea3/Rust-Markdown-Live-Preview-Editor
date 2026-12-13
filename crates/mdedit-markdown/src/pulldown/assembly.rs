@@ -13,7 +13,7 @@ pub struct BuilderAssemblyMetric {
     pub bytes_reallocated: isize,
 }
 impl BuilderAssemblyMetric {
-    fn from_stats(r: Stats, operations: u64) -> Self {
+    pub(super) fn from_stats(r: Stats, operations: u64) -> Self {
         Self {
             operations,
             allocations: r.allocations,

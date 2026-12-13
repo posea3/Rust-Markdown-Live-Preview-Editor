@@ -434,6 +434,43 @@ jobs:
       - name: Builder assembly canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-09-builder-assembly/audit-evidence.ps1
+      - name: Child payload protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features child-payload-stack-labels -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features child-payload-stack-labels --example child_payload_native
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy -p mdedit-markdown --all-targets --features child-payload-profiling -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features child-payload-profiling --test child_payload --example child_requests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --lib --test child_payload --test builder_assembly
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-child-payload-deferred.ps1
+          ./scripts/tests/phase8-child-payload-protocol.ps1
+          ./scripts/tests/phase8-child-payload-artifact.ps1
+          ./scripts/tests/phase8-child-payload-start.ps1
+      - name: Child payload acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-child-payload-buckets.ps1
+          ./scripts/tests/phase8-child-payload-comparison.ps1
+          ./scripts/tests/phase8-child-payload-evidence-models.ps1
+          ./scripts/tests/phase8-child-payload-native.ps1
+          ./scripts/tests/phase8-child-payload-pins.ps1
+          ./scripts/tests/phase8-child-payload-review.ps1 -Case native-failure
+          ./scripts/tests/phase8-child-payload-review.ps1 -Case history
+          ./scripts/tests/phase8-child-payload-original-failure.ps1
+          foreach ($case in 'command','sampler','windows','operations','exclusions','relocation') {
+            ./scripts/tests/phase8-child-payload-final.ps1 -Case $case
+          }
+      - name: Child payload archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-child-payload-audit.ps1
+      - name: Child payload canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-10-child-payload/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

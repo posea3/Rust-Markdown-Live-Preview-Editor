@@ -184,7 +184,7 @@ function Read-Phase8BuilderAssemblyArchive {
     $n=$validation.native
     Assert-Phase8StackTable @($n.rows) (Join-Path $d stacks.csv)
     Assert-Phase8StackVerdict ($n|Select-Object * -ExcludeProperty rows,result) (Join-Path $d samples.json)
-    $n|Add-Member group $a.group;$n|Add-Member kind $s.kind;if($included){$native+=@($n)}
+    $n|Add-Member group $a.group;$n|Add-Member kind $s.kind;$n|Add-Member sequence $s.sequence;if($included){$native+=@($n)}
    }
    if($included){if($results.ContainsKey($key)-or [int]$s.sequence-ne [int]$lastSequence[$a.group]+1){throw 'Consumer duplicate/reordered interpreted occurrence'};$lastSequence[$a.group]=[int]$s.sequence;$results[$key]=$r
     $observations+=@([pscustomobject][ordered]@{group=$a.group;sequence=$s.sequence;fixture=$s.fixture;route=$s.route;cycle=$s.cycle;variant=$s.variant;iterations=$s.iterations;user_ns=$r.user_ns;kernel_ns=$r.kernel_ns;process_ns=$r.process_ns;work_wall_ns=$r.work_wall_ns;collector_elapsed_ns=$r.collector_elapsed_ns;observed_peak_working_set_bytes=$r.observed_peak_working_set_bytes;syntax_digest=$r.syntax_digest})
@@ -217,7 +217,7 @@ function Read-Phase8BuilderAssemblyArchive {
  $nativeRows=@($native|ForEach-Object {$_|Select-Object group,variant,kind,fixture,route,samples,duration_seconds,total_seconds,tagged_seconds,other_seconds,growth_seconds,heap_seconds,copy_seconds,unresolved_seconds})
  $buckets=@(foreach($n in $native){[pscustomobject][ordered]@{group=$n.group;variant=$n.variant;kind=$n.kind;fixture=$n.fixture;route=$n.route;metadata_backing=$n.buckets.metadata_backing;tag_node=$n.buckets.tag_node;leaf_node=$n.buckets.leaf_node;child_push=$n.buckets.child_push;child_finish=$n.buckets.child_finish;other=$n.buckets.other}})
  $requestRows=@(foreach($g in 'diagnosis-requests','requests'){foreach($s in Get-Phase8BuilderAssemblySchedule $g){$r=$results[$g+'/'+$s.directory];foreach($m in $r.metrics){[pscustomobject][ordered]@{group=$g;sequence=$s.sequence;variant=$s.variant;fixture=$s.fixture;scope=$m.scope;operations=$m.operations;requests=$m.allocations+$m.reallocations;allocations=$m.allocations;deallocations=$m.deallocations;reallocations=$m.reallocations;bytes_allocated=$m.bytes_allocated;bytes_deallocated=$m.bytes_deallocated;bytes_reallocated=$m.bytes_reallocated}}}})
- $hot=@(foreach($n in $native){foreach($h in @(Get-Phase8StackHotRows @($n))){$h|Add-Member group $n.group -PassThru}})
+ $hot=@(foreach($n in $native){foreach($h in @(Get-Phase8StackHotRows @($n))){$h|Add-Member group $n.group;$h|Add-Member kind $n.kind;$h|Add-Member sequence $n.sequence -PassThru}})
  [pscustomobject]@{observations=$observations;diagnosis=@($observations|Where-Object group -CIn @('diagnosis-native','diagnosis-requests'));requests=$requestRows;native=$nativeRows;hot=$hot;buckets=$buckets;deltas=$deltas;increases=@($deltas|Where-Object delta -GT 0);verdict=[pscustomobject][ordered]@{schema=1;attempts=$p.attempts.Count;valid=$observations.Count;native_profiles=$native.Count;request_profiles=@($observations|Where-Object route -CEQ assembly).Count;candidate_accepted=$accepted;cpu_gates=$cv.gates;resource_accepted=$rv.accepted;resource_reasons=$rv.reasons;native_weights='Nearest project ancestor partitions QPC residence; diagnostic only; no subtraction';baseline=$p.runtimes.baseline;candidate=$p.runtimes.candidate}}
 }
 function Export-Phase8BuilderAssemblyEvidence {param($Result,[string]$Directory)

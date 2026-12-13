@@ -59,6 +59,9 @@ pub use pulldown::build_prepared;
 #[cfg(feature = "builder-assembly-profiling")]
 #[doc(hidden)]
 pub use pulldown::{BuilderAssemblyMetric, BuilderAssemblyProfile, profile_prepared_builder};
+#[cfg(feature = "child-payload-profiling")]
+#[doc(hidden)]
+pub use pulldown::{ChildPayloadProfile, profile_prepared_child_payload};
 pub use reconcile::{
     ParseConfigEpoch, ParseDiscardReason, ParseReconcileError, ParseReconcileOutcome,
     ParseReconciler, ParseRequestId, ParseTicket,

@@ -126,3 +126,9 @@ Consistency fingerprints complement exact Rust semantic/ownership/range tests.
 
 Historical raw files and numeric tables remain immutable. Only derived current-tool
 certificates are repinned when a shared checker changes.
+
+Hot-symbol profile identity was completed in the child/payload follow-up:
+native-hot.csv appends kind and scheduled sequence to the original columns. The
+group/sequence pair identifies one actual control/labelled or baseline/candidate
+capture regardless of row order. Original row order, names and weights remain
+unchanged, as do every raw file, other numeric table and the rejection verdict.

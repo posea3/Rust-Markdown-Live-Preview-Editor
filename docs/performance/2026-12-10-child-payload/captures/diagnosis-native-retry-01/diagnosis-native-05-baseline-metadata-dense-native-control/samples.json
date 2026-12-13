@@ -1,0 +1,25 @@
+{
+  "variant": "baseline",
+  "fixture": "metadata-dense",
+  "route": "build",
+  "samples": 1419,
+  "duration_seconds": 3.016,
+  "total_seconds": 3.01486,
+  "tagged_seconds": 0.6451125,
+  "other_seconds": 2.36974,
+  "growth_seconds": 0.0523745,
+  "heap_seconds": 0.4605947,
+  "copy_seconds": 0.0396310,
+  "unresolved_seconds": 0.0,
+  "buckets": {
+    "child_vec_allocate": 0.0,
+    "child_vec_transfer": 0.0,
+    "child_finish_other": 0.0,
+    "child_push": 0.0926190,
+    "leaf_string": 0.0,
+    "leaf_metadata": 0.0,
+    "metadata_other": 0.2890427,
+    "leaf_other": 0.1963979,
+    "other": 0.0670529
+  }
+}

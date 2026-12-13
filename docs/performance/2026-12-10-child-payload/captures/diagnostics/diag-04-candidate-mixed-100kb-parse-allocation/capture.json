@@ -1,0 +1,33 @@
+{
+  "route": "parse",
+  "pid": 11212,
+  "build_controller_commit": "ffe356898b35b19f7e28cf250d3abcc230c36019",
+  "validation_directory": "C:\\Users\\posea\\OneDrive\\문서\\ChatGPT\\Rust Live Preview\\target\\phase-08-child-payload\\captures\\diagnostics\\diag-04-candidate-mixed-100kb-parse-allocation",
+  "iterations": 1,
+  "source_commit": "ffe356898b35b19f7e28cf250d3abcc230c36019",
+  "formal": true,
+  "kind": "parse-allocation",
+  "fixture": "mixed-100kb",
+  "schema": 1,
+  "variant": "candidate",
+  "started_utc": "2026-12-12T05:13:31.0781599+00:00",
+  "tool_sha256": {
+    "scripts/phase8-consumer.ps1": "36598AB9E0B9C89970180B7AF6C6E7F27CF8490C962B099C7C4722E5B69C3104",
+    "scripts/profile-phase8-child-payload.ps1": "E733EC22675889120026ED335D1F354183912AA72ED66468239422EB75F5EF2D",
+    "scripts/phase8-stack-safety.ps1": "907DDD365050AA77452F5A0BBFCE306F794ECCCD57A1499C870AD45C3068CA3D",
+    "scripts/phase8-child-payload.ps1": "C648E21919189B2BDE4898A0722DD124B656175D416AF26681D6FBE8CE74BDF3",
+    "scripts/phase8-secondpass.ps1": "BA6BBA4C0A599D158E4BDC3EAC11335F2B63B7A9360CC60BFB0539824FF2C6D8",
+    "scripts/phase8-child-payload-operations.csv": "612AB140AB5BD42F4D8E5DAE1814CD22017BECA32E339C2C8A1C23A41F482349",
+    "scripts/phase8-stack-evidence.ps1": "5989D69429956C2994CEC9B1B2A7582CC3FA7A625F75ED4D60B02EA0BFB8AC95",
+    "scripts/phase8-growth-copy.ps1": "25184CECD89B5B6EB5F7200A0557C845724B8CE582A0A0B86AD6A45E25F5AAEF",
+    "scripts/phase8-build-drop.ps1": "164306D3388D037864AA445ECD1D4B3E6B4F4ACB9497896C2062D3652DE1EF1D",
+    "scripts/phase8-stack-cpu.ps1": "7E5FC19DC3A20EB41FCF5FAE84D9FD3EFF096BC114ED57B8F742733CD4AD5A43",
+    "scripts/phase8-owned-payload.ps1": "3FEDEDFB49A34561E069A904110AEE33AF22DC4F5EC2AFD70F57E54AAB00C759"
+  },
+  "protocol": 1,
+  "mode": "allocation",
+  "binary_sha256": "DA30B434F2DEAF5741B2C41441E8CC992B163E321103FA86D756CDA678AD4B0B",
+  "run_id": "22cdb591ee9946fbabeb08a70f780f73",
+  "policy": "optimized",
+  "controller_commit": "ffe356898b35b19f7e28cf250d3abcc230c36019"
+}

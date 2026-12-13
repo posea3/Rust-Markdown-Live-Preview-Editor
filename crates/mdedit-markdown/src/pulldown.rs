@@ -55,6 +55,10 @@ mod allocation;
 mod assembly;
 #[cfg(feature = "builder-assembly-profiling")]
 pub use assembly::{BuilderAssemblyMetric, BuilderAssemblyProfile};
+#[cfg(feature = "child-payload-profiling")]
+mod child_payload;
+#[cfg(feature = "child-payload-profiling")]
+pub use child_payload::ChildPayloadProfile;
 #[cfg(feature = "parse-allocation-profiling")]
 mod builder;
 #[cfg(feature = "parse-allocation-profiling")]
@@ -87,6 +91,27 @@ macro_rules! builder_work {
             $work
         }
     }};
+}
+macro_rules! child_work {
+    ($profile:expr, $scope:expr, $work:expr) => {{
+        #[cfg(feature = "child-payload-profiling")]
+        {
+            child_payload::measure($profile, $scope, || $work)
+        }
+        #[cfg(not(feature = "child-payload-profiling"))]
+        {
+            $work
+        }
+    }};
+}
+macro_rules! leaf_string {
+    ($profile:expr, $field:ident, $value:ident, $detail:expr) => {
+        child_work!(
+            $detail,
+            child_payload::Scope::LeafString,
+            leaf_payload_string(|| metadata_string!($profile, $field, $value))
+        )
+    };
 }
 
 macro_rules! metadata_string {
@@ -219,9 +244,36 @@ pub fn profile_prepared_builder<'a>(
         #[cfg(feature = "parse-allocation-profiling")]
         None,
         Some(&counters),
+        #[cfg(feature = "child-payload-profiling")]
+        None,
     );
     let total = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
     (tree, counters.finish(total))
+}
+
+#[cfg(feature = "child-payload-profiling")]
+#[doc(hidden)]
+pub fn profile_prepared_child_payload<'a>(
+    revision: Revision,
+    source: &'a str,
+    events: impl IntoIterator<Item = (Event<'a>, Range<usize>)>,
+) -> (SyntaxSnapshot, ChildPayloadProfile) {
+    let outer = assembly::Counters::default();
+    let detail = child_payload::Counters::default();
+    let before = stats_alloc::INSTRUMENTED_SYSTEM.stats();
+    let tree = buffered::build(
+        revision,
+        source,
+        events,
+        #[cfg(feature = "parse-allocation-profiling")]
+        None,
+        #[cfg(feature = "parse-allocation-profiling")]
+        None,
+        Some(&outer),
+        Some(&detail),
+    );
+    let total = stats_alloc::INSTRUMENTED_SYSTEM.stats() - before;
+    (tree, detail.finish(outer.finish(total)))
 }
 
 #[cfg(any(test, not(feature = "parse-allocation-profiling")))]
@@ -272,6 +324,8 @@ fn build_snapshot_impl<'a>(
             #[cfg(feature = "parse-allocation-profiling")]
             builder_profile,
             #[cfg(feature = "builder-assembly-profiling")]
+            None,
+            #[cfg(feature = "child-payload-profiling")]
             None,
         )
     }
@@ -382,6 +436,8 @@ fn build_snapshot_legacy<'a>(
                         range,
                         #[cfg(feature = "parse-allocation-profiling")]
                         profile,
+                        #[cfg(feature = "child-payload-profiling")]
+                        None,
                     )
                 );
                 builder_work!(
@@ -543,34 +599,56 @@ fn node_from_tag(
     }
 }
 
+#[cfg_attr(feature = "child-payload-stack-labels", inline(never))]
+#[cfg_attr(not(feature = "child-payload-stack-labels"), inline(always))]
+fn leaf_payload_string(work: impl FnOnce() -> String) -> String {
+    work()
+}
+#[cfg_attr(feature = "child-payload-stack-labels", inline(never))]
+#[cfg_attr(not(feature = "child-payload-stack-labels"), inline(always))]
+fn leaf_payload_metadata(kind: SyntaxKind, range: TextRange, value: SyntaxMetadata) -> SyntaxNode {
+    SyntaxNode::new(kind, range).with_metadata(value)
+}
 #[cfg_attr(feature = "builder-stack-labels", inline(never))]
 fn node_from_event(
     event: Event<'_>,
     range: TextRange,
     #[cfg(feature = "parse-allocation-profiling")] profile: Option<&ownership::Counters>,
+    #[cfg(feature = "child-payload-profiling")] detail_profile: Option<&child_payload::Counters>,
 ) -> SyntaxNode {
+    macro_rules! payload {
+        ($kind:ident, $variant:ident, $field:ident, $value:expr) => {
+            child_work!(
+                detail_profile,
+                child_payload::Scope::LeafMetadata,
+                leaf_payload_metadata(
+                    SyntaxKind::$kind,
+                    range,
+                    SyntaxMetadata::$variant { $field: $value }
+                )
+            )
+        };
+    }
     match event {
         Event::Text(_) => SyntaxNode::new(SyntaxKind::Text, range),
-        Event::Code(content) => SyntaxNode::new(SyntaxKind::InlineCode, range).with_metadata(
-            SyntaxMetadata::InlineCode {
-                content: metadata_string!(profile, InlineCode, content),
-            },
-        ),
-        Event::InlineMath(content) => SyntaxNode::new(SyntaxKind::InlineMath, range).with_metadata(
-            SyntaxMetadata::InlineMath {
-                content: metadata_string!(profile, InlineMath, content),
-            },
-        ),
-        Event::DisplayMath(content) => SyntaxNode::new(SyntaxKind::DisplayMath, range)
-            .with_metadata(SyntaxMetadata::DisplayMath {
-                content: metadata_string!(profile, DisplayMath, content),
-            }),
+        Event::Code(content) => {
+            let content = leaf_string!(profile, InlineCode, content, detail_profile);
+            payload!(InlineCode, InlineCode, content, content)
+        }
+        Event::InlineMath(content) => {
+            let content = leaf_string!(profile, InlineMath, content, detail_profile);
+            payload!(InlineMath, InlineMath, content, content)
+        }
+        Event::DisplayMath(content) => {
+            let content = leaf_string!(profile, DisplayMath, content, detail_profile);
+            payload!(DisplayMath, DisplayMath, content, content)
+        }
+        Event::FootnoteReference(label) => {
+            let label = leaf_string!(profile, FootnoteReference, label, detail_profile);
+            payload!(FootnoteReference, FootnoteReference, label, label)
+        }
         Event::Html(_) => SyntaxNode::new(SyntaxKind::Html, range),
         Event::InlineHtml(_) => SyntaxNode::new(SyntaxKind::InlineHtml, range),
-        Event::FootnoteReference(label) => SyntaxNode::new(SyntaxKind::FootnoteReference, range)
-            .with_metadata(SyntaxMetadata::FootnoteReference {
-                label: metadata_string!(profile, FootnoteReference, label),
-            }),
         Event::SoftBreak => SyntaxNode::new(SyntaxKind::SoftBreak, range),
         Event::HardBreak => SyntaxNode::new(SyntaxKind::HardBreak, range),
         Event::Rule => SyntaxNode::new(SyntaxKind::Rule, range),
@@ -580,7 +658,6 @@ fn node_from_event(
         Event::Start(_) | Event::End(_) => unreachable!("container events are handled separately"),
     }
 }
-
 fn link_kind(link_type: LinkType) -> SyntaxLinkType {
     match link_type {
         LinkType::Inline => SyntaxLinkType::Inline,

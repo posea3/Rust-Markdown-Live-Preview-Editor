@@ -1,0 +1,186 @@
+{
+  "fixture": "mixed-100kb",
+  "route": "parse",
+  "policy": "optimized",
+  "mode": "allocation",
+  "iterations": 1,
+  "warmups": 1,
+  "work_wall_ns": 6924400,
+  "user_ns": 0.0,
+  "kernel_ns": 15625000.0,
+  "process_ns": 15625000.0,
+  "collector_elapsed_ns": 1540380600,
+  "observed_peak_working_set_bytes": 9101312,
+  "requests": 11699,
+  "bytes_allocated": 2937855,
+  "syntax_digest": "2749965655724144504",
+  "growth": null,
+  "census": {
+    "head": [
+      "CENSUS",
+      "1",
+      "22cdb591ee9946fbabeb08a70f780f73",
+      "19827",
+      "1724",
+      "151712",
+      "48",
+      "88",
+      "4",
+      "3448",
+      "431",
+      "0",
+      "1724",
+      "0"
+    ],
+    "strings": [
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "0",
+        "431",
+        "431",
+        "1724",
+        "1724"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "3",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "4",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "5",
+        "431",
+        "431",
+        "5603",
+        "5603"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "6",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "7",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "8",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "STRING",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "9",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    ],
+    "children": [
+      [
+        "CHILD",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "0",
+        "19827",
+        "19826",
+        "21336",
+        "5172",
+        "863"
+      ],
+      [
+        "CHILD",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "CHILD",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "2",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "CHILD",
+        "1",
+        "22cdb591ee9946fbabeb08a70f780f73",
+        "3",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    ]
+  },
+  "event_proof": null,
+  "variant": "candidate"
+}

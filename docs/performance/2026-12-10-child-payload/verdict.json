@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "attempts": 138,
+  "valid": 137,
+  "native_profiles": 12,
+  "request_profiles": 27,
+  "candidate_accepted": false,
+  "cpu_gates": [
+    {
+      "fixture": "mixed-1mb",
+      "route": "parse",
+      "median_paired_cpu_reduction_percent": -2.8776978417266187050359712200,
+      "favorable_cycles": 0,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-1mb",
+      "route": "constructor",
+      "median_paired_cpu_reduction_percent": 2.3076923076923076923076923100,
+      "favorable_cycles": 2,
+      "accepted": true
+    },
+    {
+      "fixture": "mixed-10mb",
+      "route": "parse",
+      "median_paired_cpu_reduction_percent": 0.1597444089456869009584664500,
+      "favorable_cycles": 2,
+      "accepted": false
+    },
+    {
+      "fixture": "mixed-10mb",
+      "route": "constructor",
+      "median_paired_cpu_reduction_percent": -0.9970089730807577268195413800,
+      "favorable_cycles": 0,
+      "accepted": false
+    }
+  ],
+  "resource_accepted": true,
+  "resource_reasons": [],
+  "native_weights": "Nearest project ancestor partitions QPC residence; diagnostic only; no subtraction",
+  "baseline": "2301ffd3f4757cd20af374a45c7c0eae4e57b589",
+  "candidate": "ffe356898b35b19f7e28cf250d3abcc230c36019"
+}
