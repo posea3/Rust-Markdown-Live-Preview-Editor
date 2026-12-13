@@ -104,8 +104,8 @@ mod tests {
         #[cfg(target_pointer_width = "64")]
         {
             assert_eq!(size_of::<MetadataText>(), 24);
-            assert_eq!(size_of::<crate::SyntaxLinkMetadata>(), 80);
-            assert_eq!(size_of::<crate::SyntaxMetadata>(), 88);
+            assert_eq!(size_of::<crate::SyntaxLinkMetadata>(), 72);
+            assert_eq!(size_of::<crate::SyntaxMetadata>(), 80);
             assert_eq!(size_of::<crate::SyntaxNode>(), 48);
         }
     }

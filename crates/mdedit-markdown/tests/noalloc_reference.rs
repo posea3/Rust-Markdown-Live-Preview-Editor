@@ -44,10 +44,10 @@ fn packed_reference_keeps_every_kind_and_owned_value_without_an_extra_request() 
         assert_eq!(layout.legacy_metadata_bytes, 88);
         assert_eq!(layout.packed_metadata_bytes, 80);
     }
-    assert_eq!(layout.current_public_link_bytes, layout.legacy_link_bytes);
+    assert_eq!(layout.current_public_link_bytes, layout.packed_link_bytes);
     assert_eq!(
         layout.current_public_metadata_bytes,
-        layout.legacy_metadata_bytes
+        layout.packed_metadata_bytes
     );
     for kind in [
         SyntaxLinkType::Inline,

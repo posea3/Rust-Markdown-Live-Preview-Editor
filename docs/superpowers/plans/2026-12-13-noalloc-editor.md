@@ -48,7 +48,7 @@
 **Files:** SyntaxLinkMetadata fields/getters/Debug and layout assertions;prospective schedules;new study comparison/archive/policy/tests;report/method/review/README/roadmap/four CI steps.
 **Interfaces:** E integrates Task1 MetadataReference by moving the existing prepared MetadataText;no new request. D/E feed152 scheduled comparisons;memory acceptance and old speedup flag remain distinct.
 
-- [ ] Freeze hypothesis/schedules before code. Missing-packed-layout/production getter tests RED;integrate field/tag storage,all existing contracts/default/all-feature/resource tests GREEN;freeze E.
+- [x] Freeze hypothesis/schedules before code. Missing-packed-layout/production getter tests RED;integrate field/tag storage,all existing contracts/default/all-feature/resource tests GREEN;freeze E.
 - [ ] Collect all152 in frozen order with clean source and matched recipes. Apply exact prospective gates;restore rejected source/test changes to D. Archive originals and reconstruct every output/increase/verdict;corruption/history/relocation models and full checks GREEN.
 - [ ] One fresh whole-branch read-only review;grade all issues/declined items before one Important/Critical RED-to-GREEN pass and green suite;preserve all rulings/costs and deferred Minors.
 - [ ] Commit/push Draft PR;6 exact-head jobs/24 new steps/external proof/read-back,then guarded cleanup. Final delivery externally attested without post-proof source commit.

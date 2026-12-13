@@ -110,9 +110,8 @@ function Get-Phase8NoallocResourceComparison {
  param([object[]]$Rows)
  if($Rows.Count-ne 36-or @($Rows|Where-Object {$_.variant-cnotin @('baseline','candidate')}).Count){throw 'Growth/copy resource coverage differs'}
  $alloc=@($Rows|Where-Object mode -CEQ allocation)
- $mapped=@(foreach($r in $alloc){$copy=$r.PSObject.Copy();if($copy.variant-ceq 'baseline'){$copy.variant='pr42'};$copy})
  $v=Get-Phase8NoallocAllocationComparison $alloc;$reasons=@($v.reasons);$deltas=@()
- foreach($row in $v.deltas){$row|Add-Member group allocation -Force;$row|Add-Member route parse;$deltas+=@($row)}
+ foreach($row in $v.deltas){$row|Add-Member group allocation -Force;$row|Add-Member route parse -Force;$deltas+=@($row)}
  foreach($r in $alloc){if($r.route-cne 'parse'-or $r.warmups-ne 1){throw 'Growth/copy allocation route/warmup differs'}}
  foreach($fixture in Get-Phase8OwnedPayloadFixtures){
   $a=@($Rows|Where-Object {$_.mode-ceq 'growth'-and $_.fixture-ceq $fixture-and $_.variant-ceq 'baseline'})

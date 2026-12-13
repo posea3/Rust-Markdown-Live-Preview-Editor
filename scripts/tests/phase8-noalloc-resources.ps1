@@ -15,3 +15,9 @@ foreach($fault in 'requests','bytes','layout','unchanged-bytes','metadata-boxes'
  $bad=$false;try{$bad=-not (Get-Phase8NoallocAllocationComparison $r).accepted}catch{$bad=$true};if(-not $bad){throw "Accepted resource $fault"};$cases++
 }
 "PASS:$cases nine-fixture allocation/retained/layout/resource models"
+$growth=@(Get-ChildItem (Join-Path $repo docs/performance/2026-12-12-leaf-string) -Recurse -Filter result.json|ForEach-Object {Get-Content -LiteralPath $_.FullName -Raw|ConvertFrom-Json}|Where-Object {$_.mode-ceq 'growth'-and $_.variant-ceq 'baseline'})
+if($growth.Count-ne 9){throw 'Original growth model coverage differs'}
+$combined=@(Model)
+foreach($a in $growth){$b=$a|ConvertTo-Json -Depth 20|ConvertFrom-Json;$b.variant='candidate';$combined+=@($a,$b)}
+if(-not (Get-Phase8NoallocResourceComparison $combined).accepted){throw 'Combined36 resource model differs'}
+'PASS:combined36 allocation/growth rows preserve every resource gate'
