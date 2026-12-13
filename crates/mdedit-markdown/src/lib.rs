@@ -17,6 +17,7 @@ mod dialect;
 mod extension;
 mod fallible;
 mod metadata;
+#[cfg(feature = "payload-diagnostics")]
 mod metadata_reference;
 mod metadata_text;
 mod obsidian;
