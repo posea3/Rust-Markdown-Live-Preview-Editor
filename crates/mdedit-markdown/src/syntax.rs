@@ -4,7 +4,7 @@ use std::fmt;
 use crate::SyntaxMetadata;
 
 mod metadata_storage;
-use metadata_storage::CommonMetadata;
+pub(crate) use metadata_storage::CommonMetadata;
 #[cfg(feature = "payload-diagnostics")]
 mod storage_design;
 #[cfg(feature = "payload-diagnostics")]
@@ -12,6 +12,8 @@ pub use storage_design::{
     BoxedNodeLayout, ChildStorageDesign, ChildStorageGroup, profile_child_storage_design,
 };
 
+#[cfg(test)]
+mod common_assembly_tests;
 #[cfg(test)]
 mod metadata_storage_tests;
 
@@ -132,6 +134,12 @@ impl SyntaxNode {
         } else {
             0
         }
+    }
+
+    pub(crate) fn with_common_metadata(mut self, common: CommonMetadata) -> Self {
+        self.metadata = None;
+        self.common_metadata = common;
+        self
     }
 
     #[cfg_attr(feature = "builder-stack-labels", inline(never))]
