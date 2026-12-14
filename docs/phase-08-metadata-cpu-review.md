@@ -1,8 +1,10 @@
 # Metadata CPU decisions and final review
 
 Parent source is c21e37e1adc12c1e8876d4cc7324f8b39e60d463. Diagnostic runtime D
-is3c7f2b127477cb923cb414db1c2a2b57f046e7a7. Final independent review follows
-the completed experiment; it has not yet occurred at this checkpoint.
+is3c7f2b127477cb923cb414db1c2a2b57f046e7a7. One fresh read-only whole-branch
+review completed at1b3b861baa0e045bc7d46c100256c10d2afd7aea. Four Important
+collector findings were accepted and fixed in one RED→GREEN pass; no Critical
+finding and no rereview. The BOM-only stderr Minor remains explicitly deferred.
 
 ## Rulings and costs
 
@@ -95,3 +97,105 @@ original raw files; the five production/candidate-only paths match D exactly.
 The nine older archives'11607 original raw files and user lock are unchanged.
 The fresh whole-branch review closes separately; CI/cleanup receipts are written
 after the final source commit.
+
+## Fresh whole-branch review and grading
+
+One fresh read-only reviewer examined c21e37e..1b3b861, independently recalculated
+ordinary/direct ABBA medians and678/124 counts, and verified ancestry/exact D
+restore. No Critical finding. The executor accepts all four Important findings
+before making any fix:
+
+1. Live capture validates a manifest against its own variant/kind and does not
+   pair-check the complete live comparison set. A swapped valid triplet or
+   separately built source/cache can waste/mislabel collection before archive
+   rejection. Bind manifest to slot and validate pairs under the lease before
+   any launch, with real valid-triplet/mixed-path launch-sentinel regressions.
+2. Strict stdout decoding currently ends the raw pump on malformed UTF8. Continue
+   raw draining/saving after decoder failure, keeping its original error/invalid
+   outcome; verify invalid bytes followed by delayed output below the cap.
+3. DONE-to-EOF wait and cleanup each start five seconds. Carry one absolute
+   shutdown deadline through process/stderr/stdout; verify a held inherited stream.
+4. A failed launched child with exit_available=false releases the lease without
+   durable admission protection. Persist unresolved identity and block a fresh
+   invocation/suffix until resolved; retain unlaunched0/0 retry behavior.
+
+One Important/Critical RED→GREEN fix pass completes the review; no second review or candidate.
+Only collector/controller behavior changes; old captures/tool certificates,
+1499 raw files, D/E/runtime restoration, hypothesis/schedules and verdict remain.
+The final current-tool policy is refreshed separately from historical identities.
+
+The single fix pass implements all four accepted findings. Slot/set validation
+now precedes launch under the lease, freezes manifest hashes and rechecks the
+scheduled variant/kind/runtime in the individual profile. Tests use genuine
+archived build certificates and local actual binary triplets, including swapped
+and independently built sets, with an untouched launch sentinel on rejection.
+The raw pump drains the remaining pipe after strict UTF8 decoding fails while
+retaining the decoder error and invalid status. A delayed8192-byte fixture
+observed RED4096 bytes, then GREEN all8192 exact bytes. A real protocol-complete
+parent with an inherited-pipe holder observed RED10142ms post-DONE; the repair
+shares one absolute5000ms deadline (6500ms test allowance for scheduling) across
+process/stderr/stdout cleanup.
+
+Formal launch reserves a durable per-run identity under the capture lease,
+persists PID/creation immediately, and records completion before lease release.
+A fresh invocation blocks an active/unknown prior identity. A later absent/reused
+PID or observed exit can close admission through a separate hash-bound observation
+without inventing or rewriting the original exit timestamp. Unlaunched completed
+0/0 failures permit retry; an unknown interrupted pre-start reservation blocks.
+Tests cover a real live child, fresh-shell admission after lease release, absence
+resolution, stale/same-birth false resolution, two actual failed starts and a
+guarded successful closed lifetime. No original capture, runtime or candidate
+measurement is rerun. Current verifier identities change; the original raw/build/
+cohort policy text stays byte-for-byte unchanged.
+
+Minor (deferred): the new-producer empty-stderr check uses decoded character
+length, so a BOM-only EF BB BF stream can pass. Its three original bytes are
+still retained and no measured record has this case; it cannot change the
+current study's CPU/semantic verdict. Tighten byte emptiness in a later slice.
+The executor grades this narrow protocol notice as Minor and does not include
+it in the fix pass. It is disclosed in the PR and delivery.
+
+## Reviewer-declined behavior rulings and costs
+
+15. Headless metadata measurements do not establish whole-editor latency,
+    native10MB/giant-line, OS keyboard/IME or accessibility acceptance.
+    Cost: those native user-experience checks remain open, as documented.
+16. macOS/Ubuntu CI demonstrates correctness/replay portability, not performance;
+    Windows timing claims stay within the measured host and fixtures.
+    Cost: other-platform and broader Windows performance remain unmeasured.
+17. Do not infer physical bytes copied, exclusive full-parse CPU shares or how
+    often ordinary parsing clones metadata from these isolated contexts.
+    Cost: those causal quantities need a separate full-path study.
+18. Defer incremental/background parsing, viewport/layout, Phase9 and alternative
+    candidates beyond this frozen single-candidate experiment.
+    Cost: these planned product steps remain separate rather than being implied
+    complete by component profiling.
+19. The archive writer seals this study, without a universal future-study writer,
+    a new stderr byte ceiling or inverse binary reconstruction from hashes.
+    Cost: future studies need their own policy/bounds and reproduction builds;
+    executable identities certify absent original binaries, not their recovery.
+20. Draft PR state, fresh six-job/24-new-step exact-head CI and guarded cleanup
+    are executor delivery work after this review, not reviewer-verified claims.
+    Cost: the executor must finish and externally attest them after the last
+    source commit, with no merge or post-proof source change.
+21. The original process records do not store a separate DONE observer timestamp.
+    Do not manufacture that historical boundary or claim the repaired deadline
+    was independently reconstructed for each old run. An attempted whole
+    outside-READY/END upper bound includes preparation as well as shutdown and
+    reaches5585.8167ms, so it cannot prove a five-second post-DONE bound. All old
+    records retain their actual closed lifetimes/streams and source certificates;
+    selected READY/END CPU and the rejection are unchanged. Cost: exact historic
+    shutdown timing remains limited; the new held-pipe regression verifies the
+    live repair, and future admission is protected by persistent identity.
+
+## Verified fix-pass closure
+
+After the single fix pass,373 default tests/47 executables and178 combined-feature
+markdown tests/41 pass, with existing ignored cases unchanged; workspace all-feature/
+all-target Clippy and fmt pass. All170 core PowerShell cases,21 local review-fix
+cases (18 portable plus three actual binary-triplet checks),41 archive/relocation
+cases, canonical replay and all1499 committed raw blobs pass. The original193
+valid/194 attempts,678 deltas/124 increases and rejected verdict are unchanged.
+Current37-tool verifier identity is refreshed; original raw/build/cohort policy
+text and historical source/tool certificates remain unchanged. No rereview or
+new performance candidate/measurement is introduced.

@@ -39,6 +39,19 @@ namespace Phase8Metadata
                     }
                 }
             }
+            catch (DecoderFallbackException ex)
+            {
+                Volatile.Write(ref error, ex.GetType().Name + ": " + ex.Message);
+                StopQueuing();
+                // The reader may have saved only its first buffer. A decoder
+                // failure invalidates control text, not the remaining raw pipe.
+                var buffer = new byte[4096];
+                try
+                {
+                    while (await tee.ReadAsync(buffer, 0, buffer.Length, CancellationToken.None).ConfigureAwait(false) != 0) { }
+                }
+                catch (Exception drain) { Volatile.Write(ref error, Error + "; raw drain: " + drain.Message); }
+            }
             catch (Exception ex) { Volatile.Write(ref error, ex.GetType().Name + ": " + ex.Message); }
             finally
             {
@@ -55,6 +68,7 @@ namespace Phase8Metadata
             while (lines.TryTake(out ignored)) { }
         }
         public bool Completed { get { return task.IsCompleted; } }
+        public bool RawComplete { get { return task.IsCompleted && tee.Eof && !tee.Truncated; } }
         public bool Drained { get { return task.IsCompleted && tee.Eof && Error.Length == 0; } }
         public string Error { get { return Volatile.Read(ref error); } }
         public bool Truncated { get { return tee.Truncated; } }

@@ -47,5 +47,9 @@
 
 - [x] Write the candidate regression first and observe RED; implement one minimal change preserving all contracts/resources, verify default/combined-feature suite/Clippy/fmt GREEN and commit E. Build D/E from exact Git sources; collect all164 slots without hidden retries, retaining every failure and increase.
 - [x] Apply fixed ordinary CPU/nine resource gates. Restore rejected production and candidate-only assertions exactly to D. Archive raw bytes with pre-existing -text rule; reconstruction/tamper/relocation/history/order/certificate tests RED→GREEN; verify all published tables and previous original hashes; full suite GREEN; commit.
-- [ ] One fresh whole-branch read-only review. Grade all findings and declined behaviors first; one Important/Critical TDD fix pass/full green suite, no rereview. Preserve rulings/costs/deferred minors in review record; final source commit and push Draft PR.
-- [ ] Verify six exact-head push/PR CI jobs and all new steps, save/read back original responses. Preserve local logs/owner/cleanup receipts inside project delivery folder. Guard cleanup against exact owned root, siblings/lock and all original raw hashes. Attest final delivery outside source; no post-proof source commit.
+- [x] One fresh whole-branch read-only review. Grade all findings and declined behaviors first; one Important/Critical TDD fix pass/full green suite, no rereview. Preserve rulings/costs/deferred minors in review record.
+- [ ] Final source commit and push Draft PR. Verify six exact-head push/PR CI jobs and all new steps, save/read back original responses. Preserve local logs/owner/cleanup receipts inside project delivery folder. Guard cleanup against exact owned root, siblings/lock and all original raw hashes. Attest final delivery outside source; no post-proof source commit.
+
+The final delivery checkbox is attested in the project delivery receipt after
+the last source commit. The committed plan remains pending at that boundary;
+no source-only bookkeeping commit is made after exact-head CI proof.

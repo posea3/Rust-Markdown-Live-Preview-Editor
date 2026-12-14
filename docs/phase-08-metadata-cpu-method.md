@@ -64,6 +64,21 @@ Failed starts preserve no-process 0/0 sentinels and unique run IDs; those sentin
 must not be counted as one duplicated process. Original errors and exit
 availability remain separate from cleanup errors.
 
+The final live controller also binds each manifest to the scheduled variant,
+kind/runtime and complete shared source/cache build set before launch under the
+lease. It freezes manifest hashes and checks the individual profile again.
+After decoding failure, raw stdout continues draining to its existing cap/EOF,
+keeping the original decoder error and an invalid outcome. DONE-to-EOF and all
+cleanup use the same absolute five-second deadline. Formal launches reserve a
+durable identity before start and persist PID/creation and final exit proof under
+the lease. Active/unknown identities block fresh invocations. An observed absent
+or reused PID can resolve admission separately without rewriting or inventing
+the old exit time; interrupted reservations with unknown identity remain blocked.
+Known unlaunched0/0 failures allow retry. These repairs do not alter or rerun
+historical captures. Their original tool certificates and the final current-tool
+policy stay distinct. Original records lack a separate DONE observer timestamp,
+so exact historical post-DONE timing is not independently reconstructed.
+
 Current collector tools must be tracked at the clean controller head. The
 transitive static code/CSV/C# tool membership and original hashes are recorded.
 Inherited child environment is cleared except SystemRoot, System32 PATH,

@@ -156,6 +156,34 @@ function Get-Phase8MetadataRemainingSchedule { param([string]$Group,[int]$StartS
  if($StartSequence-lt1-or $StartSequence-gt$rows.Count){throw 'Metadata StartSequence is outside the frozen schedule'}
  @($rows|Where-Object sequence -GE $StartSequence)
 }
+function Assert-Phase8MetadataSlotBuild {param($Build,$Slot,[string]$DiagnosticBaseline,[string]$Candidate)
+ $runtime=Get-Phase8MetadataRuntime $Slot.variant $Slot.kind $DiagnosticBaseline $Candidate
+ if($Build.variant-cne$Slot.variant-or $Build.kind-cne$Slot.kind-or $Build.runtime_commit-cne$runtime){throw 'Metadata scheduled build variant/kind/runtime differs'}
+}
+function Assert-Phase8MetadataCaptureSet {param([object[]]$Entries,[object[]]$Schedule,[string]$DiagnosticBaseline,[string]$Candidate)
+ $slots=@{};foreach($s in $Schedule){$slots[$s.variant+'/'+$s.kind]=$s}
+ if(-not$Schedule.Count-or $Entries.Count-ne$slots.Count){throw 'Metadata live build set coverage differs'}
+ $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ foreach($e in $Entries){
+  $key=$e.variant+'/'+$e.kind
+  if(-not$slots.ContainsKey($key)-or -not$seen.Add($key)){throw 'Metadata live build set occurrence differs'}
+  Assert-Phase8MetadataSlotBuild $e.build $slots[$key] $DiagnosticBaseline $Candidate
+ }
+ if(@($Schedule.variant|Sort-Object -Unique).Count-eq2){Assert-Phase8MetadataBuildPair @($Entries|ForEach-Object {$_.build})}
+}
+function Get-Phase8MetadataCaptureBuilds {param([string]$Repository,[string]$BuildDirectory,[object[]]$Schedule,[string]$DiagnosticBaseline,[string]$Candidate,[IO.FileStream]$CaptureLease)
+ if($null-eq$CaptureLease){throw 'Metadata live preflight requires the capture lease'}
+ $null=Use-Phase8GrowthCopyCapture $Repository $CaptureLease
+ $records=@{}
+ foreach($s in $Schedule){
+  $key=$s.variant+'/'+$s.kind;if($records.ContainsKey($key)){continue}
+  $manifest=Join-Path ([IO.Path]::GetFullPath($BuildDirectory)) ($key+'-build.json')
+  $b=Assert-Phase8MetadataBuild $Repository $manifest $DiagnosticBaseline $Candidate
+  $records[$key]=[pscustomobject]@{variant=$s.variant;kind=$s.kind;manifest=$manifest;manifest_sha256=(Get-FileHash -LiteralPath $manifest).Hash;build=$b}
+ }
+ Assert-Phase8MetadataCaptureSet @($records.Values) $Schedule $DiagnosticBaseline $Candidate
+ $records
+}
 function Get-Phase8MetadataFailureIdentity { param([string]$Message,[string]$Directory)
  if(-not$Message-or -not$Directory){throw 'Metadata failure identity is empty'}
  $path=$Directory.Replace('\','/').TrimEnd('/')
@@ -220,4 +248,5 @@ function Get-Phase8MetadataTools { param([string]$Repository,[string]$Commit='')
  }
  @($seen|Sort-Object -CaseSensitive)
 }
+. (Join-Path $PSScriptRoot phase8-metadata-admission.ps1)
 . (Join-Path $PSScriptRoot phase8-metadata-protocol.ps1)

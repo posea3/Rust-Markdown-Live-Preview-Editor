@@ -552,6 +552,7 @@ jobs:
           ./scripts/tests/phase8-metadata-source.ps1
           ./scripts/tests/phase8-metadata-runner.ps1
           ./scripts/tests/phase8-metadata-legacy.ps1
+          ./scripts/tests/phase8-metadata-fixes.ps1
       - name: Metadata CPU comparison and archive regressions
         shell: pwsh
         run: |

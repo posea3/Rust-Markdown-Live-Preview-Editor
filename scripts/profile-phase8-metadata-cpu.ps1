@@ -1,13 +1,21 @@
 #Requires -Version 7.3
 param([Parameter(Mandatory)][string]$BuildManifest,[Parameter(Mandatory)][string]$Directory,[Parameter(Mandatory)][string]$DiagnosticBaseline,[string]$CandidateCommit='',
- [string]$Fixture='mixed-1mb',[string]$Route='assemble',[ValidateRange(1,1024)][int]$Iterations=64,[IO.FileStream]$CaptureLease)
+ [string]$Fixture='mixed-1mb',[string]$Route='assemble',[ValidateRange(1,1024)][int]$Iterations=64,[IO.FileStream]$CaptureLease,
+ [string]$ExpectedVariant='',[string]$ExpectedKind='',[string]$ExpectedManifestSha256='')
 $ErrorActionPreference='Stop';$repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot phase8-metadata-run.ps1)
 $lease=Use-Phase8GrowthCopyCapture $repo $CaptureLease
 try{
  if(-not$IsWindows-or [IntPtr]::Size-ne8-or @(git -C $repo status --porcelain -uno).Count){throw 'Metadata capture requires clean Windows64'}
  $controller=(git -C $repo rev-parse HEAD).Trim()
+ $admission=Join-Path $repo target/phase-08-metadata-cpu/admission
+ Assert-Phase8MetadataAdmission $repo $admission $lease.stream
  $build=Assert-Phase8MetadataBuild $repo $BuildManifest $DiagnosticBaseline $CandidateCommit
+ $manifestHash=(Get-FileHash -LiteralPath $BuildManifest).Hash
+ if($ExpectedVariant-or$ExpectedKind-or$ExpectedManifestSha256){
+  if(-not$ExpectedVariant-or -not$ExpectedKind-or $ExpectedManifestSha256-cnotmatch'\A[A-F0-9]{64}\z'-or $manifestHash-cne$ExpectedManifestSha256){throw 'Metadata scheduled manifest identity differs'}
+  Assert-Phase8MetadataSlotBuild $build @{variant=$ExpectedVariant;kind=$ExpectedKind} $DiagnosticBaseline $CandidateCommit
+ }
  $mode=Assert-Phase8MetadataWork $build.kind $Fixture $Route $Iterations
  $out=Assert-Phase8MetadataOutput $repo $Directory
  $paths=@(Get-Phase8MetadataTools $repo)
@@ -25,9 +33,9 @@ try{
  $info.Environment['TEMP']=$temp;$info.Environment['TMP']=$temp;$info.Environment['MDEDIT_COPY_RUN_ID']=$run
  $childArguments=if($build.kind-ceq'metadata-requests'){@($Fixture,'optimized','1')}else{@($Fixture,$Route,'optimized',[string]$Iterations)}
  foreach($a in $childArguments){$info.ArgumentList.Add($a)}
- $process=Invoke-Phase8MetadataProcess $info $out $run 90
+ $process=Invoke-Phase8MetadataProcess $info $out $run 90 $admission $lease.stream
  $capture.pid=$process.pid;$capture|ConvertTo-Json -Depth 6|Set-Content -LiteralPath (Join-Path $out capture.json)
- if((git -C $repo rev-parse HEAD).Trim()-cne$controller-or @(git -C $repo status --porcelain -uno).Count-or (Get-FileHash -LiteralPath $binary).Hash-cne$build.binary_sha256){throw 'Metadata source/artifact changed during capture'}
+ if((git -C $repo rev-parse HEAD).Trim()-cne$controller-or @(git -C $repo status --porcelain -uno).Count-or (Get-FileHash -LiteralPath $binary).Hash-cne$build.binary_sha256-or (Get-FileHash -LiteralPath $BuildManifest).Hash-cne$manifestHash){throw 'Metadata source/artifact/manifest changed during capture'}
  if($process.status-cne'completed'){throw ('Metadata failed attempt retained: '+$process.error)}
  try{
   $result=Read-Phase8MetadataWorkload $out
