@@ -1,0 +1,93 @@
+# Metadata CPU separation method
+
+The study runs on Windows64, PowerShell7.3+, Rust/Cargo1.90 with untracked
+Cargo.lock SHA256 A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87.
+The observed host uses PowerShell7.6.9. On a new clone, copy a verified archived
+Cargo.lock.snapshot to Cargo.lock and run cargo fetch --locked once before
+offline builds. Use the active PowerShell runtime (PSHOME), rather than assuming
+a standalone Program Files PowerShell installation.
+
+## Production operations and independent authority
+
+The consumer-kernel-only CPU example has no allocator counters or stack labels.
+Prepared inputs call the actual tag and leaf constructors, keeping full tag/end
+ranges and preorder. Duplication preserves Borrowed/Inlined/Boxed CowStr, even
+a short Boxed title. The unmodified reference parser independently describes
+every selected metadata field/range and representation; all nine rows in
+scripts/phase8-metadata-shapes.csv match those events and the default public AST.
+Source/default-tree/raw-event/one-batch/repeated-batch fingerprints are mandatory.
+
+Assemble includes real text conversion, metadata classification/boxing and output
+stores. Transfer moves pre-owned records to a reserved buffer; it is a diagnostic
+model, not a physical-copy count in the parser. Clone uses the public owned
+SyntaxMetadata clone; it is not a claim that ordinary parsing clones metadata or
+an entire SyntaxNode tree clone. Drop clears metadata-bearing zero-child nodes,
+including outer metadata boxes, while retaining the outer Vec. These contexts
+include different preparation/storage/loop costs and cannot be summed or
+subtracted to obtain an exclusive decomposition of a full parse.
+
+One warmup, original input/source/tree proofs, repeated input preparation and
+output reservation occur before READY. GO/END contains only the selected operation.
+Output hashing and non-drop-route destruction follow the collector's PROOF ACK.
+The request example separately prepares four independent contexts and samples
+stats_alloc around each real operation. Its profile-level request sum is only
+a sum of those four diagnostic scopes; each scope is published separately and
+no component CPU rate is inferred from that aggregate window.
+
+## Artifact, wire and lifecycle binding
+
+Both variants share one recorded physical source path and Cargo target/cache path.
+Builds freeze complete Git runtime bytes, the original builder hash, compiler/Cargo
+hash/version/target, exact release/offline/locked/Cargo command, profile settings,
+feature/counter separation and executable hash. Source extraction admits Git's PAX
+metadata but rejects links, rooted/traversal/duplicate paths and reparse parents.
+Old artifacts, validators and raw archives are not changed.
+
+METACPU,1 and METAREQUESTS,1 bind exact source/options/events/tree/metadata/batches,
+modes, policy, counts and retained capacities. CPU has one READY/END window.
+The collector records user/kernel ticks before GO and before the PROOF ACK,
+so expensive post-END proof work is excluded. The allocator binary has separate
+features and cannot supply ordinary CPU acceptance.
+
+Collector version metadata-cpu-v1 binds capture/process records, PowerShell
+minimum, 90s deadline, 1.5GB observed working-set ceiling and shared 5s cleanup.
+The stdout pump writes original bytes before UTF-8 decoding, uses a bounded
+128-line control queue and a 1MiB raw stdout ceiling. Stopping control parsing
+does not stop draining. Truncation/decoder/drain failures are explicit and never
+accepted as a successful measurement. Stderr is independently drained, including
+bytes emitted after DONE. Every known process closes before later admission.
+Failed starts preserve no-process 0/0 sentinels and unique run IDs; those sentinels
+must not be counted as one duplicated process. Original errors and exit
+availability remain separate from cleanup errors.
+
+Current collector tools must be tracked at the clean controller head. The
+transitive static code/CSV/C# tool membership and original hashes are recorded.
+Inherited child environment is cleared except SystemRoot, System32 PATH,
+owned TEMP/TMP and the exact run ID. Capture directories are fresh owned
+paths; all failures and prelaunch rejections retain their originals. A resumed
+cohort has a new directory and a bounded StartSequence within its fixed schedule.
+
+## Fixed study
+
+Initial diagnosis has16 direct operation windows,9 four-route allocator profiles
+and4 feature-free ordinary CPU controls. Direct assemble/clone batches are
+64/8/4/64 for mixed1MB/mixed10MB/metadata-dense/metadata-scalars; transfer/drop
+double them. Request profiles execute each route once, without a timed warmup.
+The original baseline source is frozen only after the semantic/allocator,
+independent authority, build, protocol and real process tests pass.
+
+After diagnosis, record one hypothesis and commit the entire164-slot comparison
+schedule before candidate code. Ordinary parse16/constructor32 uses3 ABBA cycles;
+controls14, independent resources36, metadata request profiles18 and direct
+assemble48 remain separate. Acceptance requires >=3% median paired complete-parse
+CPU reduction at BOTH1MB/10MB and at least2/3 favorable cycles; constructor median
+nonregression and2/3 favorable cycles; all nine independent resource budgets
+nonincreasing. Dedicated-kernel changes cannot reverse an ordinary CPU failure.
+No threshold retuning or second candidate is allowed.
+
+Published replay will read original files/hashes and Git source/tool/build,
+order/lifetime/CPU/source/semantic/resource proofs, reconstruct every table and
+all increases, and verify actual committed raw Git blobs. No binaries or PDBs
+are published; their recorded identities do not reconstruct the original binary.
+Broader editor/other-platform performance, OS keyboard/IME/accessibility, native
+10MB/giant-line and the Phase9 library gate remain separate.

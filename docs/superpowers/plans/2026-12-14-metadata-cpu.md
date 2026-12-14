@@ -34,10 +34,10 @@
 
 ### Task2: Guarded Windows capture, baseline diagnosis and hypothesis
 
-**Files:** create scripts/phase8-metadata-cpu.ps1,phase8-metadata-protocol.ps1,build/profile/capture-phase8-metadata-cpu.ps1,tests/phase8-metadata-{protocol,build,runner,schedule}.ps1;spec/report/method.
+**Files:** create scripts/phase8-metadata-cpu.ps1,phase8-metadata-protocol.ps1,phase8-metadata-run.ps1,phase8-metadata-io.cs,build/profile/capture-phase8-metadata-cpu.ps1,tests/phase8-metadata-{protocol,build,runner,schedule,source}.ps1,tests/support/phase8-metadata-model.ps1;spec/report/method.
 **Interfaces:** Get-Phase8MetadataSchedule(group), build manifest schema2 with full source/compiler/Cargo/lock/feature/binary authority; canonical CPU wire reader and four scope request reader. Reuse immutable existing ordinary/resource validators, bounded lifecycle and lease helpers unchanged.
 
-- [ ] Add real-wire/malformed numeric/route/mode/policy/ID/source/event/default-tree/capacity/order/CPU/lifetime/cleanup/guard/build command/feature tests first; RED→GREEN. Run a controlled real child to prove timeout, instant output and stderr handling rather than source-text assertions.
+- [x] Add real-wire/malformed numeric/route/mode/policy/ID/source/event/default-tree/capacity/order/CPU/lifetime/cleanup/guard/build command/feature tests first; RED→GREEN. Run a controlled real child to prove timeout, instant output and stderr handling rather than source-text assertions.
 - [ ] Freeze D; build baseline-only artifacts and collect all29 diagnosis slots in order under the global lease. Read every failure/history and CPU/allocator result. Record one measured hypothesis and the exact164 comparison CSV schedules BEFORE E; commit.
 
 ### Task3: One production candidate, immutable replay and delivery

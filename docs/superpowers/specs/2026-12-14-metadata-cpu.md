@@ -24,6 +24,8 @@ CPU build: consumer-kernel only, no labels or allocator counters. Request build:
 
 ## Diagnosis and prospective decision
 
+Collector version metadata-cpu-v1 also binds raw stdout completion, a bounded128-line control queue and1MiB stdout ceiling. A stopped parser continues draining raw bytes; overflow/decoder/drain errors remain explicit invalid attempts. Process/stderr/stdout cleanup shares one5s deadline. Build extraction ignores Git PAX metadata while rejecting links/traversal/reparse paths. Integer capture fields, PowerShell minimum, collector version, mode and process completion are cross-checked before measurement admission.
+
 Freeze diagnostic baseline D after feature/protocol/model tests. Diagnosis: 16 direct CPU profiles (four routes on mixed1MB, mixed10MB, metadata-dense, metadata-scalars), nine four-route allocator profiles, four ordinary CPU controls =29 valid if no failure. Initial direct batches: assemble/clone64,8,4,64 respectively; transfer/drop128,16,8,128. A diagnosed guard failure may require a recorded collector/batch repair before candidate selection, never hidden exclusion or post-candidate tuning.
 
 Inspect diagnosis, record one causal hypothesis and freeze the complete comparison schedule BEFORE production candidate E. Comparison:48 ordinary CPU,14 small/adversarial controls,36 existing independent resources,18 four-route request profiles,48 targeted assemble CPU profiles =164. Direct assemble uses three ABBA cycles per diagnostic fixture, ordinary CPU three ABBA cycles per size/route with parse16/constructor32 and one warmup. No second candidate in this slice.
