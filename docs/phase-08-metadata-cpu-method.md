@@ -56,6 +56,10 @@ The stdout pump writes original bytes before UTF-8 decoding, uses a bounded
 does not stop draining. Truncation/decoder/drain failures are explicit and never
 accepted as a successful measurement. Stderr is independently drained, including
 bytes emitted after DONE. Every known process closes before later admission.
+Inherited CPU producers retain their required EVENTS stderr proof and its existing
+strict validator; inherited resource and new metadata producers retain their
+own empty-stderr rule. The first ordinary diagnosis's false validation rejection
+remains original and excluded; a fresh suffix cohort completes its four slots.
 Failed starts preserve no-process 0/0 sentinels and unique run IDs; those sentinels
 must not be counted as one duplicated process. Original errors and exit
 availability remain separate from cleanup errors.

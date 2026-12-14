@@ -84,7 +84,7 @@ function Read-Phase8MetadataWorkload { param([string]$Directory)
  $p=Get-Content -LiteralPath (Join-Path $Directory process.json) -Raw|ConvertFrom-Json -AsHashtable
  Assert-Phase8MetadataEnvelope $c $p
  if((Get-Item -LiteralPath (Join-Path $Directory stdout.log)).Length-ne$p.stdout_bytes){throw 'Metadata raw stdout stream length differs'}
- if([IO.File]::ReadAllText((Join-Path $Directory stderr.log)).Length){throw 'Metadata successful workload has stderr'}
  if($c.kind-cnotin@('metadata-cpu','metadata-requests')){return Read-Phase8LeafStringWorkload $Directory}
+ if([IO.File]::ReadAllText((Join-Path $Directory stderr.log)).Length){throw 'Metadata successful workload has stderr'}
  Read-Phase8MetadataProtocol ([IO.File]::ReadAllLines((Join-Path $Directory stdout.log))) $c @(Import-Csv -LiteralPath (Join-Path $Directory cpu.csv)) $p
 }
