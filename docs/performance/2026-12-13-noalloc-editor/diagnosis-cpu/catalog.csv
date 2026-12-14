@@ -1,0 +1,5 @@
+"sequence","fixture","route","role","cycle","variant","kind","directory","started_utc","status","error","rejection_directory"
+"1","mixed-1mb","parse","headless","0","baseline","cpu","diagnosis-cpu-01-baseline-mixed-1mb-parse","2026-12-13T01:20:25.1299509+00:00","completed","",""
+"2","mixed-1mb","constructor","headless","0","baseline","cpu","diagnosis-cpu-02-baseline-mixed-1mb-constructor","2026-12-13T01:20:31.6918955+00:00","completed","",""
+"3","mixed-10mb","parse","headless","0","baseline","cpu","diagnosis-cpu-03-baseline-mixed-10mb-parse","2026-12-13T01:20:37.1317488+00:00","completed","",""
+"4","mixed-10mb","constructor","headless","0","baseline","cpu","diagnosis-cpu-04-baseline-mixed-10mb-constructor","2026-12-13T01:20:53.3756132+00:00","completed","",""

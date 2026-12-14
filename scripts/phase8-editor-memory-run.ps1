@@ -19,21 +19,24 @@ function Assert-Phase8EditorMemoryRunner {param($Io,$Metadata,$Process,$Hashes)
  if(($io.schema-isnot [int]-and $io.schema-isnot [long])-or $io.schema-ne 1-or $io.run_id-cne $m.run_id-or $io.run_id-cnotmatch '\A[a-f0-9]{32}\z'-or $io.pid-ne $m.pid-or $io.process_creation_100ns-cne $m.process_creation_100ns-or $io.stdout_complete-isnot [bool]-or -not $io.stdout_complete-or $io.stderr_complete-isnot [bool]-or -not $io.stderr_complete-or $io.exit_available-isnot [bool]-or -not $io.exit_available-or $io.exit_code-ne 0-or $io.process_exit_100ns-cne $p.process_exit_100ns-or [string]$io.error){throw 'Editor memory runner streams/lifetime differ'}
  foreach($name in 'stdout','stderr'){if($io.($name+'_sha256')-cnotmatch '\A[A-F0-9]{64}\z'-or $Hashes[$name]-cne $io.($name+'_sha256')){throw 'Editor memory completed stream bytes differ'}}
 }
-function Read-Phase8EditorMemoryRun {param([string]$Directory,[string]$Repository,[switch]$Publish)
+function Read-Phase8EditorMemoryRun {param([string]$Directory,[string]$Repository,[switch]$Publish,[hashtable]$SourceCertificates,[hashtable]$OriginalTools)
  $d=[IO.Path]::GetFullPath($Directory);$repo=[IO.Path]::GetFullPath($Repository)
+ # Full Git object IDs are immutable. Measurement files are always read afresh.
+ if($null-eq $SourceCertificates){$SourceCertificates=@{}};if($null-eq $OriginalTools){$OriginalTools=@{}}
  $c=Get-Content -LiteralPath (Join-Path $d capture.json) -Raw|ConvertFrom-Json -AsHashtable
  if($c.schema-ne 6-or $c.memory_observer_schema-isnot [long]-and $c.memory_observer_schema-isnot [int]-or $c.memory_observer_schema-ne 1-or $c.kind-cne 'native-editor'-or $c.mode-cne 'cpu-memory'-or $c.policy-cne 'optimized'-or $c.run_id-cnotmatch '\A[a-f0-9]{32}\z'){throw 'Editor memory capture version/identity differs'}
  if($c.formal-isnot [bool]-or -not $c.formal-or $c.source_dirty-isnot [bool]-or $c.source_dirty-or $c.features-cne 'native-host-profiling'-or $c.controller_commit-cnotmatch '\A[a-f0-9]{40}\z'-or $c.source_commit-cnotmatch '\A[a-f0-9]{40}\z'-or $c.variant-cnotin @('baseline','candidate')){throw 'Editor memory capture source/formal identity differs'}
  foreach($field in 'preparation','anchor_layout','refresh_reuse','first_refresh'){if($c.$field-cne $(if($field-ceq 'preparation'){'indexed'}else{'optimized'})){throw 'Editor memory production policy differs'}}
  $toolKeys=@(Get-Phase8EditorMemoryTools)
  if(Compare-Object -CaseSensitive @($toolKeys|Sort-Object) @($c.tool_sha256.Keys|Sort-Object)){throw 'Editor memory original observer membership differs'}
- foreach($key in $toolKeys){$bytes=Read-Phase8GitBytes $repo @('show',($c.controller_commit+':'+$key)) 'Editor memory original observer source missing';Assert-Phase8Identity $c.tool_sha256[$key] $bytes 'Editor memory original observer bytes differ'}
+ foreach($key in $toolKeys){$identity=$repo+'|'+$c.controller_commit+':'+$key;if(-not $OriginalTools.ContainsKey($identity)){$OriginalTools[$identity]=Read-Phase8GitBytes $repo @('show',($c.controller_commit+':'+$key)) 'Editor memory original observer source missing'};Assert-Phase8Identity $c.tool_sha256[$key] $OriginalTools[$identity] 'Editor memory original observer bytes differ'}
  $manifest=Join-Path $d build-manifest.json
  if((Get-FileHash -LiteralPath $manifest).Hash-cne $c.build_manifest_sha256){throw 'Editor memory original build manifest hash differs'}
  $b=Get-Content -LiteralPath $manifest -Raw|ConvertFrom-Json -AsHashtable
  if($b.kind-cne 'native-editor'-or $b.variant-cne $c.variant-or $b.source_commit-cne $c.source_commit-or $b.runtime_commit-cne $c.source_commit-or $b.binary_sha256-cne $c.binary_sha256-or $b.features-cne 'native-host-profiling'-or $b.lock_sha256-cne 'A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87'-or $b.overlay_sha256.Count){throw 'Editor memory build/capture binding differs'}
  Assert-Phase8GrowthCopyBuildController $repo $b.controller_commit $c.controller_commit $b.runtime_commit
- $pins=Get-Phase8StackRuntimePins $repo $b.runtime_commit
+ $identity=$repo+'|'+$b.runtime_commit
+ if(-not $SourceCertificates.ContainsKey($identity)){$SourceCertificates[$identity]=Get-Phase8StackRuntimePins $repo $b.runtime_commit};$pins=$SourceCertificates[$identity]
  if(Compare-Object -CaseSensitive @($pins.Keys|Sort-Object) @($b.source_sha256.Keys|Sort-Object)){throw 'Editor memory runtime source membership differs'}
  foreach($key in $pins.Keys){if($pins[$key]-cne $b.source_sha256[$key]){throw 'Editor memory runtime source bytes differ'}}
  $null=Get-Phase8EditorMemoryArtifact ([IO.File]::ReadAllLines((Join-Path $d native-editor-cargo.jsonl))) $b

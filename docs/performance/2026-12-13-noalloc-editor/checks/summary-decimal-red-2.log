@@ -1,0 +1,6 @@
+PASS:17 prospective memory/CPU bounded nonregression models
+Exception: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\phase8-editor-memory.ps1:9
+Line |
+   9 |  … $n)-or $n-gt [long]::MaxValue){throw 'Editor memory integer differs'}
+     |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Editor memory integer differs

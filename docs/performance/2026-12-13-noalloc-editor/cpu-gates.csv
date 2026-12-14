@@ -1,0 +1,5 @@
+"fixture","route","median_paired_cpu_change_percent","nonworse_cycles","accepted","cpu_speedup_3_percent"
+"mixed-1mb","parse","-0.7575757575757575757575757600","2","True","False"
+"mixed-1mb","constructor","-1.801801801801801801801801800","3","True","False"
+"mixed-10mb","parse","0.5067567567567567567567567600","1","False","False"
+"mixed-10mb","constructor","0.41928721174004192872117400","1","False","False"

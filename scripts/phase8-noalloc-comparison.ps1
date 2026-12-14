@@ -29,7 +29,13 @@ function Get-Phase8NoallocEditorComparison {param([string]$Group,[object[]]$Sche
   foreach($key in $e.PSObject.Properties.Name){if([string]$s.$key-cne [string]$e.$key){throw 'Noalloc editor schedule/work differs'}}
   if(-not $Results.ContainsKey($s.directory)){throw 'Noalloc editor occurrence missing'};$r=$Results[$s.directory]
   foreach($key in 'fixture','route','role','variant','iterations','warmups'){if([string]$r.$key-cne [string]$s.$key){throw 'Noalloc editor occurrence work differs'}}
-  foreach($key in $fields){$null=ConvertTo-Phase8EditorMemoryNumber $r.$key}
+  foreach($key in $fields){
+   $value=$r.$key
+   # Decimal arithmetic retains scale above Int32; normalize exact integral
+   # summaries without changing values. Raw CSV strings stay canonical.
+   if($value-is [decimal]){$value=$value.ToString('0.############################',[Globalization.CultureInfo]::InvariantCulture)}
+   $null=ConvertTo-Phase8EditorMemoryNumber $value
+  }
  }
  $width=if($Group-ceq 'editor-total'){4}else{2}
  for($i=0;$i-lt $Schedule.Count;$i+=$width){

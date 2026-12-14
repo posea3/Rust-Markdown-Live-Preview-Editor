@@ -1,0 +1,7 @@
+Get-Phase8EditorMemoryPipe: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-editor-memory-pipe.ps1:4
+Line |
+   4 |  if((Get-Phase8EditorMemoryPipe $id)-cne ('mdedit-native-'+$id)){throw …
+     |      ~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The term 'Get-Phase8EditorMemoryPipe' is not recognized as a name of a cmdlet, function, script file, or
+     | executable program. Check the spelling of the name, or if a path was included, verify that the path is correct
+     | and try again.

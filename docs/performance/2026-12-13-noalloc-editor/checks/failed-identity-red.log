@@ -1,0 +1,8 @@
+PASS:original pre-handshake failure,exact error,closed runner lifetime and absent memory proof
+Assert-Phase8NoallocFailedEditorIdentity: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-noalloc-failure.ps1:11
+Line |
+  11 |  Assert-Phase8NoallocFailedEditorIdentity $c $p $r 'Editor memory fail …
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The term 'Assert-Phase8NoallocFailedEditorIdentity' is not recognized as a name of a cmdlet, function, script
+     | file, or executable program. Check the spelling of the name, or if a path was included, verify that the path is
+     | correct and try again.

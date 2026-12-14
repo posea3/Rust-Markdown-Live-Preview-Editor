@@ -1,0 +1,7 @@
+Assert-Phase8NoallocFailedEditor: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-noalloc-failure.ps1:6
+Line |
+   6 |  Assert-Phase8NoallocFailedEditor $source $repo 'Editor memory failed  …
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The term 'Assert-Phase8NoallocFailedEditor' is not recognized as a name of a cmdlet, function, script file, or
+     | executable program. Check the spelling of the name, or if a path was included, verify that the path is correct
+     | and try again.

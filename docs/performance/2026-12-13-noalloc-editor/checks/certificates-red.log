@@ -1,0 +1,5 @@
+Exception: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-editor-memory-certificates.ps1:4
+Line |
+   4 |  … ceCertificates')){throw 'Immutable Git certificate reuse is missing'}
+     |                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Immutable Git certificate reuse is missing

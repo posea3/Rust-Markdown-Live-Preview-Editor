@@ -17,3 +17,8 @@ if(-not (Get-Phase8NoallocEditorComparison editor-total $m.schedule $m.results).
 $g=Get-Phase8NoallocCpuGates @([pscustomobject]@{fixture='mixed-1mb';route='parse';median_paired_cpu_reduction_percent=0;favorable_cycles=0}) @((1..3|ForEach-Object {[pscustomobject]@{fixture='mixed-1mb';route='parse';metric='process_ns';cycle=$_;delta=0;percent=0}}))
 if(-not $g[0].accepted-or $g[0].cpu_speedup_3_percent){throw 'Ties/memory-only gate acquired speedup'};$cases++
 "PASS:$cases prospective memory/CPU bounded nonregression models"
+$m=Model;$m.results[$m.schedule[0].directory].collector_elapsed_ns=([decimal]'6479.0826'*1000000)
+if(-not (Get-Phase8NoallocEditorComparison editor-total $m.schedule $m.results).accepted){throw 'Integral summary decimal rejected'}
+$m.results[$m.schedule[0].directory].collector_elapsed_ns=[decimal]'100000000.1'
+$bad=$false;try{$null=Get-Phase8NoallocEditorComparison editor-total $m.schedule $m.results}catch{$bad=$true};if(-not $bad){throw 'Fractional summary nanosecond accepted'}
+'PASS:2 exact integral-decimal summary cases;raw CSV remains canonical'

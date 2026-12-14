@@ -1,0 +1,5 @@
+"sequence","fixture","route","role","cycle","variant","kind","directory","started_utc","status","error","rejection_directory"
+"1","mixed-1mb","edit","total","0","baseline","native-editor","diagnosis-editor-01-baseline-mixed-1mb-edit-total","2026-12-13T01:23:47.7042065+00:00","completed","",""
+"2","mixed-1mb","edit","stages","0","baseline","native-editor","diagnosis-editor-02-baseline-mixed-1mb-edit-stages","2026-12-13T01:24:07.9676757+00:00","completed","",""
+"3","mixed-1mb","selection","total","0","baseline","native-editor","diagnosis-editor-03-baseline-mixed-1mb-selection-total","2026-12-13T01:24:26.4077569+00:00","completed","",""
+"4","mixed-1mb","selection","stages","0","baseline","native-editor","diagnosis-editor-04-baseline-mixed-1mb-selection-stages","2026-12-13T01:24:44.2796777+00:00","completed","",""

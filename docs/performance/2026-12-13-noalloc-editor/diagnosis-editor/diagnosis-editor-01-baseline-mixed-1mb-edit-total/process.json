@@ -1,0 +1,16 @@
+{
+  "run_id": "38cb558158b6494c818caf2715701abb",
+  "pid": 14880,
+  "status": "failed",
+  "exit_code": 1,
+  "done": false,
+  "elapsed_ms": 67.1394,
+  "process_exit_100ns": "0",
+  "observed_peak_working_set_bytes": 10510336,
+  "timeout_seconds": 90,
+  "shutdown_grace_seconds": 5,
+  "max_working_set_bytes": 1500000000,
+  "ui_cpu_100ns": -1,
+  "process_cpu_100ns": -1,
+  "error": "Native child exited before protocol completion"
+}

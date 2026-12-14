@@ -1,0 +1,12 @@
+{
+  "baseline": "55bf991b7b99da16b247eada909f850455667e01",
+  "prospective_commit": "b54acea2afcc4dc1787696467b72892f51c7a71f",
+  "recorded_utc": "2026-12-13T02:13:12.7829076+00:00",
+  "schema": 1,
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "powershell": "7.6.9",
+  "logical_processors": 4,
+  "stopwatch_frequency": 10000000,
+  "architecture": "X64",
+  "candidate": "51b4d8a2ebc24e268d4084d00e48e4edd0e68c4e"
+}

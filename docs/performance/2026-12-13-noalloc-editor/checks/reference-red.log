@@ -1,0 +1,16 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error[E0432]: unresolved imports `mdedit_markdown::ReferenceStorageModel`, `mdedit_markdown::profile_pack_reference`, `mdedit_markdown::profile_prepare_reference`, `mdedit_markdown::profile_reference_storage_cost`, `mdedit_markdown::profile_reference_storage_layout`
+ --> crates\mdedit-markdown\tests\noalloc_reference.rs:4:59
+  |
+4 |     MarkdownDialect, MarkdownParser, PulldownCmarkParser, ReferenceStorageModel, SyntaxLinkType,
+  |                                                           ^^^^^^^^^^^^^^^^^^^^^ no `ReferenceStorageModel` in the root
+5 |     profile_pack_reference, profile_prepare_reference, profile_reference_storage_cost,
+  |     ^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `profile_reference_storage_cost` in the root
+  |     |                       |
+  |     |                       no `profile_prepare_reference` in the root
+  |     no `profile_pack_reference` in the root
+6 |     profile_reference_storage_layout,
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `profile_reference_storage_layout` in the root
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `mdedit-markdown` (test "noalloc_reference") due to 1 previous error

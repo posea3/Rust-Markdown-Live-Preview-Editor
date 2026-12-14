@@ -1,0 +1,14 @@
+{
+  "stderr_sha256": "6A8DF0956F235B4266FA2CCC712120DD3F9DCB7A629B25BD33DF8A407DBAB477",
+  "exit_code": 0,
+  "stdout_complete": true,
+  "process_creation_100ns": "134416010907173436",
+  "stderr_complete": true,
+  "stdout_sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+  "run_id": "4e1ef4d9683943d1a4927602f9220a25",
+  "error": "",
+  "exit_available": true,
+  "pid": 4568,
+  "process_exit_100ns": "134416010944086234",
+  "schema": 1
+}
