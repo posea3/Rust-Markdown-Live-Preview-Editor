@@ -88,7 +88,10 @@ the existing ignored cases unchanged. Workspace all-feature/all-target Clippy
 and fmt pass. Protocol76, build21, schedule/work22, actual source/PAX/boundary6,
 real runner/pump11, real legacy EVENTS/stderr3 and comparison31 pass. The UTC/
 history models have16 cases. Canonical replay reconstructs194 attempts/193 valid
-workloads and the rejected verdict; all124 positive deltas remain. The nine older
-archives'11607 original raw files and user lock are unchanged. Committed-blob,
-relocation/tamper regressions and the fresh whole-branch review close separately;
-CI/cleanup receipts are written after the final source commit.
+workloads and the rejected verdict; all124 positive deltas remain. All41 archive/
+history/build/feature/raw/table/verdict/relocation regressions pass. Actual Git
+blobs at publication dadc0140c353f061665e4e286fcfa5ba84487f22 match all1499
+original raw files; the five production/candidate-only paths match D exactly.
+The nine older archives'11607 original raw files and user lock are unchanged.
+The fresh whole-branch review closes separately; CI/cleanup receipts are written
+after the final source commit.
