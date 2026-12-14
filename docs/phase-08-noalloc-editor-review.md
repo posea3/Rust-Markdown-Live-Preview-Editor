@@ -104,6 +104,25 @@ attested by exact-head CI/PR and guarded-cleanup receipts after the final source
 commit; it intentionally remains unchecked in source to avoid a post-proof
 source commit.
 
+## Delivery CI portability correction
+
+The first PR CI for head546bf54 failed its Ubuntu archive check after the new
+protocol and acceptance steps passed; the sibling matrix jobs were cancelled.
+This is an Important delivery defect: ten prospective CSVs were tracked before
+the archive's -text rule and retained LF in the Git index while Windows working
+files and the sealed inventory correctly retained CRLF. A local-only raw hash
+check could therefore pass while a fresh checkout failed.
+
+Ruling16: re-stage those ten original CRLF byte streams under the existing
+-text rule, without modifying working raw files, manifest, schedule values,
+metrics or verdict. A committed-Git-archive regression observes RED at the old
+head, then GREEN for all1,857 original blobs in the corrected index tree. Run
+this check in the existing protocol CI step before proceeding. Cost: a new
+delivery head and six new exact-head jobs; no candidate, recollection, second
+reviewer or threshold change. The failed run/job remain visible as
+49187814258/151315582002. Remote completion will be attested only for the new
+head, with no post-proof source commit.
+
 All eight declined items were also graded before modifying code:
 
 1. Further storage candidates / node or Box-slice designs: accepted deferral,

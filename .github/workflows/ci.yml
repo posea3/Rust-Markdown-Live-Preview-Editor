@@ -508,6 +508,7 @@ jobs:
       - name: Noalloc storage protocol regressions
         shell: pwsh
         run: |
+          ./scripts/tests/phase8-noalloc-committed.ps1
           cargo clippy -p mdedit-markdown --all-targets --all-features -- -D warnings
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test -p mdedit-markdown --all-features --lib --test noalloc_reference
