@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "group": "controls",
+  "start_sequence": 1,
+  "controller_commit": "94fd8592bdeb7ef5ea79ec7f48671e152766b3b9",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "d44f483809ba0c8cf9d9dc96b40fc9507070e82e",
+  "state": "complete",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "control-01-baseline-mixed-10kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 2,
+      "directory": "control-02-candidate-mixed-10kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 3,
+      "directory": "control-03-baseline-mixed-100kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 4,
+      "directory": "control-04-candidate-mixed-100kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 5,
+      "directory": "control-05-baseline-single-line",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 6,
+      "directory": "control-06-candidate-single-line",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 7,
+      "directory": "control-07-baseline-metadata-dense",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 8,
+      "directory": "control-08-candidate-metadata-dense",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 9,
+      "directory": "control-09-baseline-metadata-scalars",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 10,
+      "directory": "control-10-candidate-metadata-scalars",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 11,
+      "directory": "control-11-baseline-deep-single",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 12,
+      "directory": "control-12-candidate-deep-single",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 13,
+      "directory": "control-13-baseline-deep-wide",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 14,
+      "directory": "control-14-candidate-deep-wide",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    }
+  ]
+}

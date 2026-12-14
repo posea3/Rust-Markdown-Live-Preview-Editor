@@ -1,0 +1,9 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error[E0432]: unresolved import `mdedit_markdown::profile_metadata_inputs`
+ --> crates\mdedit-markdown\tests\metadata_cpu.rs:4:70
+  |
+4 |     SyntaxCodeBlockKind, SyntaxKind, SyntaxLinkType, SyntaxMetadata, profile_metadata_inputs,
+  |                                                                      ^^^^^^^^^^^^^^^^^^^^^^^ no `profile_metadata_inputs` in the root
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `mdedit-markdown` (test "metadata_cpu") due to 1 previous error

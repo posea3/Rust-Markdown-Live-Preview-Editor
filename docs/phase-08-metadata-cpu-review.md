@@ -54,6 +54,12 @@ the completed experiment; it has not yet occurred at this checkpoint.
     all10 binaries were built; preserve every original build/log, validate the same
     records after a collector-only repair, and do not rebuild or change D/E/gates.
     The actual dictionary-type regression observed RED, then21 build models passed.
+14. Read original ISO UTC strings through JsonDocument rather than PowerShell's
+    automatic DateTime conversion. Cost: one retained archive replay failure after
+    raw sealing, plus a portable typed/duplicate/format/offset reader and six
+    regressions. Original measurements/policy/1499 raw files remain unchanged;
+    only derived publication is regenerated. No newer DateKind parameter raises
+    the existing PowerShell7.3 minimum.
 
 ## Original ordinary validation failure
 
@@ -72,3 +78,17 @@ the new metadata producers still require empty stderr. The real failed record
 observed RED, then passed the corrected reader in an owned test copy; appending
 unexpected stderr still fails, and every original byte stays unchanged.
 This does not retroactively make the original attempt valid.
+
+## Implementation verification
+
+The rejected candidate's375 default/180 combined-feature tests, Clippy and fmt
+passed before E. After exact restoration to D, the final default suite has373
+passes across47 executables; combined-feature markdown has178 across41, with
+the existing ignored cases unchanged. Workspace all-feature/all-target Clippy
+and fmt pass. Protocol76, build21, schedule/work22, actual source/PAX/boundary6,
+real runner/pump11, real legacy EVENTS/stderr3 and comparison31 pass. The UTC/
+history models have16 cases. Canonical replay reconstructs194 attempts/193 valid
+workloads and the rejected verdict; all124 positive deltas remain. The nine older
+archives'11607 original raw files and user lock are unchanged. Committed-blob,
+relocation/tamper regressions and the fresh whole-branch review close separately;
+CI/cleanup receipts are written after the final source commit.

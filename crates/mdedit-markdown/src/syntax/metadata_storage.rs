@@ -65,7 +65,7 @@ static VALUES: [SyntaxMetadata; 20] = [
 
 // The tag still fits in SyntaxNode's original alignment padding.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CommonMetadata {
+pub(super) enum CommonMetadata {
     None,
     Heading,
     BlockQuote,
@@ -88,17 +88,6 @@ pub(crate) enum CommonMetadata {
     TableEmpty,
 }
 impl CommonMetadata {
-    pub(crate) const fn from_quote(kind: Option<Quote>) -> Self {
-        match kind {
-            None => Self::BlockQuote,
-            Some(Quote::Note) => Self::Note,
-            Some(Quote::Tip) => Self::Tip,
-            Some(Quote::Important) => Self::Important,
-            Some(Quote::Warning) => Self::Warning,
-            Some(Quote::Caution) => Self::Caution,
-        }
-    }
-
     pub(super) fn classify(metadata: &SyntaxMetadata) -> Self {
         match metadata {
             SyntaxMetadata::Heading {
@@ -106,7 +95,14 @@ impl CommonMetadata {
                 classes,
                 attributes,
             } if classes.is_empty() && attributes.is_empty() => Self::Heading,
-            SyntaxMetadata::BlockQuote { kind } => Self::from_quote(*kind),
+            SyntaxMetadata::BlockQuote { kind } => match kind {
+                None => Self::BlockQuote,
+                Some(Quote::Note) => Self::Note,
+                Some(Quote::Tip) => Self::Tip,
+                Some(Quote::Important) => Self::Important,
+                Some(Quote::Warning) => Self::Warning,
+                Some(Quote::Caution) => Self::Caution,
+            },
             SyntaxMetadata::List { start: None } => Self::List,
             SyntaxMetadata::List { start: Some(1) } => Self::OrderedOne,
             SyntaxMetadata::CodeBlock {

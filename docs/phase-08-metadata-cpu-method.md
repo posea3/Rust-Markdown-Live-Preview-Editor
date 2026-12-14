@@ -89,9 +89,83 @@ nonregression and2/3 favorable cycles; all nine independent resource budgets
 nonincreasing. Dedicated-kernel changes cannot reverse an ordinary CPU failure.
 No threshold retuning or second candidate is allowed.
 
-Published replay will read original files/hashes and Git source/tool/build,
+Published replay reads original files/hashes and Git source/tool/build,
 order/lifetime/CPU/source/semantic/resource proofs, reconstruct every table and
 all increases, and verify actual committed raw Git blobs. No binaries or PDBs
 are published; their recorded identities do not reconstruct the original binary.
 Broader editor/other-platform performance, OS keyboard/IME/accessibility, native
 10MB/giant-line and the Phase9 library gate remain separate.
+
+## Frozen sources and replay
+
+D is3c7f2b127477cb923cb414db1c2a2b57f046e7a7; the prospective hypothesis and
+eight schedule CSVs are committed at e726381e0c993607481d087abb9763560ebf33e2;
+the sole candidate E is d44f483809ba0c8cf9d9dc96b40fc9507070e82e. D precedes
+the hypothesis, which precedes E. Collector531b89e6510513e0a86d19cf54dd0a0038dcdf54
+repairs inherited EVENTS stderr delegation. Collector94fd8592bdeb7ef5ea79ec7f48671e152766b3b9
+repairs original ordered-dictionary build-pair validation before comparison.
+The original ten comparison manifests record builder E; all ten artifacts had
+already been built when that pair check failed. They were checked unchanged
+after repair and used for all164 comparisons. No binary was rebuilt for this fix.
+
+The candidate is rejected. Final production/candidate-only assertions are restored
+exactly to D, while E remains an ancestor. Replay verifies all1499 original raw
+files against a fixed external policy and manifest, the13 build/source/compiler/
+Cargo/artifact/feature certificates, exact prospective Git bytes and complete
+cohort order. It caches only immutable full-Git-object certificates; every raw
+measurement file is freshly checked. A relocated copy must reproduce the same
+verdict, and a byte change must fail. The original ordinary validation failure
+is reproduced by loading only its original reader function in a child scope;
+the current reader is left installed. The failed attempt remains excluded.
+
+From a complete clone with PowerShell7.3+ (all CI matrix hosts are64-bit):
+
+```powershell
+pwsh -NoProfile -File docs/performance/2026-12-14-metadata-cpu/audit-evidence.ps1
+pwsh -NoProfile -File scripts/tests/phase8-metadata-comparison.ps1
+pwsh -NoProfile -File scripts/tests/phase8-metadata-audit.ps1
+pwsh -NoProfile -File scripts/tests/phase8-metadata-committed.ps1
+```
+
+The first command reconstructs all published observations/history/scopes/gates,
+678 deltas, all124 increases and the rejected verdict. The last command reads a
+real Git archive of the committed evidence and compares each original raw blob;
+a correct working copy alone is insufficient. These commands do not collect new
+performance data or run the rejected production candidate. Original executable
+hashes are certificates; absent binaries/PDBs cannot be reconstructed from them.
+
+## Fresh Windows measurements
+
+Use the current final collector source in a clean complete checkout with the
+frozen D/E ancestry available, Windows64, PowerShell7.3+ and Rust1.90. On a new
+clone, prepare the exact lock and download its dependencies before offline builds.
+Keep an existing lock; a different hash must be resolved separately.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$lockCopy = 'docs/performance/2026-12-14-metadata-cpu/Cargo.lock.snapshot'
+if (-not (Test-Path -LiteralPath Cargo.lock)) { Copy-Item -LiteralPath $lockCopy -Destination Cargo.lock }
+if ((Get-FileHash -LiteralPath Cargo.lock).Hash -cne 'A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87') { throw 'Frozen lock differs' }
+cargo fetch --locked
+if ($LASTEXITCODE) { throw 'Dependency cache preparation failed' }
+$profileShell = Join-Path $PSHOME 'pwsh.exe'
+$baseline = '3c7f2b127477cb923cb414db1c2a2b57f046e7a7'
+$candidate = 'd44f483809ba0c8cf9d9dc96b40fc9507070e82e'
+$runTag = 'repro-' + [guid]::NewGuid().ToString('N')
+$buildPath = "target/phase-08-metadata-cpu/builds/$runTag"
+& $profileShell -NoProfile -File scripts/build-phase8-metadata-cpu.ps1 -Directory $buildPath -DiagnosticBaseline $baseline -CandidateCommit $candidate
+if ($LASTEXITCODE) { throw 'Frozen artifact build failed' }
+foreach ($group in 'cpu','controls','diagnostics','requests','direct') {
+    & $profileShell -NoProfile -File scripts/capture-phase8-metadata-cpu.ps1 -BuildDirectory $buildPath -Directory "target/phase-08-metadata-cpu/captures/$runTag-$group" -DiagnosticBaseline $baseline -CandidateCommit $candidate -Group $group
+    if ($LASTEXITCODE) { throw "Capture failed: $group" }
+}
+```
+
+This is the sole recorded common-tag candidate, including its noncommon fallback;
+no candidate feature flag or a different storage experiment is substituted.
+New captures get fresh suffix paths and new run IDs, and are not admitted to the
+sealed original study. Stop on any failure and retain it. To resume, use another
+fresh directory with the same group and StartSequence equal to the next pending
+slot (within1..Count); a failed pending slot is not silently skipped. No collection
+runs alongside builds/tests/other profiling. The original study keeps29 valid
+diagnoses plus164 valid comparisons and its one original validation failure.

@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "group": "diagnosis-requests",
+  "start_sequence": 1,
+  "controller_commit": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "",
+  "state": "complete",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "diagnosis-requests-01-baseline-mixed-10kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 2,
+      "directory": "diagnosis-requests-02-baseline-mixed-100kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 3,
+      "directory": "diagnosis-requests-03-baseline-mixed-1mb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 4,
+      "directory": "diagnosis-requests-04-baseline-mixed-10mb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 5,
+      "directory": "diagnosis-requests-05-baseline-single-line",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 6,
+      "directory": "diagnosis-requests-06-baseline-metadata-dense",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 7,
+      "directory": "diagnosis-requests-07-baseline-metadata-scalars",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 8,
+      "directory": "diagnosis-requests-08-baseline-deep-single",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 9,
+      "directory": "diagnosis-requests-09-baseline-deep-wide",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    }
+  ]
+}

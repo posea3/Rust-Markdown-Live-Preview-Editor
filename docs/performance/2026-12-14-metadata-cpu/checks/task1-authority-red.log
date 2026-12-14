@@ -1,0 +1,8 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error: couldn't read `crates\mdedit-markdown\tests\..\examples\support\metadata_reference.rs`: 지정된 파일을 찾을 수 없습니다. (os error 2)
+ --> crates\mdedit-markdown\tests\metadata_authority.rs:7:1
+  |
+7 | mod reference;
+  | ^^^^^^^^^^^^^^
+
+error: could not compile `mdedit-markdown` (test "metadata_authority") due to 1 previous error

@@ -1,0 +1,6 @@
+Get-FileHash: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\phase8-metadata-evidence.ps1:28
+Line |
+  28 |   if((Get-FileHash -LiteralPath $policy).Hash-cne 'METADATA_POLICY_SHA …
+     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Could not find file 'C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live
+     | Preview\scripts\phase8-metadata-inventory.json'.

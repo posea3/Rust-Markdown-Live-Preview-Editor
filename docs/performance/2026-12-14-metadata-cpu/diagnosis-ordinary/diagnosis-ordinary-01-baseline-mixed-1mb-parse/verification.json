@@ -1,0 +1,7 @@
+{
+  "valid": false,
+  "schema": 1,
+  "failure_identity": "metadata-validation-v1|Metadata successful workload has stderr",
+  "run_id": "9b511d041ae441459008751e69476a59",
+  "error": "Metadata successful workload has stderr"
+}

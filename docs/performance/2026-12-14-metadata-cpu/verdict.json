@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "attempts": 194,
+  "valid": 193,
+  "diagnoses": 29,
+  "comparisons": 164,
+  "retained_failures": 1,
+  "candidate_accepted": false,
+  "cpu_accepted": false,
+  "resources_accepted": true,
+  "resource_reasons": [],
+  "requests_accepted": true,
+  "whole_editor_speedup_claim": false,
+  "physical_copy_cpu_claim": false,
+  "baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate": "d44f483809ba0c8cf9d9dc96b40fc9507070e82e"
+}

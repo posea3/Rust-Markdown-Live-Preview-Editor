@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "group": "direct",
+  "start_sequence": 1,
+  "controller_commit": "94fd8592bdeb7ef5ea79ec7f48671e152766b3b9",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "d44f483809ba0c8cf9d9dc96b40fc9507070e82e",
+  "state": "complete",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "direct-01-baseline-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 2,
+      "directory": "direct-02-candidate-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 3,
+      "directory": "direct-03-candidate-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 4,
+      "directory": "direct-04-baseline-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 5,
+      "directory": "direct-05-baseline-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 6,
+      "directory": "direct-06-candidate-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 7,
+      "directory": "direct-07-candidate-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 8,
+      "directory": "direct-08-baseline-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 9,
+      "directory": "direct-09-baseline-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 10,
+      "directory": "direct-10-candidate-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 11,
+      "directory": "direct-11-candidate-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 12,
+      "directory": "direct-12-baseline-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 13,
+      "directory": "direct-13-baseline-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 14,
+      "directory": "direct-14-candidate-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 15,
+      "directory": "direct-15-candidate-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 16,
+      "directory": "direct-16-baseline-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 17,
+      "directory": "direct-17-baseline-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 18,
+      "directory": "direct-18-candidate-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 19,
+      "directory": "direct-19-candidate-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 20,
+      "directory": "direct-20-baseline-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 21,
+      "directory": "direct-21-baseline-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 22,
+      "directory": "direct-22-candidate-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 23,
+      "directory": "direct-23-candidate-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 24,
+      "directory": "direct-24-baseline-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 25,
+      "directory": "direct-25-baseline-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 26,
+      "directory": "direct-26-candidate-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 27,
+      "directory": "direct-27-candidate-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 28,
+      "directory": "direct-28-baseline-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 29,
+      "directory": "direct-29-baseline-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 30,
+      "directory": "direct-30-candidate-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 31,
+      "directory": "direct-31-candidate-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 32,
+      "directory": "direct-32-baseline-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 33,
+      "directory": "direct-33-baseline-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 34,
+      "directory": "direct-34-candidate-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 35,
+      "directory": "direct-35-candidate-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 36,
+      "directory": "direct-36-baseline-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 37,
+      "directory": "direct-37-baseline-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 38,
+      "directory": "direct-38-candidate-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 39,
+      "directory": "direct-39-candidate-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 40,
+      "directory": "direct-40-baseline-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 41,
+      "directory": "direct-41-baseline-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 42,
+      "directory": "direct-42-candidate-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 43,
+      "directory": "direct-43-candidate-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 44,
+      "directory": "direct-44-baseline-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 45,
+      "directory": "direct-45-baseline-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 46,
+      "directory": "direct-46-candidate-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 47,
+      "directory": "direct-47-candidate-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 48,
+      "directory": "direct-48-baseline-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    }
+  ]
+}

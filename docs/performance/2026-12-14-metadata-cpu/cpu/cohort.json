@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "group": "cpu",
+  "start_sequence": 1,
+  "controller_commit": "94fd8592bdeb7ef5ea79ec7f48671e152766b3b9",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "d44f483809ba0c8cf9d9dc96b40fc9507070e82e",
+  "state": "complete",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "cpu-01-baseline-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 2,
+      "directory": "cpu-02-candidate-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 3,
+      "directory": "cpu-03-candidate-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 4,
+      "directory": "cpu-04-baseline-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 5,
+      "directory": "cpu-05-baseline-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 6,
+      "directory": "cpu-06-candidate-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 7,
+      "directory": "cpu-07-candidate-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 8,
+      "directory": "cpu-08-baseline-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 9,
+      "directory": "cpu-09-baseline-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 10,
+      "directory": "cpu-10-candidate-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 11,
+      "directory": "cpu-11-candidate-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 12,
+      "directory": "cpu-12-baseline-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 13,
+      "directory": "cpu-13-baseline-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 14,
+      "directory": "cpu-14-candidate-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 15,
+      "directory": "cpu-15-candidate-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 16,
+      "directory": "cpu-16-baseline-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 17,
+      "directory": "cpu-17-baseline-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 18,
+      "directory": "cpu-18-candidate-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 19,
+      "directory": "cpu-19-candidate-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 20,
+      "directory": "cpu-20-baseline-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 21,
+      "directory": "cpu-21-baseline-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 22,
+      "directory": "cpu-22-candidate-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 23,
+      "directory": "cpu-23-candidate-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 24,
+      "directory": "cpu-24-baseline-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 25,
+      "directory": "cpu-25-baseline-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 26,
+      "directory": "cpu-26-candidate-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 27,
+      "directory": "cpu-27-candidate-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 28,
+      "directory": "cpu-28-baseline-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 29,
+      "directory": "cpu-29-baseline-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 30,
+      "directory": "cpu-30-candidate-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 31,
+      "directory": "cpu-31-candidate-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 32,
+      "directory": "cpu-32-baseline-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 33,
+      "directory": "cpu-33-baseline-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 34,
+      "directory": "cpu-34-candidate-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 35,
+      "directory": "cpu-35-candidate-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 36,
+      "directory": "cpu-36-baseline-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 37,
+      "directory": "cpu-37-baseline-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 38,
+      "directory": "cpu-38-candidate-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 39,
+      "directory": "cpu-39-candidate-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 40,
+      "directory": "cpu-40-baseline-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 41,
+      "directory": "cpu-41-baseline-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 42,
+      "directory": "cpu-42-candidate-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 43,
+      "directory": "cpu-43-candidate-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 44,
+      "directory": "cpu-44-baseline-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 45,
+      "directory": "cpu-45-baseline-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 46,
+      "directory": "cpu-46-candidate-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 47,
+      "directory": "cpu-47-candidate-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 48,
+      "directory": "cpu-48-baseline-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    }
+  ]
+}

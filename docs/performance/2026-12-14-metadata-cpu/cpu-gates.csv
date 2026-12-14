@@ -1,0 +1,5 @@
+"fixture","route","median_paired_cpu_reduction_percent","favorable_cycles","accepted"
+"mixed-1mb","parse","-0.8196721311475409836065573800","1","False"
+"mixed-1mb","constructor","-1.6949152542372881355932203400","1","False"
+"mixed-10mb","parse","0.6060606060606060606060606100","2","False"
+"mixed-10mb","constructor","-1.6824395373291272344900105200","0","False"

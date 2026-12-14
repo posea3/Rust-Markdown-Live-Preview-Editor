@@ -1,0 +1,8 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error: couldn't read `crates\mdedit-markdown\tests\..\examples\support\metadata_kernel.rs`: 지정된 파일을 찾을 수 없습니다. (os error 2)
+ --> crates\mdedit-markdown\tests\metadata_cpu_allocations.rs:3:1
+  |
+3 | mod kernel;
+  | ^^^^^^^^^^^
+
+error: could not compile `mdedit-markdown` (test "metadata_cpu_allocations") due to 1 previous error

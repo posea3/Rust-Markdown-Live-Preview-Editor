@@ -1,0 +1,7 @@
+Expand-Phase8MetadataSource: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-metadata-source.ps1:9
+Line |
+   9 |  $actual=Expand-Phase8MetadataSource $archive (Join-Path $root valid)
+     |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The term 'Expand-Phase8MetadataSource' is not recognized as a name of a cmdlet, function, script file, or
+     | executable program. Check the spelling of the name, or if a path was included, verify that the path is correct
+     | and try again.

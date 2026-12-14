@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "group": "diagnostics",
+  "start_sequence": 1,
+  "controller_commit": "94fd8592bdeb7ef5ea79ec7f48671e152766b3b9",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "d44f483809ba0c8cf9d9dc96b40fc9507070e82e",
+  "state": "complete",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "diag-01-baseline-mixed-10kb-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 2,
+      "directory": "diag-02-candidate-mixed-10kb-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 3,
+      "directory": "diag-03-baseline-mixed-100kb-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 4,
+      "directory": "diag-04-candidate-mixed-100kb-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 5,
+      "directory": "diag-05-baseline-mixed-1mb-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 6,
+      "directory": "diag-06-candidate-mixed-1mb-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 7,
+      "directory": "diag-07-baseline-mixed-10mb-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 8,
+      "directory": "diag-08-candidate-mixed-10mb-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 9,
+      "directory": "diag-09-baseline-single-line-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 10,
+      "directory": "diag-10-candidate-single-line-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 11,
+      "directory": "diag-11-baseline-metadata-dense-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 12,
+      "directory": "diag-12-candidate-metadata-dense-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 13,
+      "directory": "diag-13-baseline-metadata-scalars-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 14,
+      "directory": "diag-14-candidate-metadata-scalars-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 15,
+      "directory": "diag-15-baseline-deep-single-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 16,
+      "directory": "diag-16-candidate-deep-single-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 17,
+      "directory": "diag-17-baseline-deep-wide-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 18,
+      "directory": "diag-18-candidate-deep-wide-parse-allocation",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 19,
+      "directory": "diag-19-baseline-mixed-10kb-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 20,
+      "directory": "diag-20-candidate-mixed-10kb-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 21,
+      "directory": "diag-21-baseline-mixed-100kb-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 22,
+      "directory": "diag-22-candidate-mixed-100kb-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 23,
+      "directory": "diag-23-baseline-mixed-1mb-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 24,
+      "directory": "diag-24-candidate-mixed-1mb-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 25,
+      "directory": "diag-25-baseline-mixed-10mb-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 26,
+      "directory": "diag-26-candidate-mixed-10mb-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 27,
+      "directory": "diag-27-baseline-single-line-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 28,
+      "directory": "diag-28-candidate-single-line-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 29,
+      "directory": "diag-29-baseline-metadata-dense-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 30,
+      "directory": "diag-30-candidate-metadata-dense-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 31,
+      "directory": "diag-31-baseline-metadata-scalars-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 32,
+      "directory": "diag-32-candidate-metadata-scalars-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 33,
+      "directory": "diag-33-baseline-deep-single-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 34,
+      "directory": "diag-34-candidate-deep-single-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 35,
+      "directory": "diag-35-baseline-deep-wide-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 36,
+      "directory": "diag-36-candidate-deep-wide-constructor-growth",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    }
+  ]
+}

@@ -1,7 +1,5 @@
 use std::ops::Range;
 
-use crate::syntax::CommonMetadata;
-
 use mdedit_core::{DocumentSnapshot, Revision, TextRange, TextSize};
 use pulldown_cmark::{
     Alignment, BlockQuoteKind, CodeBlockKind, Event, HeadingLevel, LinkType, MetadataBlockKind,
@@ -19,8 +17,6 @@ pub struct PulldownCmarkParser;
 
 #[cfg(all(test, feature = "parse-allocation-profiling"))]
 mod builder_tests;
-#[cfg(test)]
-mod common_metadata_tests;
 #[cfg(test)]
 mod latency_kernel_tests;
 #[cfg(all(test, feature = "parse-allocation-profiling"))]
@@ -535,15 +531,6 @@ fn node_from_tag(
         Tag::Paragraph => SyntaxNode::new(SyntaxKind::Paragraph, range),
         Tag::Heading {
             level,
-            id: None,
-            classes,
-            attrs,
-        } if classes.is_empty() && attrs.is_empty() => {
-            SyntaxNode::new(SyntaxKind::Heading(heading_level(level)), range)
-                .with_common_metadata(CommonMetadata::Heading)
-        }
-        Tag::Heading {
-            level,
             id,
             classes,
             attrs,
@@ -565,8 +552,11 @@ fn node_from_tag(
                     .collect(),
             },
         ),
-        Tag::BlockQuote(kind) => SyntaxNode::new(SyntaxKind::BlockQuote, range)
-            .with_common_metadata(CommonMetadata::from_quote(kind.map(block_quote_kind))),
+        Tag::BlockQuote(kind) => SyntaxNode::new(SyntaxKind::BlockQuote, range).with_metadata(
+            SyntaxMetadata::BlockQuote {
+                kind: kind.map(block_quote_kind),
+            },
+        ),
         Tag::CodeBlock(kind) => {
             SyntaxNode::new(SyntaxKind::CodeBlock, range).with_metadata(SyntaxMetadata::CodeBlock {
                 kind: match kind {
@@ -578,17 +568,6 @@ fn node_from_tag(
             })
         }
         Tag::HtmlBlock => SyntaxNode::new(SyntaxKind::HtmlBlock, range),
-        Tag::List(start @ (None | Some(1))) => SyntaxNode::new(
-            SyntaxKind::List {
-                ordered: start.is_some(),
-            },
-            range,
-        )
-        .with_common_metadata(if start.is_some() {
-            CommonMetadata::OrderedOne
-        } else {
-            CommonMetadata::List
-        }),
         Tag::List(start) => SyntaxNode::new(
             SyntaxKind::List {
                 ordered: start.is_some(),

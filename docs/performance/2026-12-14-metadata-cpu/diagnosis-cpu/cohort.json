@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "group": "diagnosis-cpu",
+  "start_sequence": 1,
+  "controller_commit": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "",
+  "state": "complete",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "diagnosis-cpu-01-baseline-mixed-1mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 2,
+      "directory": "diagnosis-cpu-02-baseline-mixed-1mb-transfer",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 3,
+      "directory": "diagnosis-cpu-03-baseline-mixed-1mb-clone",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 4,
+      "directory": "diagnosis-cpu-04-baseline-mixed-1mb-drop",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 5,
+      "directory": "diagnosis-cpu-05-baseline-mixed-10mb-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 6,
+      "directory": "diagnosis-cpu-06-baseline-mixed-10mb-transfer",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 7,
+      "directory": "diagnosis-cpu-07-baseline-mixed-10mb-clone",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 8,
+      "directory": "diagnosis-cpu-08-baseline-mixed-10mb-drop",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 9,
+      "directory": "diagnosis-cpu-09-baseline-metadata-dense-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 10,
+      "directory": "diagnosis-cpu-10-baseline-metadata-dense-transfer",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 11,
+      "directory": "diagnosis-cpu-11-baseline-metadata-dense-clone",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 12,
+      "directory": "diagnosis-cpu-12-baseline-metadata-dense-drop",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 13,
+      "directory": "diagnosis-cpu-13-baseline-metadata-scalars-assemble",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 14,
+      "directory": "diagnosis-cpu-14-baseline-metadata-scalars-transfer",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 15,
+      "directory": "diagnosis-cpu-15-baseline-metadata-scalars-clone",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 16,
+      "directory": "diagnosis-cpu-16-baseline-metadata-scalars-drop",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    }
+  ]
+}
