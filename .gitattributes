@@ -64,3 +64,6 @@ scripts/phase8-leaf-string-inventory.json -text whitespace=cr-at-eol
 
 docs/performance/2026-12-13-noalloc-editor/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 scripts/phase8-noalloc-inventory.json -text whitespace=cr-at-eol
+
+docs/performance/2026-12-14-metadata-cpu/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+scripts/phase8-metadata-inventory.json -text whitespace=cr-at-eol
