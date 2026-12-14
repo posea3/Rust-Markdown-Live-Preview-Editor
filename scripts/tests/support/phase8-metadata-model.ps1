@@ -25,6 +25,7 @@ function New-Phase8MetadataModel {
  $lines+=@("PROOF,1,$id,$($f[1]),123,$digest,$total,$($f[0])","DONE,1,$id")
  $capture=@{schema=1;protocol=1;formal=$true;run_id=$id;pid=42;fixture=$fixture;route=$Route;policy='optimized';iterations=$n;kind=$Kind;mode=$(if($Kind-ceq'metadata-cpu'){'cpu'}else{'allocation'});variant='baseline'}
  $capture.collector_version='metadata-cpu-v1';$capture.powershell_version='7.6.9'
+ $capture.warmups=[int]($Kind-cne'metadata-requests')
  $process=@{schema=1;collector_version='metadata-cpu-v1';run_id=$id;pid=42;process_started=$true;status='completed';exit_code=0;exit_available=$true;stderr_complete=$true;stdout_complete=$true;stdout_bytes=1234;stdout_limit_bytes=1048576;stdout_truncated=$false;cleanup_error='';done=$true;timeout_seconds=90;max_working_set_bytes=1500000000;shutdown_grace_seconds=5;observed_peak_working_set_bytes=50000000;stopwatch_frequency=1000000000;process_creation_100ns='1';process_exit_100ns='1000001';elapsed_ms=100;logical_processors=8;error=''}
  $cpu=@([pscustomobject]@{point='READY';run_id=$id;user_100ns='100';kernel_100ns='50';observer_tick='1000'},[pscustomobject]@{point='END';run_id=$id;user_100ns='200';kernel_100ns='100';observer_tick='100000000'})
  @{lines=$lines;capture=$capture;process=$process;cpu=$cpu}

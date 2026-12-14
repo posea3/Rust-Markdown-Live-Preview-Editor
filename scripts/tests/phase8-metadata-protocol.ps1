@@ -16,6 +16,7 @@ $bad=@(
  {param($m)$m.capture.schema='1'},
  {param($m)$m.capture.pid='42'},
  {param($m)$m.capture.iterations='64'},
+ {param($m)$m.capture.warmups=0},
  {param($m)$m.capture.collector_version='metadata-cpu-v2'},
  {param($m)$m.capture.powershell_version='7.2'},
  {param($m)$m.process.collector_version='metadata-cpu-v2'},
@@ -71,6 +72,7 @@ $bad=@(
 )
 foreach($mutate in $bad){$m=New-Phase8MetadataModel;&$mutate $m;$caught=$false;try{$null=Read-Model $m}catch{$caught=$true};if(-not$caught){throw 'Malformed CPU model admitted: '+$mutate};$passed++}
 $allocatorBad=@(
+ {param($m)$m.capture.warmups=1},
  {param($m)$m.capture.mode='cpu'},
  {param($m)$m.capture.route='assemble'},
  {param($m)$m.lines[4]=$m.lines[3]},

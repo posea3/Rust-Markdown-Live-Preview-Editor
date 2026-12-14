@@ -11,6 +11,7 @@ foreach($group in $want.Keys){
   $r=$rows[$i];if($r.sequence-ne$i+1){throw 'Metadata schedule is not contiguous'}
   $mode=Assert-Phase8MetadataWork $r.kind $r.fixture $r.route $r.iterations
   if($mode-cnotin@('cpu','allocation','growth')){throw 'Metadata schedule work mode differs'}
+  if((Get-Phase8MetadataWarmups $r.kind)-ne$r.warmups){throw 'Metadata producer/schedule warmup count differs'}
  }
  if($group-cin@('cpu','direct')){for($i=0;$i-lt$rows.Count;$i+=4){if(($rows[$i..($i+3)].variant-join',')-cne'baseline,candidate,candidate,baseline'){throw 'Metadata paired order differs'}}}
  $passed++

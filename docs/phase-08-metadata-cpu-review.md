@@ -44,6 +44,13 @@ the completed experiment; it has not yet occurred at this checkpoint.
 
 ## Original ordinary validation failure
 
+12. Cross-check warmups by producer kind rather than recording one for every
+    non-request profile: constructor-growth also has0 warmups. This was found
+    before any growth capture. Cost: one shared helper and typed/schema checks;
+    all29 valid diagnoses keep their correct original0/1 values and no workload,
+    batch or gate changes. Both missing mapping and mismatched capture observed
+    RED, then76 protocol and22 schedule/work cases passed GREEN.
+
 The original diagnosis-ordinary/diagnosis-ordinary-01-baseline-mixed-1mb-parse
 capture has run9b511d041ae441459008751e69476a59, PID3936, creation
 134417025587095179 and exit134417025599983778. Process exit0, both streams complete,

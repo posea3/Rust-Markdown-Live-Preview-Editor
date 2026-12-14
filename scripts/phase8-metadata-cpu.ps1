@@ -2,6 +2,10 @@
 . (Join-Path $PSScriptRoot phase8-leaf-string.ps1)
 function Get-Phase8MetadataKinds { @('cpu','parse-allocation','constructor-growth','metadata-cpu','metadata-requests') }
 function Get-Phase8MetadataGroups { @('diagnosis-cpu','diagnosis-requests','diagnosis-ordinary','cpu','controls','diagnostics','requests','direct') }
+function Get-Phase8MetadataWarmups { param([string]$Kind)
+ $null=Get-Phase8MetadataFeatures $Kind
+ [int]($Kind-cnotin@('metadata-requests','constructor-growth'))
+}
 function Assert-Phase8MetadataOutput { param([string]$Repository,[string]$Directory)
  $repo=[IO.Path]::GetFullPath($Repository)
  $p=Assert-Phase8DiagnosticScratchRoot $repo $Directory

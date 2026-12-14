@@ -38,7 +38,7 @@
 **Interfaces:** Get-Phase8MetadataSchedule(group), build manifest schema2 with full source/compiler/Cargo/lock/feature/binary authority; canonical CPU wire reader and four scope request reader. Reuse immutable existing ordinary/resource validators, bounded lifecycle and lease helpers unchanged.
 
 - [x] Add real-wire/malformed numeric/route/mode/policy/ID/source/event/default-tree/capacity/order/CPU/lifetime/cleanup/guard/build command/feature tests first; RED→GREEN. Run a controlled real child to prove timeout, instant output and stderr handling rather than source-text assertions.
-- [ ] Freeze D; build baseline-only artifacts and collect all29 diagnosis slots in order under the global lease. Read every failure/history and CPU/allocator result. Record one measured hypothesis and the exact164 comparison CSV schedules BEFORE E; commit.
+- [x] Freeze D; build baseline-only artifacts and collect all29 diagnosis slots in order under the global lease. Read every failure/history and CPU/allocator result. Record one measured hypothesis and the exact164 comparison CSV schedules BEFORE E; commit.
 
 ### Task3: One production candidate, immutable replay and delivery
 

@@ -1,12 +1,13 @@
 #Requires -Version 7.3
 function Assert-Phase8MetadataEnvelope { param($Capture,$Process)
  $c=$Capture;$p=$Process
- foreach($key in 'schema','protocol','pid','iterations'){
+ foreach($key in 'schema','protocol','pid','iterations','warmups'){
   if($c[$key]-isnot[int]-and $c[$key]-isnot[long]){throw 'Metadata capture integer type differs'}
  }
  $version=$null
  if($c.schema-ne1-or $c.protocol-ne1-or $c.pid-le0-or $c.formal-isnot[bool]-or -not$c.formal-or $c.collector_version-cne'metadata-cpu-v1'-or $p.collector_version-cne$c.collector_version-or $c.powershell_version-isnot[string]-or -not[version]::TryParse($c.powershell_version,[ref]$version)-or $version-lt[version]'7.3'){throw 'Metadata collector/schema/PowerShell version differs'}
  if($c.kind-cnotin@(Get-Phase8MetadataKinds)-or $c.mode-cne(Assert-Phase8MetadataWork $c.kind $c.fixture $c.route $c.iterations)-or $c.policy-cne'optimized'){throw 'Metadata producer/mode/policy differs'}
+ if($c.warmups-ne(Get-Phase8MetadataWarmups $c.kind)){throw 'Metadata producer/capture warmup count differs'}
  foreach($key in 'process_started','stdout_complete','stderr_complete','exit_available'){if($p[$key]-isnot[bool]-or -not$p[$key]){throw 'Metadata process/stream completion differs'}}
  if($p.stdout_truncated-isnot[bool]-or $p.stdout_truncated-or $p.stdout_limit_bytes-ne1048576-or [string]$p.cleanup_error){throw 'Metadata raw stream bound/cleanup differs'}
  $bytes=ConvertTo-Phase8EditCostNumber ([string]$p.stdout_bytes)
