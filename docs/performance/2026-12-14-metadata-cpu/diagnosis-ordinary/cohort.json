@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "group": "diagnosis-ordinary",
+  "start_sequence": 1,
+  "controller_commit": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "",
+  "state": "failed",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "diagnosis-ordinary-01-baseline-mixed-1mb-parse",
+      "status": "failed",
+      "included": false,
+      "error": "Metadata successful workload has stderr"
+    }
+  ]
+}

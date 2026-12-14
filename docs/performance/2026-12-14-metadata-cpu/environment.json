@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "os": "Microsoft Windows NT 10.0.26200.0",
+  "architecture": "X64",
+  "powershell": "7.6.9",
+  "logical_processors": 4,
+  "stopwatch_frequency": 10000000,
+  "recorded_utc": "2026-12-14T07:11:29.7696036+00:00",
+  "baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate": "d44f483809ba0c8cf9d9dc96b40fc9507070e82e",
+  "prospective_commit": "e726381e0c993607481d087abb9763560ebf33e2"
+}

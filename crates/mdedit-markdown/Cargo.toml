@@ -9,6 +9,7 @@ repository.workspace = true
 
 [features]
 consumer-kernel = []
+metadata-profiling = ["consumer-kernel", "dep:stats_alloc"]
 builder-stack-labels = ["consumer-kernel"]
 builder-assembly-profiling = ["consumer-kernel", "dep:stats_alloc"]
 child-payload-stack-labels = ["builder-stack-labels"]
@@ -103,4 +104,14 @@ test = true
 [[example]]
 name = "leaf_string_native"
 required-features = ["consumer-kernel"]
+test = true
+
+[[example]]
+name = "metadata_cpu"
+required-features = ["consumer-kernel"]
+test = true
+
+[[example]]
+name = "metadata_requests"
+required-features = ["metadata-profiling"]
 test = true

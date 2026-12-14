@@ -1,0 +1,15 @@
+Built metadata baseline/cpu at 3c7f2b127477cb923cb414db1c2a2b57f046e7a7
+Built metadata baseline/metadata-cpu at 3c7f2b127477cb923cb414db1c2a2b57f046e7a7
+Built metadata baseline/metadata-requests at 3c7f2b127477cb923cb414db1c2a2b57f046e7a7
+Built metadata baseline/parse-allocation at 3c7f2b127477cb923cb414db1c2a2b57f046e7a7
+Built metadata baseline/constructor-growth at 3c7f2b127477cb923cb414db1c2a2b57f046e7a7
+Built metadata candidate/cpu at d44f483809ba0c8cf9d9dc96b40fc9507070e82e
+Built metadata candidate/metadata-cpu at d44f483809ba0c8cf9d9dc96b40fc9507070e82e
+Built metadata candidate/metadata-requests at d44f483809ba0c8cf9d9dc96b40fc9507070e82e
+Built metadata candidate/parse-allocation at d44f483809ba0c8cf9d9dc96b40fc9507070e82e
+Built metadata candidate/constructor-growth at d44f483809ba0c8cf9d9dc96b40fc9507070e82e
+Exception: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\phase8-metadata-cpu.ps1:150
+Line |
+ 150 |  … [1].runtime_commit){throw 'Metadata per-kind D/E build pair differs'}
+     |                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Metadata per-kind D/E build pair differs

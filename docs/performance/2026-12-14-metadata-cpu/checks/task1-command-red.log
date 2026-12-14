@@ -1,0 +1,27 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error[E0425]: cannot find function `cpu_arguments` in module `kernel`
+ --> crates\mdedit-markdown\tests\metadata_commands.rs:8:41
+  |
+8 |     let (name, route, repeat) = kernel::cpu_arguments(&args(&["mixed-1mb", "assemble", "optimized", "64"])).unwrap();
+  |                                         ^^^^^^^^^^^^^ not found in `kernel`
+
+error[E0425]: cannot find function `cpu_arguments` in module `kernel`
+  --> crates\mdedit-markdown\tests\metadata_commands.rs:20:25
+   |
+20 |     ] { assert!(kernel::cpu_arguments(&args(&bad)).is_err(), "{bad:?}"); }
+   |                         ^^^^^^^^^^^^^ not found in `kernel`
+
+error[E0425]: cannot find function `request_arguments` in module `kernel`
+  --> crates\mdedit-markdown\tests\metadata_commands.rs:21:24
+   |
+21 |     assert_eq!(kernel::request_arguments(&args(&["single-line", "optimized", "1"])), Ok("single-line"));
+   |                        ^^^^^^^^^^^^^^^^^ not found in `kernel`
+
+error[E0425]: cannot find function `request_arguments` in module `kernel`
+  --> crates\mdedit-markdown\tests\metadata_commands.rs:25:25
+   |
+25 |     ] { assert!(kernel::request_arguments(&args(&bad)).is_err(), "{bad:?}"); }
+   |                         ^^^^^^^^^^^^^^^^^ not found in `kernel`
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `mdedit-markdown` (test "metadata_commands") due to 4 previous errors

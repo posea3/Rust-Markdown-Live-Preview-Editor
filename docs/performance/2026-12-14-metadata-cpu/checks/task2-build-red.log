@@ -1,0 +1,7 @@
+Assert-Phase8MetadataBuildPair: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-metadata-build.ps1:12
+Line |
+  12 |  Assert-Phase8MetadataBuildPair @($a,$b)
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The term 'Assert-Phase8MetadataBuildPair' is not recognized as a name of a cmdlet, function, script file, or
+     | executable program. Check the spelling of the name, or if a path was included, verify that the path is correct
+     | and try again.

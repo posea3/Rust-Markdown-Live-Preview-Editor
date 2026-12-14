@@ -19,6 +19,16 @@ jobs:
         with:
           toolchain: 1.90.0
           components: rustfmt, clippy
+      - name: Metadata CPU protocol regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-metadata-protocol.ps1
+          ./scripts/tests/phase8-metadata-build.ps1
+          ./scripts/tests/phase8-metadata-schedule.ps1
+          ./scripts/tests/phase8-metadata-source.ps1
+          ./scripts/tests/phase8-metadata-runner.ps1
+          ./scripts/tests/phase8-metadata-legacy.ps1
+          ./scripts/tests/phase8-metadata-fixes.ps1
       - name: Format
         if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all -- --check
@@ -538,6 +548,20 @@ jobs:
       - name: Noalloc storage canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-13-noalloc-editor/audit-evidence.ps1
+      - name: Metadata CPU kernel regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-markdown --all-features --test metadata_cpu --test metadata_cpu_allocations --test metadata_authority --test metadata_commands --example metadata_cpu --example metadata_requests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Metadata CPU comparison and archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-metadata-comparison.ps1
+          ./scripts/tests/phase8-metadata-audit.ps1
+          ./scripts/tests/phase8-metadata-committed.ps1
+      - name: Metadata CPU canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-14-metadata-cpu/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

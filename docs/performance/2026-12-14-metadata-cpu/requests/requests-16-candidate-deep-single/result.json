@@ -1,0 +1,70 @@
+{
+  "fixture": "deep-single",
+  "route": "all",
+  "policy": "optimized",
+  "mode": "allocation",
+  "iterations": 1,
+  "warmups": 0,
+  "work_wall_ns": 30023000,
+  "user_ns": 31250000.0,
+  "kernel_ns": 0.0,
+  "process_ns": 31250000.0,
+  "collector_elapsed_ns": 1027704300,
+  "observed_peak_working_set_bytes": 243130368,
+  "requests": 0.0,
+  "bytes_allocated": 0.0,
+  "syntax_digest": "9016812301086699636",
+  "growth": null,
+  "census": null,
+  "variant": "candidate",
+  "event_proof": "36254,769230,358974,9201279464207861029",
+  "operation_count": 307692,
+  "profile_operation_count": 1230768,
+  "metadata_fingerprint": "4988101852665305130",
+  "metadata_source_fingerprint": "4988101852665305130",
+  "metrics": [
+    {
+      "scope": "assemble",
+      "operations": 307692,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "transfer",
+      "operations": 307692,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "clone",
+      "operations": 307692,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    },
+    {
+      "scope": "drop",
+      "operations": 307692,
+      "allocations": 0,
+      "deallocations": 0,
+      "reallocations": 0,
+      "bytes_allocated": 0,
+      "bytes_deallocated": 0,
+      "bytes_reallocated": 0.0
+    }
+  ],
+  "request_scope_sum": true,
+  "process_ns_per_operation": null,
+  "work_wall_ns_per_operation": null
+}

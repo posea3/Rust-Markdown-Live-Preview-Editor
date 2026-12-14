@@ -1,0 +1,11 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.00s
+     Running unittests src\lib.rs (target\debug\deps\mdedit_markdown-fdb25728db2546e9.exe)
+
+running 3 tests
+test syntax::common_assembly_tests::known_common_metadata_replaces_owned_payload_and_preserves_public_value_and_range ... ok
+test syntax::metadata_storage_tests::nonempty_public_strings_and_uncommon_values_remain_independently_owned ... ok
+test pulldown::common_metadata_tests::common_tag_origin_keeps_reserved_empty_fields_and_noncommon_fallbacks ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.00s
+

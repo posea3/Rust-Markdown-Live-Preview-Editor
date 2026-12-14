@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "group": "requests",
+  "start_sequence": 1,
+  "controller_commit": "94fd8592bdeb7ef5ea79ec7f48671e152766b3b9",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "d44f483809ba0c8cf9d9dc96b40fc9507070e82e",
+  "state": "complete",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "requests-01-baseline-mixed-10kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 2,
+      "directory": "requests-02-candidate-mixed-10kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 3,
+      "directory": "requests-03-baseline-mixed-100kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 4,
+      "directory": "requests-04-candidate-mixed-100kb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 5,
+      "directory": "requests-05-baseline-mixed-1mb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 6,
+      "directory": "requests-06-candidate-mixed-1mb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 7,
+      "directory": "requests-07-baseline-mixed-10mb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 8,
+      "directory": "requests-08-candidate-mixed-10mb",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 9,
+      "directory": "requests-09-baseline-single-line",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 10,
+      "directory": "requests-10-candidate-single-line",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 11,
+      "directory": "requests-11-baseline-metadata-dense",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 12,
+      "directory": "requests-12-candidate-metadata-dense",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 13,
+      "directory": "requests-13-baseline-metadata-scalars",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 14,
+      "directory": "requests-14-candidate-metadata-scalars",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 15,
+      "directory": "requests-15-baseline-deep-single",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 16,
+      "directory": "requests-16-candidate-deep-single",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 17,
+      "directory": "requests-17-baseline-deep-wide",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 18,
+      "directory": "requests-18-candidate-deep-wide",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    }
+  ]
+}

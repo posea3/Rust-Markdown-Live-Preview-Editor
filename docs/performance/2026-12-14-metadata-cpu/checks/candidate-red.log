@@ -1,0 +1,59 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+error[E0599]: no method named `with_common_metadata` found for struct `syntax::SyntaxNode` in the current scope
+  --> crates\mdedit-markdown\src\syntax\common_assembly_tests.rs:17:14
+   |
+15 |           let node = SyntaxNode::new(kind, range)
+   |  ____________________-
+16 | |             .with_metadata(SyntaxMetadata::FootnoteReference { label: "old owned 한🙂".to_owned() })
+17 | |             .with_common_metadata(common);
+   | |_____________-^^^^^^^^^^^^^^^^^^^^
+   |
+  ::: crates\mdedit-markdown\src\syntax.rs:74:1
+   |
+74 |   pub struct SyntaxNode {
+   |   --------------------- method `with_common_metadata` not found for this struct
+   |
+help: there is a method `with_metadata` with a similar name
+   |
+17 -             .with_common_metadata(common);
+17 +             .with_metadata(common);
+   |
+
+error[E0599]: no method named `with_common_metadata` found for struct `syntax::SyntaxNode` in the current scope
+  --> crates\mdedit-markdown\src\syntax\common_assembly_tests.rs:28:14
+   |
+27 |           let node = SyntaxNode::new(SyntaxKind::BlockQuote, range)
+   |  ____________________-
+28 | |             .with_common_metadata(CommonMetadata::from_quote(kind));
+   | |_____________-^^^^^^^^^^^^^^^^^^^^
+   |
+  ::: crates\mdedit-markdown\src\syntax.rs:74:1
+   |
+74 |   pub struct SyntaxNode {
+   |   --------------------- method `with_common_metadata` not found for this struct
+   |
+help: there is a method `with_metadata` with a similar name
+   |
+28 -             .with_common_metadata(CommonMetadata::from_quote(kind));
+28 +             .with_metadata(CommonMetadata::from_quote(kind));
+   |
+
+error[E0599]: no variant or associated item named `from_quote` found for enum `metadata_storage::CommonMetadata` in the current scope
+  --> crates\mdedit-markdown\src\syntax\common_assembly_tests.rs:28:51
+   |
+28 |             .with_common_metadata(CommonMetadata::from_quote(kind));
+   |                                                   ^^^^^^^^^^ variant or associated item not found in `metadata_storage::CommonMetadata`
+   |
+  ::: crates\mdedit-markdown\src\syntax\metadata_storage.rs:68:1
+   |
+68 | pub(super) enum CommonMetadata {
+   | ------------------------------ variant or associated item `from_quote` not found for this enum
+   |
+note: if you're trying to build a new `metadata_storage::CommonMetadata`, consider using `metadata_storage::CommonMetadata::classify` which returns `metadata_storage::CommonMetadata`
+  --> crates\mdedit-markdown\src\syntax\metadata_storage.rs:91:5
+   |
+91 |     pub(super) fn classify(metadata: &SyntaxMetadata) -> Self {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `mdedit-markdown` (lib test) due to 3 previous errors

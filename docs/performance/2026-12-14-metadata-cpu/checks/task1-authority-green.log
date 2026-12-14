@@ -1,0 +1,37 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+warning: field `0` is never read
+ --> crates\mdedit-markdown\tests\..\examples\support\phase8_fixture.rs:4:11
+  |
+4 |     Mixed(&'static str, usize),
+  |     ----- ^^^^^^^^^^^^
+  |     |
+  |     field in this variant
+  |
+  = note: `Fixture` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+  |
+4 -     Mixed(&'static str, usize),
+4 +     Mixed((), usize),
+  |
+
+warning: method `name` is never used
+  --> crates\mdedit-markdown\tests\..\examples\support\phase8_fixture.rs:27:19
+   |
+12 | impl Fixture {
+   | ------------ method in this implementation
+...
+27 |     pub(crate) fn name(self) -> &'static str {
+   |                   ^^^^
+
+warning: `mdedit-markdown` (test "metadata_authority") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.81s
+     Running tests\metadata_authority.rs (target\debug\deps\metadata_authority-2f38e5114c86fc15.exe)
+
+running 2 tests
+test work_checks_routes_empty_input_zero_overflow_and_preserves_actual_values ... ok
+test independent_reference_events_bind_ranges_fields_source_representation_and_nine_fixtures has been running for over 60 seconds
+test independent_reference_events_bind_ranges_fields_source_representation_and_nine_fixtures ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 77.14s
+

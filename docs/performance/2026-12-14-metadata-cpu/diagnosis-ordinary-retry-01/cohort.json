@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "group": "diagnosis-ordinary",
+  "start_sequence": 1,
+  "controller_commit": "531b89e6510513e0a86d19cf54dd0a0038dcdf54",
+  "diagnostic_baseline": "3c7f2b127477cb923cb414db1c2a2b57f046e7a7",
+  "candidate_commit": "",
+  "state": "complete",
+  "attempts": [
+    {
+      "sequence": 1,
+      "directory": "diagnosis-ordinary-01-baseline-mixed-1mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 2,
+      "directory": "diagnosis-ordinary-02-baseline-mixed-1mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 3,
+      "directory": "diagnosis-ordinary-03-baseline-mixed-10mb-parse",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    },
+    {
+      "sequence": 4,
+      "directory": "diagnosis-ordinary-04-baseline-mixed-10mb-constructor",
+      "status": "valid",
+      "included": true,
+      "error": ""
+    }
+  ]
+}

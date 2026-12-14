@@ -1,0 +1,5 @@
+Exception: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-metadata-protocol.ps1:71
+Line |
+  71 |  … f(-not$caught){throw 'Malformed CPU model admitted: '+$mutate};$passe …
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Malformed CPU model admitted: param($m)$m.capture.schema='1'

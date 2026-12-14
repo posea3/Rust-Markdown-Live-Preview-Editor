@@ -1,0 +1,7 @@
+Get-Phase8MetadataWarmups: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-metadata-schedule.ps1:14
+Line |
+  14 |    if((Get-Phase8MetadataWarmups $r.kind)-ne$r.warmups){throw 'Metadat …
+     |        ~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The term 'Get-Phase8MetadataWarmups' is not recognized as a name of a cmdlet, function, script file, or
+     | executable program. Check the spelling of the name, or if a path was included, verify that the path is correct
+     | and try again.

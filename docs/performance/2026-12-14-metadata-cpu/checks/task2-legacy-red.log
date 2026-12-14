@@ -1,0 +1,5 @@
+Exception: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\phase8-metadata-protocol.ps1:87
+Line |
+  87 |  … stderr.log)).Length){throw 'Metadata successful workload has stderr'}
+     |                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Metadata successful workload has stderr
