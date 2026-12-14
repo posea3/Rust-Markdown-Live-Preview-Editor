@@ -11,6 +11,13 @@ $a.cargo_arguments=@(Get-Phase8MetadataCargoArguments $a.recipe $a.kind 'C:\meta
 $b=Copy-Build $a;$b.variant='candidate';$b.runtime_commit='2'*40
 Assert-Phase8MetadataBuildPair @($a,$b)
 $passed=1
+$originalRecords=@(foreach($variant in 'baseline','candidate'){foreach($kind in Get-Phase8MetadataKinds){
+ $copy=Copy-Build $(if($variant-ceq'baseline'){$a}else{$b});$copy.kind=$kind;$copy.features=@(Get-Phase8MetadataFeatures $kind)-join','
+ $copy.cargo_arguments=@(Get-Phase8MetadataCargoArguments $copy.recipe $kind 'C:\metadata-source\Cargo.toml' 'C:\metadata-cache')
+ $record=[ordered]@{};foreach($key in $copy.Keys){$record[$key]=$copy[$key]};$record
+}})
+# The real builder passes OrderedDictionary records before JSON serialization.
+Assert-Phase8MetadataBuildPair $originalRecords;$passed++
 foreach($kind in Get-Phase8MetadataKinds){
  $c=Copy-Build $a;$c.kind=$kind;$c.features=@(Get-Phase8MetadataFeatures $kind)-join','
  $c.cargo_arguments=@(Get-Phase8MetadataCargoArguments $c.recipe $kind 'C:\metadata-source\Cargo.toml' 'C:\metadata-cache')

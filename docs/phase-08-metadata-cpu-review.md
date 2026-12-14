@@ -42,14 +42,20 @@ the completed experiment; it has not yet occurred at this checkpoint.
     ordinary cohort. Cost: one extra original process attempt and a collector
     commit; runtime D, all25 valid direct/request profiles, batches and gates stay.
 
-## Original ordinary validation failure
-
 12. Cross-check warmups by producer kind rather than recording one for every
     non-request profile: constructor-growth also has0 warmups. This was found
     before any growth capture. Cost: one shared helper and typed/schema checks;
     all29 valid diagnoses keep their correct original0/1 values and no workload,
     batch or gate changes. Both missing mapping and mismatched capture observed
     RED, then76 protocol and22 schedule/work cases passed GREEN.
+13. Group original ordered build dictionaries with explicit key access. PowerShell's
+    property-form Group-Object/Where-Object cannot see these dictionary keys before
+    JSON serialization. Cost: one pre-capture build-pair validation failure after
+    all10 binaries were built; preserve every original build/log, validate the same
+    records after a collector-only repair, and do not rebuild or change D/E/gates.
+    The actual dictionary-type regression observed RED, then21 build models passed.
+
+## Original ordinary validation failure
 
 The original diagnosis-ordinary/diagnosis-ordinary-01-baseline-mixed-1mb-parse
 capture has run9b511d041ae441459008751e69476a59, PID3936, creation

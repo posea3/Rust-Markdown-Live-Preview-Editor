@@ -145,11 +145,11 @@ function Assert-Phase8MetadataBuildPair { param([object[]]$Builds)
  foreach($field in 'compiler_sha256','cargo_sha256','target'){
   if(@($Builds|ForEach-Object {$_.recipe.$field}|Sort-Object -Unique).Count-ne1){throw 'Metadata paired compiler/Cargo/target differs'}
  }
- foreach($group in $Builds|Group-Object kind){
+ foreach($group in $Builds|Group-Object {$_.kind}){
   $rows=@($group.Group)
   if($rows.Count-ne2-or @($rows.variant|Sort-Object -Unique).Count-ne2-or $rows[0].runtime_commit-ceq$rows[1].runtime_commit){throw 'Metadata per-kind D/E build pair differs'}
  }
- foreach($variant in 'baseline','candidate'){if(@($Builds|Where-Object variant -CEQ $variant|ForEach-Object runtime_commit|Sort-Object -Unique).Count-ne1){throw 'Metadata variant runtime differs'}}
+ foreach($variant in 'baseline','candidate'){if(@($Builds|Where-Object {$_.variant-ceq$variant}|ForEach-Object {$_.runtime_commit}|Sort-Object -Unique).Count-ne1){throw 'Metadata variant runtime differs'}}
 }
 function Get-Phase8MetadataRemainingSchedule { param([string]$Group,[int]$StartSequence=1)
  $rows=@(Get-Phase8MetadataSchedule $Group)
