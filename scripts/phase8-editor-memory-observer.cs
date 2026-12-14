@@ -94,6 +94,23 @@ public sealed class Phase8EditorMemoryObserver : IDisposable {
         if(span.parent==0)Memory(process,kind,span);
     }
     static void Save(string path,object value){File.WriteAllText(path,JsonSerializer.Serialize(value,new JsonSerializerOptions{WriteIndented=true})+"\n",new UTF8Encoding(false));}
+    public sealed class ForcedExitOutcome {
+        public bool exit_available;
+        public int exit_code=-1;
+        public string cleanup_error="",error="";
+    }
+    public static ForcedExitOutcome CompleteForcedExit(Action kill,Func<int,bool> boundedWait,Func<int> readExitCode,string originalError) {
+        var result=new ForcedExitOutcome{error=originalError};
+        try {
+            kill();
+            if(!boundedWait(5000))throw new TimeoutException("Native forced shutdown deadline (5 seconds)");
+            result.exit_code=readExitCode();result.exit_available=true;
+        }catch(Exception e){
+            result.cleanup_error=e.Message;
+            result.error=(originalError.Length>0?originalError+"; ":"")+e.Message;
+        }
+        return result;
+    }
     void Guard(Process process,Stopwatch watch) {
         if(watch.Elapsed.TotalSeconds>=90)throw new TimeoutException("Native deadline");
         process.Refresh();
@@ -104,7 +121,7 @@ public sealed class Phase8EditorMemoryObserver : IDisposable {
         task.GetAwaiter().GetResult();Guard(process,watch);
     }
     public bool Run(Process process) {
-        var watch=Stopwatch.StartNew();string status="failed",error="";bool done=false;int exit=-1;
+        var watch=Stopwatch.StartNew();string status="failed",error="",cleanupError="";bool done=false,exitAvailable=false;int exit=-1;
         try {
             Await(pipe.WaitForConnectionAsync(),process,watch);
             var reader=new StreamReader(pipe,Encoding.UTF8,false,4096,true);
@@ -183,13 +200,19 @@ public sealed class Phase8EditorMemoryObserver : IDisposable {
             exit=process.ExitCode;status=exit==0?"completed":"failed";
         }catch(Exception e){error=e.Message;status=e is TimeoutException?"timeout":e is OutOfMemoryException?"memory":"failed";}
         finally{
-            try{if(!process.HasExited){process.Kill(true);process.WaitForExit();}exit=process.ExitCode;}catch(Exception e){error+="; "+e.Message;}
+            try{
+                if(!process.HasExited){
+                    var completion=CompleteForcedExit(()=>process.Kill(true),process.WaitForExit,()=>process.ExitCode,error);
+                    exit=completion.exit_code;exitAvailable=completion.exit_available;cleanupError=completion.cleanup_error;error=completion.error;
+                    if(!exitAvailable)status="failed";
+                }else{exit=process.ExitCode;exitAvailable=true;}
+            }catch(Exception e){cleanupError=e.Message;error=(error.Length>0?error+"; ":"")+e.Message;status="failed";}
             long uiCpu=-1,processCpu=-1;try{if(thread!=IntPtr.Zero){var c=Read(process);uiCpu=c.tu+c.tk;processCpu=c.pu+c.pk;}}catch{}
             long processExit=0;
             try{FT created,exited,kernel,user;if(GetProcessTimes(process.Handle,out created,out exited,out kernel,out user)&&created.Value==processCreation)processExit=exited.Value;}catch{}
-            Save(Path.Combine(directory,"process.json"),new{run_id=run,pid=process.Id,status=status,exit_code=exit,done=done,elapsed_ms=watch.Elapsed.TotalMilliseconds,process_exit_100ns=processExit.ToString(),observed_peak_working_set_bytes=peak,timeout_seconds=90,shutdown_grace_seconds=5,max_working_set_bytes=1500000000,ui_cpu_100ns=uiCpu,process_cpu_100ns=processCpu,error=error});
+            Save(Path.Combine(directory,"process.json"),new{run_id=run,pid=process.Id,status=status,exit_code=exit,exit_available=exitAvailable,cleanup_error=cleanupError,done=done,elapsed_ms=watch.Elapsed.TotalMilliseconds,process_exit_100ns=processExit.ToString(),observed_peak_working_set_bytes=peak,timeout_seconds=90,shutdown_grace_seconds=5,max_working_set_bytes=1500000000,ui_cpu_100ns=uiCpu,process_cpu_100ns=processCpu,error=error});
         }
-        return status=="completed"&&done;
+        return status=="completed"&&done&&exitAvailable;
     }
     public void Dispose(){trace.Dispose();frames.Dispose();contexts.Dispose();details.Dispose();memory.Dispose();pipe.Dispose();if(thread!=IntPtr.Zero){CloseHandle(thread);thread=IntPtr.Zero;}}
 }

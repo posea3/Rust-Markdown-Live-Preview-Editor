@@ -20,8 +20,9 @@ deltas and all 752 increases. E is rejected; nine resource budgets and 72 primar
 editor bounds pass, while the fixed 10MB CPU conditions fail. No second
 candidate, speedup or overall process-memory reduction is claimed.
 
-One fresh whole-branch read-only review and its grading/fix record are appended
-before delivery. Final-head CI and own-only cleanup are externally attested
+One fresh whole-branch read-only review inspected e9b0869 to
+ce2b76bc7bb1cf88261f23d49f2cbc01758988d3. No second reviewer or re-review follows.
+Final-head CI and own-only cleanup are externally attested
 after the final source commit, avoiding a post-proof source commit. No merge is
 authorized by this task.
 
@@ -54,3 +55,70 @@ authorized by this task.
 13. The first archive finalization rejected an exact integral Decimal aboveInt32 because scale(.0000) survived string conversion;observed6479082600.0000 reproduces RED,then canonical numeric formatting preserves value and passes2 integral/fraction models GREEN. Raw CSV canonical rules and every metric/gate remain unchanged. Resume only an unsealed stage by hash-equal readback,never overwrite raw files;exclude the active creator log. Its original empty staging snapshot remains archived,with the closed failure log separately retained — cost: one extra archival attempt,not a benchmark rerun.
 
 Additional plan correction: three diagnosis groups plus seven comparison groups total ten, not nine. The interface count was corrected before collection; all 17/152 slots and thresholds stayed fixed.
+
+14. Final review grades I1 Important: unbounded forced-exit waiting could prevent
+failure publication. Bound the current observer wait to five seconds and record
+exit availability/cleanup error while preserving the original failure. All eight
+declined behaviors below are individually graded before the fix. Cost: one fix
+pass, no second candidate/reviewer, and no acceptance beyond the declared scope.
+
+15. PR51 was merged by delivery time. Live main
+`8562038251838ce7931fdf4a8406cd718e5c1e06` has exactly the e9b baseline tree.
+Integrate it into the task branch in
+`9baa0c3314bc9fd99c8b4cd41a84e3594b13310c` and target the Draft at main.
+Cost: an ancestry-only merge commit; no runtime, raw, metric or gate change.
+Ruling 1's stacked/unmerged state is historical and is superseded for delivery.
+
+## Findings graded before the single fix pass
+
+There are zero Critical, one Important and zero Minor findings. I1 remains
+Important by effect: the observer's failure finally block used parameterless
+WaitForExit after Kill. A target stuck in a driver could prevent process.json
+publication and block the outer runner's bounded cleanup indefinitely. Correct
+the current collector with a bounded wait, preserve the original failure, and
+record exit availability/cleanup error. Existing measurements completed or
+exited before this path; original Git-bound sources and raw remain unchanged.
+
+I1 RED was the missing bounded completion helper. Six GREEN behavioral cases
+exercise confirmed exit, a noncompleting exit wait, kill/wait/code-query errors
+and an empty original failure. The helper performs a single bounded 5000ms wait,
+does not query/invent an exit after a failed wait, and preserves the original
+error. The observer records exit_available and cleanup_error and returns to the
+outer runner. The current observer authority alone is updated: policy SHA256
+`8676A91A5602A0431F8B0EF9C66E7CC08D225BC60BABB2945C49CBE8262DCEF2`.
+Raw manifest stays
+`43240ED01082B1C839263B38DE8A6E621358916FB1A767562374627529B65732`.
+No original raw/schedule/result/verdict was rewritten or recollected.
+
+Post-fix verification is GREEN: 373 default Rust tests / 43 executables,
+111 combined-feature / 9, workspace/all-feature Clippy and fmt; every new
+PowerShell protocol/acceptance case, six cleanup outcomes, 12 archive mutation
+cases and canonical publication readback. Replay remains 170/169, 3,351 deltas
+and 752 increases. Logs are post-review-rust.log and post-review-ps.log in the
+owned verification directory. Eight prior archives / 9,750 original raw files
+and the untracked lock were separately hash-verified unchanged.
+
+This completes the one fix pass. No Minor was identified or deferred and no
+re-review was requested. The final plan delivery checkbox is externally
+attested by exact-head CI/PR and guarded-cleanup receipts after the final source
+commit; it intentionally remains unchecked in source to avoid a post-proof
+source commit.
+
+All eight declined items were also graded before modifying code:
+
+1. Further storage candidates / node or Box-slice designs: accepted deferral,
+   not a defect in the one-candidate study; no additional candidate here.
+2. Native 10MB, giant-line, other-platform and long-running acceptance: accepted
+   deferral; current results make no claim about those populations.
+3. OS keyboard/IME, accessibility and physical display latency: accepted
+   deferral; injected commands/presents do not prove them.
+4. GPU VRAM and private-memory peak: accepted measurement limit; neither is
+   reported as measured.
+5. Extra gates for small/staged roles: no change; diagnostic treatment was
+   prospectively fixed, with all identities/increases still reviewed.
+6. Statistical population significance / general speedup: no change; only
+   fixed-study observations are claimed.
+7. Re-evaluation of prior experiments: accepted deferral; relevant reused
+   validators and preservation remain checked, previous verdicts unchanged.
+8. Remote CI, PR and cleanup: executor delivery checks remain necessary after
+   this review; no permission stop or extra reviewer is introduced.

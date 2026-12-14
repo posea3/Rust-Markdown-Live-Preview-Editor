@@ -16,7 +16,7 @@
 - Windows64/PS7.3+/Rust1.90/lockSHA A05B34B30AC526A89236F5839A5E460E205F55DD9EA4E22ACCEED924EAB86B87.
 - External memory observation version1; unchanged native producer protocol6 and old tools/raw;90s/1.5GB/5s guards,960x680/top scroll,all production caches optimized.
 -17 diagnoses then one prospectively frozen152 comparison; ordinary CPU median<=0 and2/3 nonworse; native UI/process pair/median increase<=31.25ms; lifetime CPU<=max(31.25ms,5%); process memory<=max(4MiB,5%); nine resource budgets nonincreasing. No claim of CPU speedup from a memory-only pass.
-- One final reviewer/one fix pass;stack Draft on unmerged PR51;6 jobs/24 new steps/external proof before own-root cleanup. No merge/post-proof source commit.
+- One final reviewer/one fix pass;Draft targets current main after PR51 was merged during execution,with frozen D/E ancestry preserved;6 jobs/24 new steps/external proof before own-root cleanup. No PR merge/post-proof source commit.
 
 ## Review Focus
 
@@ -50,5 +50,5 @@
 
 - [x] Freeze hypothesis/schedules before code. Missing-packed-layout/production getter tests RED;integrate field/tag storage,all existing contracts/default/all-feature/resource tests GREEN;freeze E.
 - [x] Collect all152 in frozen order with clean source and matched recipes. Apply exact prospective gates;restore rejected source/test changes to D. Archive originals and reconstruct every output/increase/verdict;corruption/history/relocation models and full checks GREEN.
-- [ ] One fresh whole-branch read-only review;grade all issues/declined items before one Important/Critical RED-to-GREEN pass and green suite;preserve all rulings/costs and deferred Minors.
+- [x] One fresh whole-branch read-only review;grade all issues/declined items before one Important/Critical RED-to-GREEN pass and green suite;preserve all rulings/costs and deferred Minors.
 - [ ] Commit/push Draft PR;6 exact-head jobs/24 new steps/external proof/read-back,then guarded cleanup. Final delivery externally attested without post-proof source commit.

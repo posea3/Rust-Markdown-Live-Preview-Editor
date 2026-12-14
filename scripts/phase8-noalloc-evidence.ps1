@@ -29,7 +29,7 @@ function Assert-Phase8NoallocInventory {param([string]$Directory,[string]$Reposi
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne $a;$a=$a.Parent){if($a.Attributes-band [IO.FileAttributes]::ReparsePoint){throw 'Noalloc linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not $matched){throw 'Noalloc archive ancestry differs'}
  $policy=Join-Path $PSScriptRoot phase8-noalloc-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne '9C99450ED33B4759E2DA4BC014A63027DB74D6B476E960A4E00509ABEEB2EB2F'){throw 'Noalloc fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '8676A91A5602A0431F8B0EF9C66E7CC08D225BC60BABB2945C49CBE8262DCEF2'){throw 'Noalloc fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable
  $m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{};$derived=@(Get-Phase8NoallocDerived)

@@ -514,6 +514,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./scripts/tests/phase8-editor-memory-records.ps1
           ./scripts/tests/phase8-editor-memory-observer.ps1
+          ./scripts/tests/phase8-editor-memory-cleanup.ps1
           ./scripts/tests/phase8-editor-memory-artifact.ps1
           ./scripts/tests/phase8-editor-memory-pipe.ps1
           ./scripts/tests/phase8-editor-memory-runner.ps1
