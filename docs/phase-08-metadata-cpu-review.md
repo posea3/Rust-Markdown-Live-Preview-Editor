@@ -199,3 +199,20 @@ valid/194 attempts,678 deltas/124 increases and rejected verdict are unchanged.
 Current37-tool verifier identity is refreshed; original raw/build/cohort policy
 text and historical source/tool certificates remain unchanged. No rereview or
 new performance candidate/measurement is introduced.
+
+## CI portability correction
+
+The first push CI at bd77ac9 passed the kernel, but its Linux protocol step
+failed fresh-invocation lifetime admission. Keep the original failed job/log;
+no benchmark evidence changes. A present Unix PID is now never released based
+solely on a differing StartTime observation. It must be observed absent; Windows64
+formal capture keeps exact creation/reuse/exit handling. Six explicit platform
+observation regressions and the real fresh-shell test pass locally; CI runs the
+protocol step near the beginning to verify this boundary promptly on all OSes.
+There is no rereview or new performance candidate.
+
+22. Use conservative PID-presence admission on non-Windows helpers rather than
+    interpret cross-process creation-time differences as definitive reuse.
+    Cost: a genuinely reused Unix PID can keep a helper blocked until absent;
+    formal collection remains Windows64 and its exact lifetime checks stay.
+    Preserve the failed CI as history and verify six jobs at the new final head.

@@ -23,6 +23,13 @@ function Read-Phase8MetadataAdmission {param([string]$Path)
  $null=ConvertTo-Phase8EditCostNumber $r.process_creation_100ns;$null=ConvertTo-Phase8EditCostNumber $r.process_exit_100ns
  $r
 }
+function Get-Phase8MetadataAdmissionObservation {param([long]$Creation,[long]$ObservedCreation,[bool]$Exited,[bool]$Windows=$IsWindows)
+ # Formal collection is Windows64. Cross-process Unix StartTime conversions
+ # are not proof that a present PID belongs to another lifetime. Fail closed
+ # there until GetProcessById itself establishes absence.
+ if($Windows){if($ObservedCreation-ne$Creation){return 'pid-reused'};if($Exited){return 'observed-exit'}}
+ ''
+}
 function Assert-Phase8MetadataAdmission {param([string]$Repository,[string]$Directory,[IO.FileStream]$CaptureLease)
  if($null-eq$CaptureLease){throw 'Metadata admission requires capture lease'};$null=Use-Phase8GrowthCopyCapture $Repository $CaptureLease
  $dir=Assert-Phase8MetadataAdmissionDirectory $Repository $Directory
@@ -43,6 +50,7 @@ function Assert-Phase8MetadataAdmission {param([string]$Repository,[string]$Dire
   if(Test-Path -LiteralPath $resolution){
    $proof=Get-Content -LiteralPath $resolution -Raw|ConvertFrom-Json -AsHashtable
    if($proof.schema-ne1-or$proof.run_id-cne$r.run_id-or$proof.pid-ne$r.pid-or$proof.process_creation_100ns-cne$r.process_creation_100ns-or$proof.record_sha256-cne$hash-or$proof.observation-cnotin@('pid-absent','pid-reused','observed-exit')){throw 'Metadata admission resolution identity differs'}
+   if(-not$IsWindows-and$proof.observation-cne'pid-absent'){throw 'Metadata non-Windows admission requires observed PID absence'}
    if($proof.observed_creation_100ns-isnot[string]){throw 'Metadata resolution observation type differs'}
    $observed=ConvertTo-Phase8EditCostNumber $proof.observed_creation_100ns
    if(($proof.observation-ceq'pid-absent'-and$observed-ne0)-or($proof.observation-ceq'pid-reused'-and($observed-le0-or$observed-eq$creation))-or($proof.observation-ceq'observed-exit'-and$observed-ne$creation)){throw 'Metadata resolution PID/birth observation differs'}
@@ -53,7 +61,7 @@ function Assert-Phase8MetadataAdmission {param([string]$Repository,[string]$Dire
   if($null-ne$p){
    try{
     $observedCreation=$p.StartTime.ToUniversalTime().ToFileTimeUtc()
-    if($observedCreation-ne$creation){$observation='pid-reused'}elseif($p.HasExited){$observation='observed-exit'}
+    $observation=Get-Phase8MetadataAdmissionObservation $creation $observedCreation $p.HasExited
    }catch{throw ('Metadata prior process identity cannot be resolved: '+$_.Exception.Message)}finally{$p.Dispose()}
   }
   if(-not$observation){throw ('Metadata prior PID/creation remains active: '+$r.pid+'/'+$creation)}

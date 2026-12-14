@@ -74,6 +74,9 @@ durable identity before start and persist PID/creation and final exit proof unde
 the lease. Active/unknown identities block fresh invocations. An observed absent
 or reused PID can resolve admission separately without rewriting or inventing
 the old exit time; interrupted reservations with unknown identity remain blocked.
+Exact reuse/exit resolution is Windows-only. Other-OS helper invocations keep
+a present PID blocked until absence is observed, rather than interpret a
+cross-process StartTime difference as proof of reuse.
 Known unlaunched0/0 failures allow retry. These repairs do not alter or rerun
 historical captures. Their original tool certificates and the final current-tool
 policy stay distinct. Original records lack a separate DONE observer timestamp,

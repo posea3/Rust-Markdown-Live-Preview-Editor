@@ -122,6 +122,10 @@ $holder=[Diagnostics.Process]::Start($info)
  }
 }
 if($Case-cin@('admission','all')){
+ foreach($model in @(@(100L,100L,$false,$true,''),@(100L,100L,$true,$true,'observed-exit'),@(100L,101L,$false,$true,'pid-reused'),@(100L,101L,$false,$false,''),@(100L,101L,$true,$false,''),@(100L,100L,$true,$false,''))){
+  $actual=Get-Phase8MetadataAdmissionObservation $model[0] $model[1] $model[2] $model[3]
+  if([string]$actual-cne[string]$model[4]){throw 'Present-PID platform observation admitted an uncertain identity'};$passed++
+ }
  $guard=Join-Path $root admission;$lease=$null;$child=$null;$recordPath='';$run=[guid]::NewGuid().ToString('N')
  try{
   $lease=Enter-Phase8GrowthCopyCapture $repo
@@ -144,7 +148,10 @@ try{Assert-Phase8MetadataAdmission $Repo $Guard $lease;[IO.File]::WriteAllText($
 '@|Set-Content -LiteralPath $probe
   $shell=Join-Path $PSHOME $(if($IsWindows){'pwsh.exe'}else{'pwsh'})
   & $shell -NoProfile -File $probe $repo $guard $sentinel 2>(Join-Path $root blocked.log)
-  if($LASTEXITCODE-ne37-or(Test-Path -LiteralPath $sentinel)){throw 'Fresh invocation overlapped unresolved launched identity'};$passed++
+  if($LASTEXITCODE-ne37-or(Test-Path -LiteralPath $sentinel)){
+   $probeCode=$LASTEXITCODE;$proofDetail=if(Test-Path -LiteralPath ($recordPath+'.resolved.json')){[IO.File]::ReadAllText($recordPath+'.resolved.json')}else{'no resolution'}
+   throw ('Fresh invocation overlapped unresolved launched identity;exit='+$probeCode+';sentinel='+(Test-Path -LiteralPath $sentinel)+';stored='+[IO.File]::ReadAllText($recordPath)+';resolution='+$proofDetail+';probe='+[IO.File]::ReadAllText((Join-Path $root blocked.log)))
+  };$passed++
   $child.Kill($true);if(-not$child.WaitForExit(3000)){throw 'Owned admission fixture did not exit'};$child.Dispose();$child=$null
   & $shell -NoProfile -File $probe $repo $guard $sentinel 2>(Join-Path $root resolved.log)
   if($LASTEXITCODE-or -not(Test-Path -LiteralPath $sentinel)){throw 'Absent prior PID did not resolve fresh admission'}

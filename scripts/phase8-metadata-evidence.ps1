@@ -37,7 +37,7 @@ function Assert-Phase8MetadataInventory {param([string]$Directory,[string]$Repos
  $matched=$false;for($a=Get-Item -LiteralPath $root -Force;$null-ne$a;$a=$a.Parent){if($a.Attributes-band[IO.FileAttributes]::ReparsePoint){throw 'Metadata linked ancestor'};if([string]::Equals($a.FullName,$repo,$comparison)){$matched=$true;break}}
  if(-not$matched){throw 'Metadata archive ancestry differs'}
  $policy=Join-Path $PSScriptRoot phase8-metadata-inventory.json
- if((Get-FileHash -LiteralPath $policy).Hash-cne '30C54747E25A7C078EAD88A61926E9517CD0468B5086108EC0B3D961DA8635BA'){throw 'Metadata fixed policy differs'}
+ if((Get-FileHash -LiteralPath $policy).Hash-cne '7555ED4C6C0276EDB34D92768EF583A62BAEBAEFF261EEDCC542C44AFCD49AD3'){throw 'Metadata fixed policy differs'}
  $p=Get-Content -LiteralPath $policy -Raw|ConvertFrom-Json -AsHashtable;$m=ConvertFrom-Phase8SecondpassRawManifest ([IO.File]::ReadAllText((Join-Path $root raw.manifest.json)))
  $queue=[Collections.Generic.Queue[string]]::new();$queue.Enqueue($root);$files=@();$hashes=@{};$derived=@(Get-Phase8MetadataDerived)
  while($queue.Count){foreach($f in Get-ChildItem -LiteralPath $queue.Dequeue() -Force){if($f.Attributes-band[IO.FileAttributes]::ReparsePoint){throw 'Metadata linked child'};if($f.PSIsContainer){$queue.Enqueue($f.FullName)}else{$key=[IO.Path]::GetRelativePath($root,$f.FullName).Replace('\','/');if($key-cnotin$derived){$files+=@($key);$hashes[$key]=(Get-FileHash -LiteralPath $f.FullName).Hash}}}}
