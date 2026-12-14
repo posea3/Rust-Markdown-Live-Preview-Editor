@@ -123,7 +123,8 @@ impl SyntaxNode {
 
     #[cfg(any(
         feature = "parse-allocation-profiling",
-        feature = "payload-diagnostics"
+        feature = "payload-diagnostics",
+        feature = "consumer-kernel"
     ))]
     pub(crate) const fn metadata_heap_bytes(&self) -> usize {
         if self.metadata.is_some() {

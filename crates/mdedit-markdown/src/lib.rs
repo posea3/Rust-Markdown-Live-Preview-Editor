@@ -68,6 +68,9 @@ pub use pulldown::{BuilderAssemblyMetric, BuilderAssemblyProfile, profile_prepar
 pub use pulldown::{ChildPayloadProfile, profile_prepared_child_payload};
 #[cfg(feature = "consumer-kernel")]
 #[doc(hidden)]
+pub use pulldown::{ProfileMetadataInput, profile_metadata_heap_bytes, profile_metadata_inputs};
+#[cfg(feature = "consumer-kernel")]
+#[doc(hidden)]
 pub use pulldown::{
     profile_copy_leaf_string_input, profile_leaf_metadata_node, profile_leaf_string_convert,
 };

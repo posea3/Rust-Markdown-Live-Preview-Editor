@@ -26,11 +26,11 @@
 
 ### Task1: Production operation kernels and independent metadata authority
 
-**Files:** create crates/mdedit-markdown/src/pulldown/metadata_cpu.rs,examples/support/metadata_kernel.rs,examples/metadata_cpu.rs,examples/metadata_requests.rs,tests/metadata_cpu.rs;modify lib.rs,pulldown.rs,Cargo.toml;create scripts/phase8-metadata-shapes.csv.
-**Interfaces:** hidden ProfileMetadataInput with duplicate_preserving_input(),assemble(); profile_metadata_inputs(source:&str)->Vec<ProfileMetadataInput>. Shared Route(Assemble,Transfer,Clone,Drop), prepare/perform/check, metadata field digest and census. METACPU,1 and METAREQUESTS,1 bind source/events/default-tree/metadata/batch proofs, capacities and operations.
+**Files:** create crates/mdedit-markdown/src/pulldown/metadata_cpu.rs,examples/support/metadata_kernel.rs,examples/support/metadata_reference.rs,examples/metadata_cpu.rs,examples/metadata_requests.rs,tests/metadata_cpu.rs,tests/metadata_cpu_allocations.rs,tests/metadata_authority.rs,tests/metadata_commands.rs;modify lib.rs,pulldown.rs,syntax.rs,Cargo.toml;create scripts/phase8-metadata-shapes.csv.
+**Interfaces:** hidden ProfileMetadataInput with duplicate_preserving_input(),input_census(),assemble(); profile_metadata_inputs(source:&str)->Vec<ProfileMetadataInput>;profile_metadata_heap_bytes(&SyntaxNode)->usize. Shared Route(Assemble,Transfer,Clone,Drop),Work::new(&[ProfileMetadataInput],usize,Route)->Result<Work,&str>,perform()->usize,check()->Result<(),&str>,state()->[usize;4]. METACPU,1 and METAREQUESTS,1 bind source/events/default-tree/metadata/batch proofs, capacities and operations.
 
-- [ ] Write behavior tests first: detached ownership, each metadata/link field, short Boxed representation, full nested ranges, independent reference-parser authority, transfer0 allocations/reallocations/deallocations, clone independent backing, drop exact deallocations/retained capacity. Observe RED, then implement minimal production-backed entry points and shared kernel; GREEN.
-- [ ] Add example protocol/model tests for invalid route/batch, zero metadata, expected outputs and lifetime. Generate all nine census rows using independent reference events and verify producer/default tree against them. Run relevant default/feature Rust tests, Clippy and fmt; commit.
+- [x] Write behavior tests first: detached ownership, each metadata/link field, short Boxed representation, full nested ranges, independent reference-parser authority, transfer0 allocations/reallocations/deallocations, clone independent backing, drop exact deallocations/retained capacity. Observe RED, then implement minimal production-backed entry points and shared kernel; GREEN.
+- [x] Add example protocol/model tests for invalid route/batch, zero metadata, expected outputs and lifetime. Generate all nine census rows using independent reference events and verify producer/default tree against them. Run relevant default/feature Rust tests, Clippy and fmt; commit.
 
 ### Task2: Guarded Windows capture, baseline diagnosis and hypothesis
 

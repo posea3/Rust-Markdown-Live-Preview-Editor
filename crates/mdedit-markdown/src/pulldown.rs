@@ -141,7 +141,13 @@ mod buffered;
 #[cfg(feature = "consumer-kernel")]
 mod leaf_string;
 #[cfg(feature = "consumer-kernel")]
+mod metadata_cpu;
+#[cfg(feature = "consumer-kernel")]
 pub use leaf_string::profile_copy_leaf_string_input;
+#[cfg(feature = "consumer-kernel")]
+pub use metadata_cpu::{
+    ProfileMetadataInput, profile_metadata_heap_bytes, profile_metadata_inputs,
+};
 
 // Diagnostic entry points call the same conversion and metadata construction as
 // leaf events. Preparation, output reservation and destruction belong to callers.
