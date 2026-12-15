@@ -4,7 +4,9 @@ use std::fmt;
 use crate::SyntaxMetadata;
 
 mod metadata_storage;
+mod paragraph_edit;
 use metadata_storage::CommonMetadata;
+pub use paragraph_edit::ParsedSource;
 #[cfg(feature = "payload-diagnostics")]
 mod storage_design;
 #[cfg(feature = "payload-diagnostics")]

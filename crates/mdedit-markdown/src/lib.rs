@@ -76,4 +76,6 @@ pub use reconcile::{
 pub use syntax::{
     BoxedNodeLayout, ChildStorageDesign, ChildStorageGroup, profile_child_storage_design,
 };
-pub use syntax::{ParseStatus, RawFallbackReason, SyntaxKind, SyntaxNode, SyntaxSnapshot};
+pub use syntax::{
+    ParseStatus, ParsedSource, RawFallbackReason, SyntaxKind, SyntaxNode, SyntaxSnapshot,
+};

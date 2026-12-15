@@ -3,7 +3,7 @@ use crate::first_refresh::Policy as SourcePolicy;
 use crate::refresh_reuse::Policy as RefreshPolicy;
 use std::{ops::Range, sync::Arc};
 
-use mdedit_core::{Affinity, Anchor, DocumentSnapshot, Revision, SelectionSet, TextRange};
+use mdedit_core::{Affinity, Anchor, Revision, SelectionSet, TextRange};
 use mdedit_input::EditorSession;
 use mdedit_live::{
     CaretDirection, HitBias, ProjectedCaretStops, ProjectedSelectionEndpoint, ProjectedSize,
@@ -11,8 +11,7 @@ use mdedit_live::{
 };
 use mdedit_markdown::{
     BlockCache, BlockSnapshot, DelimiterResolver, DelimiterSnapshot, ExtensionSet,
-    ExtensionSnapshot, MarkdownDialect, MarkdownParser, ParseStatus, PulldownCmarkParser,
-    SyntaxSnapshot, obsidian_extension_set,
+    ExtensionSnapshot, MarkdownDialect, ParseStatus, ParsedSource, obsidian_extension_set,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -272,13 +271,14 @@ impl LivePreviewState {
                     .map_err(|error| error.to_string())?
                     .get(),
             );
+            let mut previous = None;
             let cached = host_work!(SourceCheck, _bytes, {
                 match self.source.take() {
                     Some(source) if source.matches(session) => {
                         host_work!(SourceReuse, _bytes, Some(source))
                     }
                     stale => {
-                        drop(stale);
+                        previous = stale.map(PreparedSource::into_parsed);
                         None
                     }
                 }
@@ -290,7 +290,7 @@ impl LivePreviewState {
             }
             let source = match cached {
                 Some(source) => source,
-                None => PreparedSource::build(session, &mut self.block_cache)?,
+                None => PreparedSource::build_after(session, &mut self.block_cache, previous)?,
             };
             let next = LivePreviewFrame::from_source(
                 session,
@@ -607,8 +607,9 @@ struct LivePreviewFrame {
 }
 
 struct SourceArtifacts {
-    document: DocumentSnapshot,
-    syntax: SyntaxSnapshot,
+    parsed: ParsedSource,
+    #[cfg(test)]
+    local_parse_bytes: Option<usize>,
     scanners: ExtensionSet,
     extensions: ExtensionSnapshot,
     blocks: BlockSnapshot,
@@ -623,6 +624,43 @@ struct PreparedSource {
 
 impl PreparedSource {
     fn build(session: &EditorSession, block_cache: &mut BlockCache) -> Result<Self, String> {
+        Self::build_after(session, block_cache, None)
+    }
+
+    fn into_parsed(mut self) -> ParsedSource {
+        let data = self.artifacts.take().expect("active prepared source");
+        let _bytes = u64::from(
+            data.parsed
+                .document()
+                .len()
+                .expect("prepared source length")
+                .get(),
+        );
+        host_work!(
+            SourceRelease,
+            _bytes,
+            edit_phase!("source_release", {
+                // Retain only the immutable source/tree pair. Nothing downstream
+                // (including extension matches and duplicate block IDs) is reused.
+                let SourceArtifacts {
+                    parsed,
+                    scanners,
+                    extensions,
+                    blocks,
+                    delimiters,
+                    ..
+                } = data;
+                drop((scanners, extensions, blocks, delimiters));
+                parsed
+            })
+        )
+    }
+
+    fn build_after(
+        session: &EditorSession,
+        block_cache: &mut BlockCache,
+        previous: Option<ParsedSource>,
+    ) -> Result<Self, String> {
         let _bytes = u64::from(
             session
                 .document()
@@ -632,22 +670,33 @@ impl PreparedSource {
         );
         host_work!(SourcePrepare, _bytes, {
             let document = host_work!(SourceSnapshot, _bytes, session.document().snapshot());
-            let syntax = host_phase!(
-                "parse",
-                PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian())
-            );
+            let (parsed, _local_parse_bytes) = host_phase!("parse", {
+                let edited = previous.and_then(|mut pair| {
+                    let caret = session.selections().primary().head.offset;
+                    let bytes = pair.try_paragraph_insert(&document, caret)?;
+                    Some((pair, Some(bytes)))
+                });
+                edited.unwrap_or_else(|| {
+                    (
+                        ParsedSource::parse(document, MarkdownDialect::obsidian()),
+                        None,
+                    )
+                })
+            });
+            let document = parsed.document();
+            let syntax = parsed.syntax();
             let scanners = obsidian_extension_set();
-            let extensions = host_phase!("scan", scanners.scan(&document, &syntax))
+            let extensions = host_phase!("scan", scanners.scan(document, syntax))
                 .map_err(|error| format!("extension scan failed: {error}"))?;
-            let blocks = host_phase!("blocks", block_cache.reconcile(&document, &syntax))
+            let blocks = host_phase!("blocks", block_cache.reconcile(document, syntax))
                 .map_err(|error| format!("block reconciliation failed: {error}"))?;
-            let delimiters =
-                host_phase!("delimiters", DelimiterResolver.resolve(&document, &syntax))
-                    .map_err(|error| format!("delimiter resolution failed: {error}"))?;
+            let delimiters = host_phase!("delimiters", DelimiterResolver.resolve(document, syntax))
+                .map_err(|error| format!("delimiter resolution failed: {error}"))?;
             Ok(Self {
                 artifacts: Some(SourceArtifacts {
-                    document,
-                    syntax,
+                    parsed,
+                    #[cfg(test)]
+                    local_parse_bytes: _local_parse_bytes,
                     scanners,
                     extensions,
                     blocks,
@@ -663,21 +712,28 @@ impl PreparedSource {
 
     fn matches(&self, session: &EditorSession) -> bool {
         let data = self.data();
-        data.document.revision() == session.document().revision()
+        data.parsed.document().revision() == session.document().revision()
             && data
-                .document
+                .parsed
+                .document()
                 .len()
                 .ok()
                 .zip(session.document().len().ok())
                 .is_some_and(|(cached, current)| cached == current)
-            && data.syntax.status() == ParseStatus::Parsed
+            && data.parsed.syntax().status() == ParseStatus::Parsed
     }
 }
 
 impl Drop for PreparedSource {
     fn drop(&mut self) {
         if let Some(data) = self.artifacts.take() {
-            let _bytes = u64::from(data.document.len().expect("prepared source length").get());
+            let _bytes = u64::from(
+                data.parsed
+                    .document()
+                    .len()
+                    .expect("prepared source length")
+                    .get(),
+            );
             host_work!(
                 SourceRelease,
                 _bytes,
@@ -773,8 +829,8 @@ impl LivePreviewFrame {
         let projection = host_phase!(
             "projection",
             Projection::build_with_current_extensions(
-                &data.document,
-                &data.syntax,
+                data.parsed.document(),
+                data.parsed.syntax(),
                 &data.blocks,
                 &data.delimiters,
                 &data.extensions,
@@ -1849,7 +1905,8 @@ mod tests {
             .as_ref()
             .unwrap()
             .data()
-            .syntax
+            .parsed
+            .syntax()
             .root()
             .children()
             .as_ptr();
@@ -1859,7 +1916,8 @@ mod tests {
                 .as_ref()
                 .unwrap()
                 .data()
-                .syntax
+                .parsed
+                .syntax()
                 .root()
                 .children()
                 .is_empty()
@@ -1878,7 +1936,8 @@ mod tests {
                     .as_ref()
                     .unwrap()
                     .data()
-                    .syntax
+                    .parsed
+                    .syntax()
                     .root()
                     .children()
                     .as_ptr(),
@@ -1906,10 +1965,24 @@ mod tests {
             EditorInput::Undo,
             EditorInput::Redo,
         ] {
-            let old = state.source.as_ref().unwrap().data().document.revision();
+            let old = state
+                .source
+                .as_ref()
+                .unwrap()
+                .data()
+                .parsed
+                .document()
+                .revision();
             session.handle(input).unwrap();
             state.refresh(&session).unwrap();
-            let current = state.source.as_ref().unwrap().data().document.revision();
+            let current = state
+                .source
+                .as_ref()
+                .unwrap()
+                .data()
+                .parsed
+                .document()
+                .revision();
             assert_ne!(old, current);
             assert_eq!(current, session.document().revision());
             let fresh = LivePreviewFrame::build(
@@ -1977,8 +2050,10 @@ mod tests {
         // A same-revision syntax tree from another dialect is structurally
         // current but cannot own the Obsidian strike delimiters.
         let data = state.source.as_mut().unwrap().artifacts.as_mut().unwrap();
-        let plain = PulldownCmarkParser.parse(&data.document, &MarkdownDialect::commonmark());
-        data.syntax = plain;
+        data.parsed = ParsedSource::parse(
+            data.parsed.document().clone(),
+            MarkdownDialect::commonmark(),
+        );
         session.set_caret(anchor(12, Affinity::After));
         state.refresh(&session).unwrap();
         assert!(matches!(
@@ -2039,7 +2114,7 @@ mod tests {
         session.set_caret(anchor(12, Affinity::After));
         let source = PreparedSource::build(&session, &mut BlockCache::new()).unwrap();
         assert!(source.matches(&session));
-        let syntax = &source.data().syntax;
+        let syntax = source.data().parsed.syntax();
         assert!(!syntax.root().children().is_empty());
         let tree = syntax.root().children().as_ptr();
         let frame = LivePreviewFrame::from_source(
@@ -2063,7 +2138,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(revealed.display_text(), "**한**\r\nend");
-        assert_eq!(source.data().syntax.root().children().as_ptr(), tree);
+        assert_eq!(
+            source.data().parsed.syntax().root().children().as_ptr(),
+            tree
+        );
         let fresh = LivePreviewFrame::build(
             &session,
             &mut BlockCache::new(),
@@ -2841,5 +2919,211 @@ mod tests {
 
         assert_eq!(overlay.reserved_to_display(7, Affinity::After), Some(10));
         assert_eq!(overlay.display_to_reserved(10, Affinity::After), Some(7));
+    }
+}
+
+#[cfg(test)]
+mod paragraph_edit_tests {
+    use super::*;
+    use mdedit_core::{Affinity, Anchor, TextSize};
+    use mdedit_input::{EditorInput, EditorSession};
+
+    fn prepare(text: &str, insertion: &str) -> (EditorSession, LivePreviewState, BlockCache) {
+        let index = text.find('¦').unwrap();
+        let mut session = EditorSession::new(&text.replace('¦', "")).unwrap();
+        session.set_caret(Anchor::new(
+            TextSize::try_from_usize(index).unwrap(),
+            Affinity::After,
+        ));
+        let mut state = LivePreviewState::new();
+        state.refresh(&session).unwrap();
+        let previous = state.block_cache.clone();
+        session
+            .handle(EditorInput::InsertText(insertion.into()))
+            .unwrap();
+        (session, state, previous)
+    }
+
+    fn check(
+        session: &EditorSession,
+        state: &mut LivePreviewState,
+        cache: &mut BlockCache,
+        reuse: bool,
+    ) {
+        let before = state
+            .source
+            .as_ref()
+            .unwrap()
+            .data()
+            .parsed
+            .syntax()
+            .root()
+            .children()
+            .as_ptr();
+        state.refresh(session).unwrap();
+        let actual = state.source.as_ref().unwrap().data();
+        let full = PreparedSource::build(session, cache).unwrap();
+        let reference = full.data();
+        assert_eq!(actual.parsed.syntax(), reference.parsed.syntax());
+        assert_eq!(
+            actual.parsed.document().text(),
+            reference.parsed.document().text()
+        );
+        assert_eq!(actual.extensions.matches(), reference.extensions.matches());
+        assert_eq!(actual.extensions.issues(), reference.extensions.issues());
+        assert_eq!(actual.blocks, reference.blocks);
+        assert_eq!(actual.delimiters, reference.delimiters);
+        if reuse {
+            assert!(actual.local_parse_bytes.is_some());
+            assert_eq!(
+                actual.parsed.syntax().root().children().as_ptr(),
+                before,
+                "must retain the owned syntax tree"
+            );
+        }
+        let baseline = LivePreviewFrame::from_source(
+            session,
+            &full,
+            &state.reservations,
+            state.reservation_key.clone(),
+            state.policy,
+        )
+        .unwrap();
+        let frame = state.frame().unwrap();
+        assert_eq!(frame.display_text(), baseline.display_text());
+        assert_eq!(frame.preedit_range(), baseline.preedit_range());
+        assert_eq!(
+            frame.display_caret_offset(session),
+            baseline.display_caret_offset(session)
+        );
+        assert_eq!(frame.stops.stops(), baseline.stops.stops());
+        assert_eq!(frame.projection, baseline.projection);
+        for (i, _) in session
+            .document()
+            .text()
+            .char_indices()
+            .chain([(actual.parsed.document().len().unwrap().to_usize(), '\0')])
+        {
+            for affinity in [Affinity::Before, Affinity::After] {
+                let anchor = Anchor::new(TextSize::try_from_usize(i).unwrap(), affinity);
+                assert_eq!(
+                    frame.source_anchor_to_display(anchor),
+                    baseline.source_anchor_to_display(anchor)
+                );
+            }
+        }
+        for i in 0..=frame.display_text().len() {
+            for affinity in [Affinity::Before, Affinity::After] {
+                assert_eq!(
+                    frame.display_to_source_anchor(i, affinity),
+                    baseline.display_to_source_anchor(i, affinity)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn paragraph_edit_reuses_tree_but_matches_fresh_source_and_frame() {
+        for text in [
+            "첫¦문장 🙂",
+            "intro\n\nPlain ¦**bold** and *emphasis* with 한글🙂 [[note]].\n\n![x](img)\n\n> [!NOTE]\n> **다음**\n",
+            "# 제목\r\n\r\nPlain ¦**bold** and *emphasis* with 한글🙂 [[note]].\r\n\r\n- [ ] item\r\n\r\n|A|B|\r\n|-|-|\r\n|1|2|\r\n\r\n$$\r\nx^2\r\n$$\r\n\r\n```rs\r\nbody\r\n```\r\n",
+            "Plain\n\nPlain¦\n\nPlain\n\nPlain\n\nPlain",
+            "%% before\n\nPlain ¦**a**\n\nafter %%\n\n==한글==",
+            "before\n\nPlain ¦***a***b**c**\n\nafter",
+        ] {
+            let (session, mut state, mut cache) = prepare(text, "한글");
+            check(&session, &mut state, &mut cache, true);
+        }
+    }
+
+    #[test]
+    fn paragraph_edit_fallbacks_match_the_same_full_parser_and_host() {
+        for (text, insert) in [
+            ("¦", "한"),
+            ("¦abc", "한"),
+            ("a¦bc", "🙂"),
+            ("a¦bc", "\n---\n"),
+            ("a¦bc", "*"),
+            ("- task ¦abc\n", "한"),
+            ("> Plain ¦abc\n", "한"),
+            ("# title ¦abc", "한"),
+            ("first\nPlain ¦abc\nlast\n", "한"),
+            ("~~~\nPlain ¦abc\n~~~\n", "한"),
+            ("<div>\nPlain ¦abc\n</div>\n", "한"),
+            ("**bold¦**", "한"),
+            ("[ab¦c]\n\n[ab한c]: /url", "한"),
+            (
+                "Plain ¦[ref]\r\n\r\n   [ref]:\r\n  <url>\r\n  \"title\"\r\n",
+                "한",
+            ),
+            ("Plain ¦[^a]\n\n[^a]: note\n  body\n", "한"),
+            ("[a]: https://example.org\n\nPlain ¦[a]", "한"),
+            ("Plain ¦more\n---\n", "한"),
+            ("[[Wiki¦link]]", "한"),
+            ("a¦\u{0308}", "한"),
+        ] {
+            let (session, mut state, mut cache) = prepare(text, insert);
+            check(&session, &mut state, &mut cache, false);
+            assert_eq!(
+                state.source.as_ref().unwrap().data().local_parse_bytes,
+                None,
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn paragraph_edit_repeated_ime_stale_revision_and_history() {
+        let (mut session, mut state, mut cache) = prepare(
+            "Plain ¦**bold**\r\n\r\n![a](img)\r\n\r\nPlain **bold**\r\n",
+            "한",
+        );
+        check(&session, &mut state, &mut cache, true);
+        let image = state
+            .widgets(&session)
+            .iter()
+            .find(|w| w.kind() == WidgetKind::Image)
+            .unwrap()
+            .source_range();
+        state.set_widget_reservations(vec![WidgetBlockReservation::new(image, 2)]);
+        state.refresh(&session).unwrap();
+        session.handle(EditorInput::ImeEnabled).unwrap();
+        for syllable in ["글", "입", "력"] {
+            session
+                .handle(EditorInput::ImePreedit {
+                    text: syllable.to_owned(),
+                    selection: Some(3..3),
+                })
+                .unwrap();
+            state.refresh(&session).unwrap();
+            session
+                .handle(EditorInput::ImeCommit(syllable.to_owned()))
+                .unwrap();
+            assert!(state.display_caret_offset(&session).is_none());
+            if syllable == "입" {
+                session
+                    .handle(EditorInput::ImePreedit {
+                        text: "ㄹ".into(),
+                        selection: Some(3..3),
+                    })
+                    .unwrap();
+            }
+            check(&session, &mut state, &mut cache, true);
+        }
+        for operation in [EditorInput::Undo, EditorInput::Redo] {
+            session.handle(operation).unwrap();
+            check(&session, &mut state, &mut cache, false);
+        }
+        for _ in 0..2 {
+            session
+                .handle(EditorInput::InsertText("다".into()))
+                .unwrap();
+        }
+        check(&session, &mut state, &mut cache, false);
+        assert_eq!(
+            state.source.as_ref().unwrap().data().local_parse_bytes,
+            None
+        );
     }
 }
