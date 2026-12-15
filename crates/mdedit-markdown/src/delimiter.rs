@@ -89,6 +89,44 @@ pub struct DelimiterSnapshot {
 }
 
 impl DelimiterSnapshot {
+    // Only ParsedSource calls this, after proving a whole, isolated top-level
+    // paragraph. Resolution reads only the owning node and its source range.
+    // A new prefix may change emphasis flanking, so resolve the *entire* new
+    // paragraph, not just the inserted characters.
+    pub(crate) fn replace_paragraph(
+        &mut self,
+        source: &str,
+        old: TextRange,
+        paragraph: &SyntaxNode,
+        revision: Revision,
+        source_len: TextSize,
+    ) -> bool {
+        let Ok(local) = resolve_subtree(source, paragraph) else {
+            // Let the ordinary full resolver determine and report errors.
+            return false;
+        };
+        let end = paragraph.range().end();
+        replace_run(
+            &mut self.spans,
+            local.spans,
+            old,
+            end,
+            |span| span.range,
+            |span, range| span.range = range,
+        );
+        replace_run(
+            &mut self.issues,
+            local.issues,
+            old,
+            end,
+            |issue| issue.range,
+            |issue, range| issue.range = range,
+        );
+        self.revision = revision;
+        self.source_len = source_len;
+        true
+    }
+
     #[must_use]
     pub const fn revision(&self) -> Revision {
         self.revision
@@ -137,19 +175,7 @@ impl DelimiterResolver {
         }
 
         let source = document.text_view();
-        let mut output = ResolveOutput::default();
-        resolve_node(&source, syntax.root(), &mut output)?;
-
-        output.spans.sort_by_key(|span| {
-            (
-                span.range.start().get(),
-                span.range.end().get(),
-                delimiter_kind_code(span.kind),
-            )
-        });
-        output
-            .spans
-            .dedup_by(|left, right| left.kind == right.kind && left.range == right.range);
+        let output = resolve_subtree(&source, syntax.root())?;
 
         Ok(DelimiterSnapshot {
             revision: syntax.revision(),
@@ -164,6 +190,51 @@ impl DelimiterResolver {
 struct ResolveOutput {
     spans: Vec<DelimiterSpan>,
     issues: Vec<DelimiterIssue>,
+}
+
+// Top-level siblings occupy disjoint, ordered source intervals. Both the
+// sorted spans (nonempty, deduplicated) and the issues (resolver walk order)
+// therefore contain one contiguous run for this paragraph. Do not sort
+// issues. Translating the suffix preserves each vector's order and prevents
+// any cross-run duplicates, even when the same paragraph occurs repeatedly.
+fn replace_run<T>(
+    items: &mut Vec<T>,
+    replacements: Vec<T>,
+    old: TextRange,
+    new_end: TextSize,
+    range: impl Fn(&T) -> TextRange,
+    set: impl Fn(&mut T, TextRange),
+) {
+    let first = items.partition_point(|item| range(item).start() < old.start());
+    let last = items.partition_point(|item| range(item).start() < old.end());
+    if old.end() != new_end {
+        // As for syntax, subtract first. The verified new document length
+        // bounds the translated end even for edits near u32::MAX.
+        let shift = |pos: TextSize| TextSize::new((pos.get() - old.end().get()) + new_end.get());
+        for item in &mut items[last..] {
+            let r = range(item);
+            let shifted = TextRange::new(shift(r.start()), shift(r.end()))
+                .expect("translation preserves delimiter range order");
+            set(item, shifted);
+        }
+    }
+    items.splice(first..last, replacements);
+}
+
+fn resolve_subtree(source: &str, root: &SyntaxNode) -> Result<ResolveOutput, DelimiterError> {
+    let mut output = ResolveOutput::default();
+    resolve_node(source, root, &mut output)?;
+    output.spans.sort_by_key(|span| {
+        (
+            span.range.start().get(),
+            span.range.end().get(),
+            delimiter_kind_code(span.kind),
+        )
+    });
+    output
+        .spans
+        .dedup_by(|left, right| left.kind == right.kind && left.range == right.range);
+    Ok(output)
 }
 
 fn resolve_node(

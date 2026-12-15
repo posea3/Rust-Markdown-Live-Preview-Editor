@@ -1,12 +1,13 @@
-//! Narrow host fast path. ParsedSource can retain its own built-in scan.
+//! Narrow host fast path. ParsedSource retains its own scan and delimiters.
 //! Consumers still reconcile block IDs and rebuild projections for each revision.
 
 use mdedit_core::{Document, DocumentSnapshot, TextRange, TextSize};
 
 use super::{ParseStatus, SyntaxKind, SyntaxNode, SyntaxSnapshot};
 use crate::{
-    ExtensionError, ExtensionSet, ExtensionSnapshot, MarkdownDialect, MarkdownParser,
-    PulldownCmarkParser, extension::collect_obsidian_protected_ranges, obsidian_extension_set,
+    DelimiterError, DelimiterResolver, DelimiterSnapshot, ExtensionError, ExtensionSet,
+    ExtensionSnapshot, MarkdownDialect, MarkdownParser, PulldownCmarkParser,
+    extension::collect_obsidian_protected_ranges, obsidian_extension_set,
 };
 
 /// Keep the source, dialect and its tree inseparable: a revision number and
@@ -16,6 +17,7 @@ pub struct ParsedSource {
     dialect: MarkdownDialect,
     syntax: SyntaxSnapshot,
     obsidian: Option<ExtensionSnapshot>,
+    delimiters: Option<DelimiterSnapshot>,
 }
 
 impl ParsedSource {
@@ -27,6 +29,7 @@ impl ParsedSource {
             dialect,
             syntax,
             obsidian: None,
+            delimiters: None,
         }
     }
 
@@ -43,6 +46,20 @@ impl ParsedSource {
     /// Release the temporary source text held during one host refresh.
     pub fn release_shared_text(&mut self) {
         self.document.release_shared_text();
+    }
+
+    /// Resolve punctuation for this source and syntax only. The cached
+    /// result survives a proven local edit; a miss uses the full resolver.
+    pub fn prepare_delimiters(&mut self) -> Result<(), DelimiterError> {
+        if self.delimiters.is_none() {
+            self.delimiters = Some(DelimiterResolver.resolve(&self.document, &self.syntax)?);
+        }
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn delimiters(&self) -> Option<&DelimiterSnapshot> {
+        self.delimiters.as_ref()
     }
 
     /// Prepare the built-in Obsidian metadata for this exact parsed source.
@@ -222,6 +239,18 @@ impl ParsedSource {
             self.obsidian = None;
         }
 
+        // Keep the archived full-resolver diagnostic path. Any local failure
+        // invalidates only this cache; prepare_delimiters then resolves afresh.
+        #[cfg(feature = "cost-profiling")]
+        if crate::cost_profile::is_baseline() {
+            self.delimiters = None;
+        }
+        if let Some(delimiters) = &mut self.delimiters
+            && !delimiters.replace_paragraph(&new, block.range, &parsed, next.revision(), len)
+        {
+            self.delimiters = None;
+        }
+
         let children = &mut self.syntax.root.children;
         children[index] = parsed;
         shift(&mut children[index + 1..], replaced.end(), caret);
@@ -307,6 +336,96 @@ mod tests {
             document,
             TextSize::try_from_usize(index + insert.len()).unwrap(),
         )
+    }
+
+    #[test]
+    fn delimiter_edits_resolve_flanking_and_shift_suffixes_in_traversal_order() {
+        let dialect = MarkdownDialect::obsidian();
+        let line = "Plain _word_ ***nested*** ~~strike~~ [[doc]]";
+        for gap in ["\n\n", "\r\n\r\n"] {
+            let prefix = format!("[](/first){gap}{line}{gap}Plain ");
+            let source = format!(
+                "{prefix}_word_ ***nested*** ~~strike~~ [[doc]]{gap}{line}{gap}\
+                 [](/last) **뒤** [link](https://example.org){gap}> *ok*"
+            );
+            let mut doc = Document::new(&source).unwrap();
+            let mut pair = ParsedSource::parse(doc.snapshot(), dialect);
+            assert!(pair.delimiters().is_none());
+            pair.prepare_delimiters().unwrap();
+            let original = pair.delimiters().unwrap().clone();
+            assert!(
+                original.issues().len() >= 2,
+                "requires issues before and after"
+            );
+            let at = TextSize::try_from_usize(prefix.len()).unwrap();
+            let mut end = at;
+            // Inserting a word immediately before _word_ removes its emphasis.
+            // Replace it at equal and unequal byte widths, then delete.
+            for insert in ["x", "한", "あ", "中文", ""] {
+                let replaced = TextRange::new(at, end).unwrap();
+                doc.apply(Transaction::new(
+                    doc.revision(),
+                    ChangeSet::single(Change::new(replaced, insert)),
+                    TransactionKind::Typing,
+                ))
+                .unwrap();
+                end = TextSize::try_from_usize(prefix.len() + insert.len()).unwrap();
+                let next = doc.snapshot();
+                pair.try_paragraph_edit(&next, replaced, end).unwrap();
+                let syntax = PulldownCmarkParser.parse(&next, &dialect);
+                let expected = DelimiterResolver.resolve(&next, &syntax).unwrap();
+                let actual = pair.delimiters().expect("reused before full preparation");
+                assert_eq!(actual, &expected);
+                assert_eq!(
+                    actual.spans().len() != original.spans().len(),
+                    !insert.is_empty()
+                );
+            }
+            assert_eq!(pair.delimiters().unwrap().spans(), original.spans());
+        }
+    }
+
+    #[cfg(feature = "cost-profiling")]
+    #[test]
+    fn diagnostic_baseline_forces_full_resolution_after_edit() {
+        let source = "Plain _word_";
+        let mut pair = ParsedSource::parse(
+            Document::new(source).unwrap().snapshot(),
+            MarkdownDialect::obsidian(),
+        );
+        pair.prepare_delimiters().unwrap();
+        let (next, caret) = edit(source, 6, "x");
+        crate::cost_profile::with_baseline(true, || {
+            pair.try_paragraph_insert(&next.snapshot(), caret).unwrap();
+            assert!(pair.delimiters().is_none());
+            pair.prepare_delimiters().unwrap();
+            assert_eq!(
+                pair.delimiters().unwrap(),
+                &DelimiterResolver
+                    .resolve(&next.snapshot(), pair.syntax())
+                    .unwrap()
+            );
+        });
+    }
+
+    #[test]
+    fn rejected_proof_keeps_original_delimiters() {
+        for source in [
+            "Plain [a]\n\n[a]: /x",
+            "Plain *bold*\ncontinued",
+            "Plain **x**",
+        ] {
+            let mut pair = ParsedSource::parse(
+                Document::new(source).unwrap().snapshot(),
+                MarkdownDialect::obsidian(),
+            );
+            pair.prepare_delimiters().unwrap();
+            let original = pair.delimiters().unwrap().clone();
+            let insertion = if source.ends_with("**") { "*" } else { "한" };
+            let (next, caret) = edit(source, 6, insertion);
+            assert!(pair.try_paragraph_insert(&next.snapshot(), caret).is_none());
+            assert_eq!(pair.delimiters(), Some(&original));
+        }
     }
 
     #[test]
@@ -480,6 +599,7 @@ mod tests {
                         Document::new(&text).unwrap().snapshot(),
                         MarkdownDialect::obsidian(),
                     );
+                    pair.prepare_delimiters().unwrap();
                     assert!(
                         pair.try_paragraph_insert(&next.snapshot(), caret).is_some(),
                         "{head:?} {suffix:?}"
@@ -487,6 +607,13 @@ mod tests {
                     assert_eq!(
                         *pair.syntax(),
                         PulldownCmarkParser.parse(&next.snapshot(), &MarkdownDialect::obsidian()),
+                        "{text:?}"
+                    );
+                    assert_eq!(
+                        pair.delimiters().unwrap(),
+                        &DelimiterResolver
+                            .resolve(&next.snapshot(), pair.syntax())
+                            .unwrap(),
                         "{text:?}"
                     );
                 }

@@ -10,8 +10,8 @@ use mdedit_live::{
     ProjectedWidget, Projection, ReflowAnchor, RevealContext, RevealPolicy, WidgetKind,
 };
 use mdedit_markdown::{
-    BlockCache, BlockSnapshot, DelimiterResolver, DelimiterSnapshot, ExtensionSet,
-    ExtensionSnapshot, MarkdownDialect, ParseStatus, ParsedSource,
+    BlockCache, BlockSnapshot, DelimiterSnapshot, ExtensionSet, ExtensionSnapshot, MarkdownDialect,
+    ParseStatus, ParsedSource,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -622,10 +622,20 @@ struct SourceArtifacts {
     local_parse_bytes: Option<usize>,
     scanners: ExtensionSet,
     blocks: BlockSnapshot,
-    delimiters: DelimiterSnapshot,
+    // Fault injection: a real ParsedSource cannot accept foreign delimiters.
+    #[cfg(test)]
+    foreign_delimiters: Option<DelimiterSnapshot>,
 }
 
 impl SourceArtifacts {
+    fn delimiters(&self) -> &DelimiterSnapshot {
+        #[cfg(test)]
+        if let Some(foreign) = &self.foreign_delimiters {
+            return foreign;
+        }
+        self.parsed.delimiters().expect("prepared delimiters")
+    }
+
     fn extensions(&self) -> &ExtensionSnapshot {
         self.parsed
             .obsidian_extensions()
@@ -657,16 +667,15 @@ impl PreparedSource {
             SourceRelease,
             _bytes,
             edit_phase!("source_release", {
-                // Keep the built-in scan tied to its exact source/tree pair.
+                // Keep the scan and delimiters tied to their exact source/tree pair.
                 // Reconcile block IDs, including duplicates, from scratch.
                 let SourceArtifacts {
                     parsed,
                     scanners,
                     blocks,
-                    delimiters,
                     ..
                 } = data;
-                drop((blocks, delimiters));
+                drop(blocks);
                 (parsed, scanners)
             })
         )
@@ -712,7 +721,7 @@ impl PreparedSource {
             let syntax = parsed.syntax();
             let blocks = host_phase!("blocks", block_cache.reconcile(document, syntax))
                 .map_err(|error| format!("block reconciliation failed: {error}"))?;
-            let delimiters = host_phase!("delimiters", DelimiterResolver.resolve(document, syntax))
+            host_phase!("delimiters", parsed.prepare_delimiters())
                 .map_err(|error| format!("delimiter resolution failed: {error}"))?;
             Ok(Self {
                 artifacts: Some(SourceArtifacts {
@@ -721,7 +730,8 @@ impl PreparedSource {
                     local_parse_bytes: _local_parse_bytes,
                     scanners,
                     blocks,
-                    delimiters,
+                    #[cfg(test)]
+                    foreign_delimiters: None,
                 }),
             })
         })
@@ -907,7 +917,7 @@ impl LivePreviewFrame {
                 data.parsed.document(),
                 data.parsed.syntax(),
                 &data.blocks,
-                &data.delimiters,
+                data.delimiters(),
                 data.extensions(),
                 &data.scanners,
                 RevealPolicy::ConcealInactive,
@@ -2137,6 +2147,7 @@ mod tests {
         // A same-revision syntax tree from another dialect is structurally
         // current but cannot own the Obsidian strike delimiters.
         let data = state.source.as_mut().unwrap().artifacts.as_mut().unwrap();
+        data.foreign_delimiters = Some(data.delimiters().clone());
         data.parsed = ParsedSource::parse(
             data.parsed.document().clone(),
             MarkdownDialect::commonmark(),
@@ -3066,7 +3077,7 @@ mod paragraph_edit_tests {
             reference.extensions().issues()
         );
         assert_eq!(actual.blocks, reference.blocks);
-        assert_eq!(actual.delimiters, reference.delimiters);
+        assert_eq!(actual.delimiters(), reference.delimiters());
         if reuse {
             assert!(actual.local_parse_bytes.is_some());
             assert_eq!(
