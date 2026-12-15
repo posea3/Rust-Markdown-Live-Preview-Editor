@@ -34,6 +34,20 @@ pub struct DelimiterSpan {
 }
 
 impl DelimiterSpan {
+    /// Translate a suffix delimiter after replacing bytes ending at `from`
+    /// with bytes ending at `to`. Reject crossings or offsets outside u32.
+    #[must_use]
+    pub fn translated_after(mut self, from: TextSize, to: TextSize) -> Option<Self> {
+        let shift = |p: TextSize| {
+            p.get()
+                .checked_sub(from.get())?
+                .checked_add(to.get())
+                .map(TextSize::new)
+        };
+        self.range = TextRange::new(shift(self.range.start())?, shift(self.range.end())?).ok()?;
+        Some(self)
+    }
+
     #[must_use]
     pub const fn kind(&self) -> DelimiterKind {
         self.kind

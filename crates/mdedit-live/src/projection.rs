@@ -13,7 +13,9 @@ use mdedit_markdown::{
 mod cost_tests;
 mod delimiter_storage;
 mod ownership;
+mod paragraph;
 use delimiter_storage::DelimiterStorage;
+pub use paragraph::ParagraphProjectionCache;
 #[cfg(any(feature = "projection-profiling", feature = "cost-profiling"))]
 mod profile;
 macro_rules! projection_stage {

@@ -23,9 +23,9 @@ pub use host_renderer::{
 };
 pub use projection::{
     CalloutWidgetData, ConcealSpan, CustomEmbedWidgetData, ImageWidgetData, MathWidgetData,
-    ProjectedBlock, ProjectedRange, ProjectedSize, ProjectedSpan, ProjectedWidget, Projection,
-    ProjectionBias, ProjectionBuildError, ProjectionFallbackReason, ProjectionMap,
-    ProjectionStatus, RevealContext, RevealGroup, RevealGroupId, RevealPolicy,
+    ParagraphProjectionCache, ProjectedBlock, ProjectedRange, ProjectedSize, ProjectedSpan,
+    ProjectedWidget, Projection, ProjectionBias, ProjectionBuildError, ProjectionFallbackReason,
+    ProjectionMap, ProjectionStatus, RevealContext, RevealGroup, RevealGroupId, RevealPolicy,
     StructuralPaddingKind, StructuralPaddingSpan, StyleKind, StyleSpan, TableWidgetData,
     WidgetAction, WidgetKind, WidgetPayload,
 };

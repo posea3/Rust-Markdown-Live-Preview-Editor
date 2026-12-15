@@ -1,5 +1,5 @@
 //! Narrow host fast path. ParsedSource retains its own scan and delimiters.
-//! Consumers still reconcile block IDs and rebuild projections for each revision.
+//! Consumers still reconcile block IDs and publish a new projection per revision.
 
 use mdedit_core::{Document, DocumentSnapshot, TextRange, TextSize};
 
@@ -18,6 +18,8 @@ pub struct ParsedSource {
     syntax: SyntaxSnapshot,
     obsidian: Option<ExtensionSnapshot>,
     delimiters: Option<DelimiterSnapshot>,
+    // Only the last proven edit is eligible, never a chain of revisions.
+    edited_paragraph: Option<(TextRange, usize)>,
 }
 
 impl ParsedSource {
@@ -30,6 +32,7 @@ impl ParsedSource {
             syntax,
             obsidian: None,
             delimiters: None,
+            edited_paragraph: None,
         }
     }
 
@@ -87,6 +90,25 @@ impl ParsedSource {
     #[must_use]
     pub fn obsidian_extensions(&self) -> Option<&ExtensionSnapshot> {
         self.obsidian.as_ref()
+    }
+
+    /// Return the old range and new node only for a proven one-step edit
+    /// preserving this pair's own built-in scanner. A fresh parse/scan always
+    /// gets a new set, even if caller-supplied revisions and lengths coincide.
+    /// This guarantee is specific to ParsedSource, not arbitrary scanner IDs.
+    #[must_use]
+    pub fn paragraph_after_scan(
+        &self,
+        revision: mdedit_core::Revision,
+        scan: crate::ExtensionConfigId,
+    ) -> Option<(TextRange, &SyntaxNode)> {
+        let (old, index) = self.edited_paragraph?;
+        if self.obsidian.as_ref()?.configuration_id() != scan
+            || revision.get().checked_add(1)? != self.syntax.revision.get()
+        {
+            return None;
+        }
+        Some((old, self.syntax.root.children.get(index)?))
     }
 
     /// Try a small insertion ending at `caret`. None leaves this pair untouched;
@@ -253,6 +275,7 @@ impl ParsedSource {
             self.delimiters = None;
         }
 
+        self.edited_paragraph = Some((block.range, index));
         let children = &mut self.syntax.root.children;
         children[index] = parsed;
         shift(&mut children[index + 1..], replaced.end(), caret);

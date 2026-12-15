@@ -7,7 +7,7 @@ use mdedit_core::{Affinity, Anchor, Revision, SelectionSet, TextRange};
 use mdedit_input::EditorSession;
 use mdedit_live::{
     CaretDirection, HitBias, ProjectedCaretStops, ProjectedSelectionEndpoint, ProjectedSize,
-    ProjectedWidget, Projection, ReflowAnchor, RevealContext, RevealPolicy, WidgetKind,
+    ProjectedWidget, Projection, ReflowAnchor, RevealContext, WidgetKind,
 };
 use mdedit_markdown::{
     BlockCache, BlockSnapshot, DelimiterSnapshot, ExtensionSet, ExtensionSnapshot, MarkdownDialect,
@@ -605,6 +605,8 @@ struct LivePreviewFrame {
     projection: Projection,
     #[cfg(not(feature = "edit-cost-profiling"))]
     projection: Arc<Projection>,
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    projection_cache: mdedit_live::ParagraphProjectionCache,
     stops: ProjectedCaretStops,
     display_text: String,
     reservations: Vec<WidgetBlockReservation>,
@@ -911,6 +913,25 @@ impl LivePreviewFrame {
         // Composition is a temporary display overlay. It must not change the
         // reveal/conceal projection itself; rebuilding the projection on every
         // preedit update can remap the caret and reflow the viewport on Windows.
+        #[cfg(not(feature = "edit-cost-profiling"))]
+        let mut projection_cache = _previous
+            .map(|frame| frame.projection_cache.clone())
+            .unwrap_or_default();
+        #[cfg(not(feature = "edit-cost-profiling"))]
+        let projection = host_phase!(
+            "projection",
+            projection_cache.build(
+                &data.parsed,
+                &data.blocks,
+                data.delimiters(),
+                data.extensions(),
+                &data.scanners,
+                &context,
+            )
+        )
+        .map_err(|error| format!("live projection failed: {error}"))?;
+        // Keep the archived allocator diagnostic on its full builder.
+        #[cfg(feature = "edit-cost-profiling")]
         let projection = host_phase!(
             "projection",
             Projection::build_with_current_extensions(
@@ -920,13 +941,11 @@ impl LivePreviewFrame {
                 data.delimiters(),
                 data.extensions(),
                 &data.scanners,
-                RevealPolicy::ConcealInactive,
+                mdedit_live::RevealPolicy::ConcealInactive,
                 &context,
             )
         )
         .map_err(|error| format!("live projection failed: {error}"))?;
-        #[cfg(not(feature = "edit-cost-profiling"))]
-        let projection = Arc::new(projection);
         let stops = host_phase!("caret_stops", {
             #[cfg(feature = "edit-cost-profiling")]
             {
@@ -959,6 +978,8 @@ impl LivePreviewFrame {
             selections: session.selections().clone(),
             composition: None,
             projection,
+            #[cfg(not(feature = "edit-cost-profiling"))]
+            projection_cache,
             stops,
             display_text,
             reservations: reservations.to_vec(),
@@ -3289,6 +3310,95 @@ mod paragraph_edit_tests {
         assert!(owns_text(&state));
         state.refresh(&session).unwrap();
         assert!(owns_text(&state));
+    }
+
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    fn reused(state: &LivePreviewState) -> bool {
+        state.frame().unwrap().projection_cache.reused_paragraph()
+    }
+
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    #[test]
+    fn projection_splice_matches_both_biases_with_local_reveal_and_rebased_widgets() {
+        // Opening/closing _word_ may remove/add a reveal group, changing all
+        // later group ordinals. Duplicate siblings deliberately exercise FIFO.
+        for (line, insertion) in [
+            ("Plain \u{a6}_word_ [[n]]", "x"),
+            ("Plain\u{a6}_word_ [[n]]", " "),
+            ("Hi, there \u{a6}***nested*** and ~~strike~~", "\u{d55c}"),
+            (
+                "Hello. \u{a6}**strong** and *emphasis* [[note]]",
+                "\u{8d70}\u{308b}",
+            ),
+            ("Hello, \u{a6}**strong**", "\u{4e2d}\u{6587}"),
+            ("Plain\u{a6}", "2"),
+        ] {
+            for gap in ["\n\n", "\r\n\r\n"] {
+                let doc = format!(
+                    "# title{gap}![alt](img){gap}Plain{gap}{line}{gap}Plain{gap}\
+                     > [!note] Title\n> body **strong**{gap}- [ ] item{gap}\
+                     A | B\n- | -\n1 | 2{gap}$$\nx^2\n$${gap}---{gap}\
+                     ![[note]]{gap}## same ##{gap}## same ##{gap}***end***"
+                );
+                let (mut session, mut state, mut cache) = prepare(&doc, insertion);
+                let reservation = state.frame().unwrap().projection.widgets()[0].source_range();
+                state.set_widget_reservations(vec![WidgetBlockReservation::new(reservation, 2)]);
+                check(&session, &mut state, &mut cache, true);
+                assert!(reused(&state), "{line:?} {gap:?}");
+                for event in [EditorInput::Undo, EditorInput::Redo] {
+                    session.handle(event).unwrap();
+                    check(&session, &mut state, &mut cache, true);
+                    assert!(reused(&state), "{line:?} {gap:?}");
+                }
+            }
+        }
+    }
+
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    #[test]
+    fn projection_splice_rejects_new_scan_and_editor_wide_reveals() {
+        for (text, insert) in [
+            ("Aa!\u{a6}[[embed]]\n\n---", "x"),
+            ("Plain \u{a6}**bold**\n\n[x]: /url", "z"),
+            ("Plain \u{a6}word\n\n***end***", "*"),
+        ] {
+            let (session, mut state, mut cache) = prepare(text, insert);
+            check(&session, &mut state, &mut cache, false);
+            assert!(!reused(&state));
+        }
+        let (mut session, mut state, mut cache) = prepare("Plain \u{a6}word\n\n**end**", "x");
+        check(&session, &mut state, &mut cache, true);
+        assert!(reused(&state));
+        session.set_caret(Anchor::new(TextSize::new(15), Affinity::After));
+        check(&session, &mut state, &mut cache, false);
+        assert!(!reused(&state));
+    }
+
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    #[test]
+    fn projection_splice_cannot_reuse_a_different_document_with_matching_revision_and_length() {
+        let (_, mut other, _) = prepare("Plain \u{a6}word\n\n**abc**", "x");
+        let (session, mut state, mut cache) = prepare("Plain \u{a6}word\n\n**xyz**", "x");
+        let foreign = other.frame.take().unwrap();
+        let previous = state.frame().unwrap();
+        assert_eq!(foreign.revision, previous.revision);
+        assert_eq!(
+            foreign.projection.source_len(),
+            previous.projection.source_len()
+        );
+        assert_eq!(foreign.selections, previous.selections);
+        assert_ne!(foreign.display_text(), previous.display_text());
+        // The local parser can still prove the edit against the right source.
+        // The frame, however, belongs to another source and cannot be spliced.
+        let weak = Arc::downgrade(&foreign.projection);
+        let _cache_copy = foreign.projection_cache.clone();
+        state.frame = Some(foreign);
+        check(&session, &mut state, &mut cache, true);
+        assert!(!reused(&state));
+        assert!(
+            weak.upgrade().is_none(),
+            "the cache must not retain an old frame"
+        );
     }
 
     #[test]
