@@ -489,7 +489,7 @@ impl ExtensionSet {
         })?;
 
         let configuration_id = self.configuration_id();
-        let source = profile.measure("source_text", None, || document.text());
+        let source = profile.measure("source_text", None, || document.text_view());
         let protected = profile.measure("protected_ranges", None, || {
             collect_protected_ranges(syntax.root())
         });

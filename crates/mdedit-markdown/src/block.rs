@@ -131,7 +131,7 @@ impl BlockCache {
             });
         }
 
-        let source = document.text();
+        let source = document.text_view();
         let candidates = collect_candidates(&source, syntax)?;
         let mut assigned = vec![None; candidates.len()];
 

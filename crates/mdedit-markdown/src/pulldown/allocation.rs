@@ -45,7 +45,7 @@ pub(super) fn parse(snapshot: &DocumentSnapshot, dialect: &MarkdownDialect) -> S
     let call = NEXT.fetch_add(1, Ordering::Relaxed);
     eprintln!("alloc-begin,{call},streaming");
     let before = INSTRUMENTED_SYSTEM.stats();
-    let source = snapshot.text();
+    let source = snapshot.text_view();
     let source_text = INSTRUMENTED_SYSTEM.stats() - before;
     let before = INSTRUMENTED_SYSTEM.stats();
     let parser = Parser::new_ext(&source, options_for(*dialect));

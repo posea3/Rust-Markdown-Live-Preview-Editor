@@ -1029,13 +1029,13 @@ impl Projection {
             }
             Ok::<_, ProjectionBuildError>(())
         })?;
-        let source = projection_stage!(profile, "source_text", || document.text());
+        let source = projection_stage!(profile, "source_text", || document.text_view());
 
         if matches!(syntax.status(), ParseStatus::RawFallback(_)) {
             return Self::raw(
                 document.revision(),
                 syntax.source_len(),
-                source,
+                source.into_owned(),
                 blocks,
                 syntax,
                 ProjectionFallbackReason::SyntaxRawFallback,
@@ -1065,7 +1065,7 @@ impl Projection {
                     return Self::raw(
                         document.revision(),
                         syntax.source_len(),
-                        source,
+                        source.into_owned(),
                         blocks,
                         syntax,
                         ProjectionFallbackReason::UnownedDelimiter,
@@ -1075,7 +1075,7 @@ impl Projection {
                     return Self::raw(
                         document.revision(),
                         syntax.source_len(),
-                        source,
+                        source.into_owned(),
                         blocks,
                         syntax,
                         reason,
@@ -1128,7 +1128,7 @@ impl Projection {
             return Self::raw(
                 document.revision(),
                 syntax.source_len(),
-                source,
+                source.into_owned(),
                 blocks,
                 syntax,
                 ProjectionFallbackReason::OverlappingConcealment,

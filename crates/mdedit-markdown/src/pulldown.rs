@@ -192,7 +192,7 @@ impl MarkdownParser for PulldownCmarkParser {
         ))]
         {
             let profile = profile::ParseProfile::new();
-            let source = profile.measure("source_text", || snapshot.text());
+            let source = profile.measure("source_text", || snapshot.text_view());
             let parser = profile.measure("parser_init", || {
                 Parser::new_ext(&source, options_for(*dialect))
             });
@@ -213,9 +213,9 @@ impl MarkdownParser for PulldownCmarkParser {
         )))]
         {
             #[cfg(feature = "cost-profiling")]
-            let source = crate::cost_profile::measure("parse.source_text", || snapshot.text());
+            let source = crate::cost_profile::measure("parse.source_text", || snapshot.text_view());
             #[cfg(not(feature = "cost-profiling"))]
-            let source = snapshot.text();
+            let source = snapshot.text_view();
             #[cfg(feature = "cost-profiling")]
             let parser = crate::cost_profile::measure("parse.parser_init", || {
                 Parser::new_ext(&source, options_for(*dialect)).into_offset_iter()

@@ -1,3 +1,8 @@
+use std::{
+    borrow::Cow,
+    sync::{Arc, OnceLock},
+};
+
 use crop::Rope;
 use thiserror::Error;
 
@@ -89,6 +94,7 @@ impl Document {
         DocumentSnapshot {
             rope: self.rope.clone(),
             revision: self.revision,
+            shared_text: None,
         }
     }
 
@@ -196,13 +202,50 @@ impl Document {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct DocumentSnapshot {
     rope: Rope,
     revision: Revision,
+    shared_text: Option<Arc<OnceLock<String>>>,
+}
+
+// Keep the transient duplicate source out of diagnostics.
+impl std::fmt::Debug for DocumentSnapshot {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DocumentSnapshot")
+            .field("rope", &self.rope)
+            .field("revision", &self.revision)
+            .finish()
+    }
 }
 
 impl DocumentSnapshot {
+    /// Opt in to one lazy, contiguous UTF-8 copy for a multi-stage read.
+    /// Clones made after opting in share the same allocation. Neither the
+    /// originating document nor independent snapshots ever retain this cache.
+    #[must_use]
+    pub fn with_shared_text(mut self) -> Self {
+        self.shared_text.get_or_insert_with(Arc::default);
+        self
+    }
+
+    /// Borrow this snapshot's shared text, or flatten as usual if not opted in.
+    /// Only the immutable rope itself can supply the shared text: equal revision
+    /// numbers and byte lengths do not identify equivalent documents.
+    #[must_use]
+    pub fn text_view(&self) -> Cow<'_, str> {
+        match &self.shared_text {
+            Some(shared) => Cow::Borrowed(shared.get_or_init(|| self.text())),
+            None => Cow::Owned(self.text()),
+        }
+    }
+
+    /// Stop retaining the flat copy before keeping this snapshot long-term.
+    /// Other opted-in clones must also be released or dropped to free it.
+    pub fn release_shared_text(&mut self) {
+        self.shared_text = None;
+    }
+
     #[must_use]
     pub const fn revision(&self) -> Revision {
         self.revision
@@ -240,6 +283,78 @@ mod tests {
 
     fn range(start: u32, end: u32) -> TextRange {
         TextRange::new(TextSize::new(start), TextSize::new(end)).unwrap()
+    }
+
+    #[test]
+    fn shared_text_is_opt_in_local_to_immutable_snapshot_clones() {
+        use std::borrow::Cow;
+        let original = "abc\r\n한글 中文 日本語 👋🏽\n".repeat(600);
+        let mut doc = Document::new(&original).unwrap();
+        let plain = doc.snapshot();
+        assert!(matches!(plain.text_view(), Cow::Owned(_)));
+        let mut shared = plain.clone().with_shared_text();
+        let mut clone = shared.clone().with_shared_text();
+        assert!(matches!(clone.text_view(), Cow::Borrowed(_)));
+        assert_eq!(shared.text_view().as_ptr(), clone.text_view().as_ptr());
+        assert_eq!(shared.text_view(), original);
+        let mut owned = shared.text();
+        owned.clear();
+        assert_eq!(shared.text_view(), original);
+
+        let other = Document::new(&"x".repeat(original.len()))
+            .unwrap()
+            .snapshot()
+            .with_shared_text();
+        assert_eq!(other.revision(), shared.revision());
+        assert_eq!(other.len(), shared.len());
+        assert_ne!(other.text_view(), shared.text_view());
+
+        doc.apply(Transaction::new(
+            doc.revision(),
+            ChangeSet::single(Change::new(range(0, 3), "xyz")),
+            TransactionKind::Typing,
+        ))
+        .unwrap();
+        assert_eq!(shared.text_view(), original);
+        let changed = doc.snapshot().with_shared_text();
+        assert_eq!(changed.text_view(), doc.text());
+        assert_ne!(changed.text_view(), shared.text_view());
+
+        clone.release_shared_text();
+        assert!(matches!(clone.text_view(), Cow::Owned(_)));
+        assert!(matches!(shared.text_view(), Cow::Borrowed(_)));
+        shared.release_shared_text();
+        assert!(matches!(shared.text_view(), Cow::Owned(_)));
+        assert_eq!(shared.text_view(), original);
+    }
+
+    #[cfg(feature = "source-text-profiling")]
+    #[test]
+    fn shared_text_counts_only_real_rope_traversals() {
+        use crate::source_text_profile;
+        for source in ["", "plain", "한국어\r\n日本語\n中文"] {
+            let doc = Document::new(source).unwrap();
+            let before = source_text_profile::snapshot();
+            let mut snapshot = doc.snapshot().with_shared_text();
+            let clone = snapshot.clone();
+            assert_eq!(source_text_profile::snapshot(), before);
+            assert_eq!(clone.text_view(), source);
+            assert_eq!(snapshot.text_view(), source);
+            assert_eq!(snapshot.text_view(), source);
+            let delta = source_text_profile::snapshot()
+                .checked_delta_since(before)
+                .unwrap();
+            assert_eq!((delta.calls, delta.input_bytes), (1, source.len() as u64));
+            snapshot.release_shared_text();
+            assert_eq!(snapshot.text_view(), source);
+            let delta = source_text_profile::snapshot()
+                .checked_delta_since(before)
+                .unwrap();
+            assert_eq!(
+                (delta.calls, delta.input_bytes),
+                (2, 2 * source.len() as u64)
+            );
+        }
     }
 
     #[test]

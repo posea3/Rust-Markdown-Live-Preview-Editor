@@ -232,8 +232,13 @@ fn parsed_owners_and_complete_projections_match_frozen_parent_reference() {
         "head\r\n====\r\n\r\n1. [x] task\r\n\r\n```md\r\n**raw**\r\n```\r\n\r\n[**label**](https://example.com)\r\n",
         "> [!note] a\n> > **b**\n> [!tip] same owner\n> c\n\n> d\n\n- **x**\n- *y*\n",
     ];
-    for (source_index, source) in sources.into_iter().enumerate() {
+    // Exercise both owned and shared input, including raw fallback. The
+    // reference path always requests a separate owned string.
+    let cases = sources.into_iter().enumerate().flat_map(|(index, source)| {
         let document = Document::new(source).unwrap().snapshot();
+        [document.clone(), document.with_shared_text()].map(move |doc| (index, source, doc))
+    });
+    for (source_index, source, document) in cases {
         let syntax = PulldownCmarkParser.parse(&document, &MarkdownDialect::obsidian());
         let blocks = BlockCache::new().reconcile(&document, &syntax).unwrap();
         let delimiters = DelimiterResolver.resolve(&document, &syntax).unwrap();

@@ -15,7 +15,7 @@ pub(super) fn measure(
     dialect: &MarkdownDialect,
 ) -> (SyntaxSnapshot, Clocks) {
     let t0 = Instant::now();
-    let source = snapshot.text();
+    let source = snapshot.text_view();
     let t1 = Instant::now();
     let parser = Parser::new_ext(&source, options_for(*dialect)).into_offset_iter();
     let t2 = Instant::now();
