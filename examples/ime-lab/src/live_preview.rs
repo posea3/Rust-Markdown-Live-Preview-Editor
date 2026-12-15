@@ -226,6 +226,48 @@ impl LivePreviewState {
             });
         }
 
+        #[cfg(not(feature = "edit-cost-profiling"))]
+        if !self.source_policy.is_baseline()
+            && !self.refresh_policy.is_baseline()
+            && !self.policy.is_baseline()
+            && session.composition().is_none()
+            && let Some(source) = &self.source
+            && let Some(frame) = self.frame.as_mut()
+            && frame.revision == session.document().revision()
+            && frame.composition.is_none()
+            && frame.reservations_match(&self.reservations, &self.reservation_key, self.policy)
+            && let [old] = frame.selections.ranges()
+            && let [new] = session.selections().ranges()
+            && old.is_caret()
+            && new.is_caret()
+        {
+            let data = source.data();
+            if !data.parsed.document().matches_document(session.document()) {
+                // A different document can have the same revision and length.
+                // Do not let the existing prepared-source path reuse it either.
+                self.source = None;
+                self.frame = None;
+            } else if data
+                .parsed
+                .delimiters()
+                .is_some_and(|d| std::ptr::eq(d, data.delimiters()))
+                && frame.projection_cache.retarget_plain_caret(
+                    &data.parsed,
+                    &frame.projection,
+                    &data.scanners,
+                    old.head.offset,
+                    new.head.offset,
+                )
+            {
+                let reflow = frame.reflow_to(frame, new.head);
+                frame.selections = session.selections().clone();
+                return Ok(LivePreviewRefresh {
+                    changed: true,
+                    reflow,
+                });
+            }
+        }
+
         let reservation_only = self.frame.as_ref().is_some_and(|frame| {
             frame.reservation_only(session, &self.reservations, &self.reservation_key)
         });
@@ -3406,6 +3448,175 @@ mod paragraph_edit_tests {
             weak.upgrade().is_none(),
             "the cache must not retain an old frame"
         );
+    }
+
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    #[test]
+    fn caret_gap_reuses_projection_with_matching_reflow_and_following_edit() {
+        for word in [
+            "Plain",
+            "한글입력",
+            "日本語入力",
+            "中文输入",
+            "a🙂b\u{301}c",
+        ] {
+            let prefix = "![photo](sample)\r\n\r\n";
+            let text =
+                format!("{prefix}{word} **bold** and [[note]]\r\n\r\n> [!note] outside\r\n> line");
+            let mut session = EditorSession::new(&text).unwrap();
+            let pos = |index, affinity| {
+                Anchor::new(
+                    TextSize::try_from_usize(
+                        prefix.len() + word.char_indices().nth(index).unwrap().0,
+                    )
+                    .unwrap(),
+                    affinity,
+                )
+            };
+            session.set_caret(pos(1, Affinity::After));
+            let mut state = LivePreviewState::new();
+            state.refresh(&session).unwrap();
+            let widget = state.frame().unwrap().projection.widgets()[0].source_range();
+            state.set_widget_reservations(vec![WidgetBlockReservation::new(widget, 2)]);
+            state.refresh(&session).unwrap();
+            let mut cache = state.block_cache.clone();
+            let first = state.frame().unwrap();
+            let projection = first.projection.clone();
+            let stops = first.stops.stops().as_ptr();
+            let display = first.display_text.as_ptr();
+            for head in [pos(2, Affinity::After), pos(1, Affinity::Before)] {
+                session.set_caret(head);
+                let old = state.frame().unwrap();
+                let fresh = LivePreviewFrame::build(
+                    &session,
+                    &mut cache.clone(),
+                    &state.reservations,
+                    state.reservation_key.clone(),
+                    state.policy,
+                )
+                .unwrap();
+                let expected = old.reflow_to(&fresh, head).unwrap();
+                let refresh = state.refresh(&session).unwrap();
+                assert!(refresh.changed());
+                let actual = refresh.reflow().unwrap();
+                assert_eq!(actual.anchor(), expected.anchor());
+                assert_eq!(
+                    actual.before_display_offset(),
+                    expected.before_display_offset()
+                );
+                assert_eq!(
+                    actual.after_display_offset(),
+                    expected.after_display_offset()
+                );
+                assert!(!state.refresh(&session).unwrap().changed());
+                check(&session, &mut state, &mut cache, false);
+                let current = state.frame().unwrap();
+                assert!(Arc::ptr_eq(&current.projection, &projection), "{word}");
+                assert_eq!(current.stops.stops().as_ptr(), stops);
+                assert_eq!(current.display_text.as_ptr(), display);
+            }
+            if word == "Plain" {
+                session.handle(EditorInput::InsertText("x".into())).unwrap();
+                check(&session, &mut state, &mut cache, true);
+                assert!(reused(&state));
+            }
+        }
+    }
+
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    #[test]
+    fn caret_gap_falls_back_at_markup_active_widget_and_foreign_source() {
+        for (text, from, to) in [
+            ("Plain **bold** range", 4, 6),
+            ("Plain **bold** range", 7, 4),
+            ("![[embedded]]\n\nPlain", 4, 16),
+            ("![alt](url)\n\nPlain", 4, 15),
+            ("$$\nx^2\n$$\n\nPlain", 4, 13),
+            ("> [!note] Title\n> body\n\nPlain", 12, 26),
+            ("# heading\n\nPlain", 4, 13),
+        ] {
+            let mut session = EditorSession::new(text).unwrap();
+            session.set_caret(Anchor::new(TextSize::new(from), Affinity::Before));
+            let mut state = LivePreviewState::new();
+            state.refresh(&session).unwrap();
+            let first = state.frame().unwrap().projection.clone();
+            let mut cache = state.block_cache.clone();
+            session.set_caret(Anchor::new(TextSize::new(to), Affinity::After));
+            check(&session, &mut state, &mut cache, false);
+            assert!(!Arc::ptr_eq(&state.frame().unwrap().projection, &first));
+        }
+        let mut one = EditorSession::new("Plain **abc**").unwrap();
+        let mut two = EditorSession::new("Plain **xyz**").unwrap();
+        one.set_caret(Anchor::new(TextSize::new(2), Affinity::Before));
+        two.set_caret(Anchor::new(TextSize::new(3), Affinity::After));
+        let mut state = LivePreviewState::new();
+        state.refresh(&one).unwrap();
+        let mut cache = state.block_cache.clone();
+        check(&two, &mut state, &mut cache, false);
+        assert_eq!(state.display_text(), Some("Plain xyz"));
+    }
+
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    #[test]
+    fn caret_gap_requires_unchanged_reservations_scanner_and_single_caret() {
+        use mdedit_core::SelectionRange;
+        let at = |i| Anchor::new(TextSize::new(i), Affinity::After);
+        let mut session = EditorSession::new("Plain text\n\n![photo](image)").unwrap();
+        session.set_caret(at(2));
+        let mut state = LivePreviewState::new();
+        state.refresh(&session).unwrap();
+        let first = state.frame().unwrap().projection.clone();
+        let image = first.widgets()[0].source_range();
+        let mut cache = state.block_cache.clone();
+        session.set_caret(at(3));
+        state.set_widget_reservations(vec![WidgetBlockReservation::new(image, 2)]);
+        check(&session, &mut state, &mut cache, false);
+        assert!(!Arc::ptr_eq(&first, &state.frame().unwrap().projection));
+
+        session.set_selection(
+            SelectionSet::new(
+                vec![SelectionRange {
+                    anchor: at(3),
+                    head: at(4),
+                }],
+                0,
+            )
+            .unwrap(),
+        );
+        check(&session, &mut state, &mut cache, false);
+        let selected = state.frame().unwrap().projection.clone();
+        session.set_caret(at(4));
+        check(&session, &mut state, &mut cache, false);
+        assert!(!Arc::ptr_eq(&selected, &state.frame().unwrap().projection));
+
+        session.handle(EditorInput::ImeEnabled).unwrap();
+        session
+            .handle(EditorInput::ImePreedit {
+                text: "\u{d55c}".into(),
+                selection: None,
+            })
+            .unwrap();
+        check(&session, &mut state, &mut cache, false);
+        session.handle(EditorInput::ImeDisabled).unwrap();
+        session.set_caret(at(5));
+        check(&session, &mut state, &mut cache, false);
+        state
+            .source
+            .as_mut()
+            .unwrap()
+            .artifacts
+            .as_mut()
+            .unwrap()
+            .scanners
+            .invalidate_configuration();
+        session.set_caret(at(3));
+        assert!(
+            state
+                .refresh(&session)
+                .unwrap_err()
+                .contains("configuration")
+        );
+        assert!(state.frame().is_none());
     }
 
     #[test]

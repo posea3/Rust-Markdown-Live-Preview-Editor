@@ -220,6 +220,13 @@ impl std::fmt::Debug for DocumentSnapshot {
 }
 
 impl DocumentSnapshot {
+    /// A revision and length do not uniquely identify a document. Compare
+    /// rope chunks directly when reusing a snapshot across a host operation.
+    #[must_use]
+    pub fn matches_document(&self, document: &Document) -> bool {
+        self.revision == document.revision && self.rope == document.rope
+    }
+
     /// Opt in to one lazy, contiguous UTF-8 copy for a multi-stage read.
     /// Clones made after opting in share the same allocation. Neither the
     /// originating document nor independent snapshots ever retain this cache.

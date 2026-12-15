@@ -26,6 +26,65 @@ impl ParagraphProjectionCache {
         self.reused
     }
 
+    /// Retarget the single interaction without changing the projection.
+    /// Require the exact published projection and prepared scanner. Both
+    /// carets must be inside one ordinary text leaf; the list of projected
+    /// widgets alone would miss any widget the old caret had made active.
+    #[must_use]
+    pub fn retarget_plain_caret(
+        &mut self,
+        parsed: &ParsedSource,
+        projection: &Arc<Projection>,
+        scanners: &ExtensionSet,
+        before: TextSize,
+        after: TextSize,
+    ) -> bool {
+        let (Some(entry), Some(scan)) = (&mut self.previous, parsed.obsidian_extensions()) else {
+            return false;
+        };
+        if entry.interaction != TextRange::empty(before)
+            || !Weak::ptr_eq(&entry.projection, &Arc::downgrade(projection))
+            || projection.revision != parsed.document().revision()
+            || entry.scan != scan.configuration_id()
+            || entry.scan != scanners.configuration_id()
+        {
+            return false;
+        }
+        let lo = before.min(after);
+        let hi = before.max(after);
+        let blocks = parsed.syntax().root().children();
+        let index = blocks.partition_point(|b| b.range().end() <= lo);
+        let Some(block) = blocks.get(index) else {
+            return false;
+        };
+        // A top-level paragraph excludes ancestor-owned callouts, tables,
+        // rules and tasks. Limit the child walk even for very long lines.
+        let inside = |r: TextRange| r.start() < lo && hi < r.end();
+        let touches = |r: TextRange| r.start() <= hi && lo <= r.end();
+        if block.kind() != SyntaxKind::Paragraph
+            || !inside(block.range())
+            || block.range().len().get() > 4096
+        {
+            return false;
+        }
+        let mut hit = block.children().iter().filter(|n| touches(n.range()));
+        let Some(text) = hit.next() else { return false };
+        if text.kind() != SyntaxKind::Text
+            || !text.children().is_empty()
+            || !inside(text.range())
+            || hit.next().is_some()
+            || scan.matches().iter().any(|m| touches(m.range()))
+            || projection
+                .reveal_groups
+                .iter()
+                .any(|g| touches(g.source_range))
+        {
+            return false;
+        }
+        entry.interaction = TextRange::empty(after);
+        true
+    }
+
     /// Preserve the full builder's validation and fallback for any unproven
     /// input. A matching revision/length is not sufficient: only the exact
     /// delimiter and scan snapshots owned by this ParsedSource can be cached.
