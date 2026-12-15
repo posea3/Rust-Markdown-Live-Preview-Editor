@@ -44,6 +44,26 @@ impl ParsedSource {
         next: &DocumentSnapshot,
         caret: TextSize,
     ) -> Option<usize> {
+        let delta = next
+            .len()
+            .ok()?
+            .get()
+            .checked_sub(self.syntax.source_len.get())?;
+        let at = TextSize::new(caret.get().checked_sub(delta)?);
+        self.try_paragraph_edit(next, TextRange::empty(at), caret)
+    }
+
+    /// Try replacing an old range by a new one with the same start ending
+    /// at the new caret. The proposed range and revision are not trusted:
+    /// both snapshots must agree outside the edit. Failure leaves the pair
+    /// untouched, success reports the bytes passed to the local parser.
+    #[must_use]
+    pub fn try_paragraph_edit(
+        &mut self,
+        next: &DocumentSnapshot,
+        replaced: TextRange,
+        caret: TextSize,
+    ) -> Option<usize> {
         if self.dialect != MarkdownDialect::obsidian()
             || self.syntax.status != ParseStatus::Parsed
             || self.document.revision().get().checked_add(1)? != next.revision().get()
@@ -51,28 +71,42 @@ impl ParsedSource {
             return None;
         }
         let len = next.len().ok()?;
-        let delta = len.get().checked_sub(self.syntax.source_len.get())?;
-        if !(3..=96).contains(&delta) || delta % 3 != 0 {
+        let at = replaced.start();
+        let inserted = TextRange::new(at, caret).ok()?;
+        if inserted.len().get().max(replaced.len().get()) > 96
+            || self
+                .syntax
+                .source_len
+                .get()
+                .checked_sub(replaced.end().get())?
+                != len.get().checked_sub(caret.get())?
+        {
             return None;
         }
-        let at = TextSize::new(caret.get().checked_sub(delta)?);
         let children = &self.syntax.root.children;
         let index = children.partition_point(|node| node.range.end() < at);
         let block = children.get(index)?;
         let range = block.range.as_usize_range();
-        if block.kind != SyntaxKind::Paragraph || range.len() > 4096 || at <= block.range.start() {
+        if block.kind != SyntaxKind::Paragraph
+            || range.len() > 4096
+            || at <= block.range.start()
+            || replaced.end() > block.range.end()
+        {
             return None;
         }
 
-        // No guesses based on caret/revision or hashes. Require a single exact
-        // insertion and no other source changes, even across rope leaves.
+        // Verify all unchanged bytes even across rope leaves. Both changed
+        // slices must be short plain text; never cut through a UTF-8 scalar.
         let old = self.document.text();
         let new = next.text();
         let pos = at.to_usize();
-        let end = caret.to_usize();
-        if !new.get(pos..end)?.chars().all(is_syllable)
+        let end = replaced.end().to_usize();
+        let removed = old.get(replaced.as_usize_range())?;
+        let added = new.get(inserted.as_usize_range())?;
+        if removed == added
+            || !removed.chars().chain(added.chars()).all(is_plain)
             || old.get(..pos)? != new.get(..pos)?
-            || old.get(pos..)? != new.get(end..)?
+            || old.get(end..)? != new.get(caret.to_usize()..)?
         {
             return None;
         }
@@ -106,15 +140,15 @@ impl ParsedSource {
             .count()
             > 64
             || old
-                .get(pos..range.end)?
+                .get(end..range.end)?
                 .chars()
                 .next()
-                .is_some_and(|c| !c.is_ascii() && !is_syllable(c))
+                .is_some_and(|c| !c.is_ascii() && !is_letter(c))
             || !(before.is_empty() || before.ends_with("\n\n") || before.ends_with("\n\r\n"))
             || !(after.is_empty() || after.starts_with('\n') || after.starts_with("\r\n"))
             || (!after.is_empty() && !paragraph.ends_with('\n'))
             || !prefix.starts_with(is_letter)
-            || !prefix.chars().all(|c| c == ' ' || is_letter(c))
+            || !prefix.chars().all(is_plain)
             || !body
                 .chars()
                 .all(|c| !c.is_ascii() || c.is_ascii_alphanumeric() || " .,!?*_~[]".contains(c))
@@ -127,13 +161,19 @@ impl ParsedSource {
         if parse_line(paragraph, block.range.start(), self.dialect)? != *block {
             return None;
         }
-        let replacement = new.get(range.start..range.end.checked_add(delta as usize)?)?;
+        // The whole old body excludes colons, and neither edit slice
+        // accepts punctuation, so deletion cannot create a new definition.
+        let new_end = range.end.checked_sub(end)?.checked_add(caret.to_usize())?;
+        let replacement = new.get(range.start..new_end)?;
+        if replacement.len() > 4096 {
+            return None;
+        }
         let parsed = parse_line(replacement, block.range.start(), self.dialect)?;
         let root_range = TextRange::new(TextSize::ZERO, len).ok()?;
 
         let children = &mut self.syntax.root.children;
         children[index] = parsed;
-        shift(&mut children[index + 1..], delta);
+        shift(&mut children[index + 1..], replaced.end(), caret);
         self.syntax.root.range = root_range;
         self.syntax.source_len = len;
         self.syntax.revision = next.revision();
@@ -142,12 +182,18 @@ impl ParsedSource {
     }
 }
 
-fn is_syllable(c: char) -> bool {
-    ('가'..='힣').contains(&c)
+fn is_plain(c: char) -> bool {
+    c == ' ' || c.is_ascii_digit() || is_letter(c)
 }
 
 fn is_letter(c: char) -> bool {
-    c.is_ascii_alphabetic() || is_syllable(c)
+    c.is_ascii_alphabetic()
+        || matches!(
+            c,
+            '가'..='힣'
+                | 'ぁ'..='ゖ' | 'ァ'..='ヺ' | 'ー'
+                | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}'
+        )
 }
 
 fn parse_line(text: &str, base: TextSize, dialect: MarkdownDialect) -> Option<SyntaxNode> {
@@ -160,25 +206,28 @@ fn parse_line(text: &str, base: TextSize, dialect: MarkdownDialect) -> Option<Sy
     if node.kind != SyntaxKind::Paragraph || node.range != parsed.root.range {
         return None;
     }
-    shift(std::slice::from_mut(&mut node), base.get());
+    shift(std::slice::from_mut(&mut node), TextSize::ZERO, base);
     Some(node)
 }
 
 // SyntaxMetadata owns values, not offsets. The next document length bounds
 // every translated range. Keep scratch storage proportional to depth rather
 // than the number of siblings; no recursion or cloned syntax.
-fn shift(nodes: &mut [SyntaxNode], delta: u32) {
+fn shift(nodes: &mut [SyntaxNode], from: TextSize, to: TextSize) {
+    if from == to {
+        return;
+    }
+    // All suffix nodes start at or after the old edit end. Subtract
+    // before adding to allow both contraction and growth up to u32::MAX.
+    let translate = |offset: TextSize| TextSize::new((offset.get() - from.get()) + to.get());
     let mut stack = vec![nodes.iter_mut()];
     while let Some(siblings) = stack.last_mut() {
         let Some(node) = siblings.next() else {
             stack.pop();
             continue;
         };
-        node.range = TextRange::new(
-            TextSize::new(node.range.start().get() + delta),
-            TextSize::new(node.range.end().get() + delta),
-        )
-        .expect("translation preserves source order");
+        node.range = TextRange::new(translate(node.range.start()), translate(node.range.end()))
+            .expect("translation preserves source order");
         if !node.children.is_empty() {
             stack.push(node.children.iter_mut());
         }
@@ -216,7 +265,7 @@ mod tests {
         let (next, caret) = edit(source, 6, "한");
         let (other, _) = edit(&source.replace("img", "bad"), 6, "한");
         let (prefix, _) = edit(&source.replace("Plain", "Other"), 6, "한");
-        let (not_hangul, _) = edit(source, 6, "abc");
+        let (punctuation, _) = edit(source, 6, "[a]");
         let mut stale = next.clone();
         stale
             .apply(Transaction::new(
@@ -231,7 +280,7 @@ mod tests {
             (next.snapshot(), TextSize::new(u32::MAX)),
             (other.snapshot(), caret),
             (prefix.snapshot(), caret),
-            (not_hangul.snapshot(), caret),
+            (punctuation.snapshot(), caret),
             (stale.snapshot(), TextSize::new(caret.get() + 3)),
         ] {
             assert_eq!(pair.try_paragraph_insert(&candidate, hint), None);
@@ -251,6 +300,75 @@ mod tests {
         ] {
             let mut pair = ParsedSource::parse(Document::new(source).unwrap().snapshot(), dialect);
             assert_eq!(pair.try_paragraph_insert(&next.snapshot(), caret), None);
+        }
+    }
+
+    #[test]
+    fn equal_length_replacement_requires_exact_range_and_unchanged_surroundings() {
+        let source = "Plain かな _em_\r\n\r\n![img](a)\r\n";
+        let dialect = MarkdownDialect::obsidian();
+        let mut pair = ParsedSource::parse(Document::new(source).unwrap().snapshot(), dialect);
+        let original = pair.syntax().clone();
+        let range = TextRange::new(TextSize::new(6), TextSize::new(12)).unwrap();
+        let replace = |input: &str| {
+            let mut doc = Document::new(input).unwrap();
+            doc.apply(Transaction::new(
+                doc.revision(),
+                ChangeSet::single(Change::new(range, "仮名")),
+                TransactionKind::ImeCommit,
+            ))
+            .unwrap();
+            doc.snapshot()
+        };
+        let next = replace(source);
+        for (candidate, replaced, caret) in [
+            (
+                replace(&source.replace("Plain", "Other")),
+                range,
+                range.end(),
+            ),
+            (replace(&source.replace("(a)", "(b)")), range, range.end()),
+            (next.clone(), TextRange::empty(range.end()), range.end()),
+            (
+                next.clone(),
+                TextRange::new(TextSize::new(7), range.end()).unwrap(),
+                range.end(),
+            ),
+            (next.clone(), range, TextSize::new(11)),
+            (next.clone(), range, TextSize::new(u32::MAX)),
+        ] {
+            assert_eq!(pair.try_paragraph_edit(&candidate, replaced, caret), None);
+            assert_eq!(*pair.syntax(), original);
+            assert_eq!(pair.document().text(), source);
+        }
+        assert!(pair.try_paragraph_edit(&next, range, range.end()).is_some());
+        assert_eq!(*pair.syntax(), PulldownCmarkParser.parse(&next, &dialect));
+    }
+
+    #[test]
+    fn multilingual_insertions_do_not_relax_size_or_delimiter_guards() {
+        let dialect = MarkdownDialect::obsidian();
+        for (source, inserted, expected) in [
+            (
+                String::from("Plain _word_\n\n![a](img)"),
+                String::from("abc"),
+                true,
+            ),
+            ("x".repeat(4095), "a".to_string(), true),
+            ("x".repeat(4096), "a".to_string(), false),
+            ("中文".to_string(), "文".repeat(32), true),
+            ("中文".to_string(), "文".repeat(33), false),
+            ("前言 _汉字_".to_string(), " ".to_string(), true),
+            ("前言".to_string(), "\u{fe00}".to_string(), false),
+        ] {
+            let mut pair = ParsedSource::parse(Document::new(&source).unwrap().snapshot(), dialect);
+            let at = source.find(' ').unwrap_or(source.len());
+            let (doc, caret) = edit(&source, at, &inserted);
+            let next = doc.snapshot();
+            assert_eq!(pair.try_paragraph_insert(&next, caret).is_some(), expected);
+            if expected {
+                assert_eq!(*pair.syntax(), PulldownCmarkParser.parse(&next, &dialect));
+            }
         }
     }
 

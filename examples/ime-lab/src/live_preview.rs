@@ -290,7 +290,12 @@ impl LivePreviewState {
             }
             let source = match cached {
                 Some(source) => source,
-                None => PreparedSource::build_after(session, &mut self.block_cache, previous)?,
+                None => PreparedSource::build_after(
+                    session,
+                    &mut self.block_cache,
+                    previous,
+                    self.frame.as_ref(),
+                )?,
             };
             let next = LivePreviewFrame::from_source_after(
                 session,
@@ -628,7 +633,7 @@ struct PreparedSource {
 
 impl PreparedSource {
     fn build(session: &EditorSession, block_cache: &mut BlockCache) -> Result<Self, String> {
-        Self::build_after(session, block_cache, None)
+        Self::build_after(session, block_cache, None, None)
     }
 
     fn into_parsed(mut self) -> ParsedSource {
@@ -664,6 +669,7 @@ impl PreparedSource {
         session: &EditorSession,
         block_cache: &mut BlockCache,
         previous: Option<ParsedSource>,
+        frame: Option<&LivePreviewFrame>,
     ) -> Result<Self, String> {
         let _bytes = u64::from(
             session
@@ -676,8 +682,10 @@ impl PreparedSource {
             let document = host_work!(SourceSnapshot, _bytes, session.document().snapshot());
             let (parsed, _local_parse_bytes) = host_phase!("parse", {
                 let edited = previous.and_then(|mut pair| {
+                    let frame = frame.filter(|f| f.revision == pair.document().revision())?;
+                    let replaced = frame.edit_range_before(session, pair.syntax().source_len())?;
                     let caret = session.selections().primary().head.offset;
-                    let bytes = pair.try_paragraph_insert(&document, caret)?;
+                    let bytes = pair.try_paragraph_edit(&document, replaced, caret)?;
                     Some((pair, Some(bytes)))
                 });
                 edited.unwrap_or_else(|| {
@@ -748,6 +756,41 @@ impl Drop for PreparedSource {
 }
 
 impl LivePreviewFrame {
+    // Only propose edits anchored by the previous single selection or
+    // composition. ParsedSource still proves the entire document delta.
+    fn edit_range_before(
+        &self,
+        session: &EditorSession,
+        old_len: mdedit_core::TextSize,
+    ) -> Option<TextRange> {
+        let [before] = self.selections.ranges() else {
+            return None;
+        };
+        let [after] = session.selections().ranges() else {
+            return None;
+        };
+        if !after.is_caret() {
+            return None;
+        }
+        let (start, end) = before.ordered_offsets();
+        let range = TextRange::new(start, end).ok()?;
+        if let Some(ime) = &self.composition {
+            return (ime.replace_range == range).then_some(range);
+        }
+        let new_len = session.document().len().ok()?;
+        if !range.is_empty() || new_len >= old_len {
+            return Some(range);
+        }
+        // With no selection, Backspace/Delete must end/start at the old
+        // caret. The new caret locates the start of the removed bytes.
+        let from = after.head.offset;
+        let to = mdedit_core::TextSize::new(from.get().checked_add(old_len.get() - new_len.get())?);
+        if start != from && start != to {
+            return None;
+        }
+        TextRange::new(from, to).ok()
+    }
+
     fn with_reservations(
         mut self,
         session: &EditorSession,
@@ -3065,11 +3108,134 @@ mod paragraph_edit_tests {
     }
 
     #[test]
+    fn ordinary_multilingual_edits_match_full_refresh_in_both_directions() {
+        use mdedit_core::DeleteDirection;
+        for (text, inserted) in [
+            ("Plain 123¦**bold** [[note]]", "abc 42"),
+            ("Plain¦_word_", " "),
+            ("日本語の¦入力 *強調*", "カレーを"),
+            ("中文¦文本 [[文档]]", "简体漢字"),
+            ("한글¦입력", "테스트"),
+        ] {
+            let doc =
+                format!("# 前\r\n\r\n{text}\r\n\r\n- [ ] task\r\n\r\n![x](img)\r\n\r\n**뒤**");
+            let (mut session, mut state, mut cache) = prepare(&doc, inserted);
+            check(&session, &mut state, &mut cache, true);
+            for input in [
+                EditorInput::Delete(DeleteDirection::Backward),
+                EditorInput::Undo,
+                EditorInput::Redo,
+            ] {
+                session.handle(input).unwrap();
+                check(&session, &mut state, &mut cache, true);
+            }
+        }
+        let (mut session, mut state, mut cache) = prepare("Plain ¦文**x**\n\n# next", "2");
+        check(&session, &mut state, &mut cache, true);
+        session
+            .handle(EditorInput::Delete(DeleteDirection::Forward))
+            .unwrap();
+        check(&session, &mut state, &mut cache, true);
+    }
+
+    #[test]
+    fn ime_candidate_selection_replacement_matches_full_refresh() {
+        use mdedit_core::SelectionRange;
+        for (old, candidate, reuse) in [
+            ("かな", "仮名", true),
+            ("はしる", "走る", true),
+            ("中文", "简体中文", true),
+            ("beijing", "北京", true),
+            ("korean", "한국어", true),
+            ("**word**", "word", false),
+            ("old\r\n\r\nnew", "new", false),
+            ("文\u{fe00}", "新", false),
+            ("か\u{3099}", "が", false),
+            ("a", "b\u{0308}", false),
+        ] {
+            let source = format!("Plain {old} _em_ [[wiki]]\r\n\r\n![a](img)\r\n\r\n- [x] item");
+            let mut session = EditorSession::new(&source).unwrap();
+            let start = TextSize::new(6);
+            let end = TextSize::try_from_usize(6 + old.len()).unwrap();
+            session.set_selection(
+                SelectionSet::new(
+                    vec![SelectionRange {
+                        anchor: Anchor::new(end, Affinity::After),
+                        head: Anchor::new(start, Affinity::Before),
+                    }],
+                    0,
+                )
+                .unwrap(),
+            );
+            let mut state = LivePreviewState::new();
+            session.handle(EditorInput::ImeEnabled).unwrap();
+            session
+                .handle(EditorInput::ImePreedit {
+                    text: candidate.to_owned(),
+                    selection: Some(0..candidate.len()),
+                })
+                .unwrap();
+            state.refresh(&session).unwrap();
+            let mut cache = state.block_cache.clone();
+            session
+                .handle(EditorInput::ImeCommit(candidate.to_owned()))
+                .unwrap();
+            check(&session, &mut state, &mut cache, reuse);
+            assert_eq!(
+                state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .local_parse_bytes
+                    .is_some(),
+                reuse,
+                "{old}"
+            );
+            session.handle(EditorInput::Undo).unwrap();
+            check(&session, &mut state, &mut cache, false);
+            assert_eq!(session.document().text(), source);
+            session.handle(EditorInput::Redo).unwrap();
+            check(&session, &mut state, &mut cache, reuse);
+        }
+    }
+
+    #[test]
+    fn deleting_a_marker_gap_cannot_enable_nonlocal_reuse() {
+        use mdedit_core::DeleteDirection;
+        for source in [
+            "[a]x: /url\n\n[a]",
+            "Plain [a]x: /url\n\n[a]",
+            "Plain %x% secret %%",
+        ] {
+            let mut session = EditorSession::new(source).unwrap();
+            session.set_caret(Anchor::new(
+                TextSize::try_from_usize(source.find('x').unwrap() + 1).unwrap(),
+                Affinity::After,
+            ));
+            let mut state = LivePreviewState::new();
+            state.refresh(&session).unwrap();
+            let mut cache = state.block_cache.clone();
+            session
+                .handle(EditorInput::Delete(DeleteDirection::Backward))
+                .unwrap();
+            check(&session, &mut state, &mut cache, false);
+            assert_eq!(
+                state.source.as_ref().unwrap().data().local_parse_bytes,
+                None
+            );
+        }
+    }
+
+    #[test]
     fn paragraph_edit_fallbacks_match_the_same_full_parser_and_host() {
         for (text, insert) in [
             ("¦", "한"),
             ("¦abc", "한"),
             ("a¦bc", "🙂"),
+            ("Plain ¦%%secret%%", " "),
+            ("Plain ¦\u{fe00}", "字"),
+            ("Plain ¦\u{3099}", "か"),
             ("a¦bc", "\n---\n"),
             ("a¦bc", "*"),
             ("- task ¦abc\n", "한"),

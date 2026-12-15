@@ -585,7 +585,7 @@ impl WindowState {
             window,
         };
 
-        state.refresh_layout(false);
+        state.refresh_layout(false, None);
         eprintln!("[mdedit-ime-lab] initialization complete");
         state
     }
@@ -1212,10 +1212,19 @@ impl WindowState {
             &mut self.live_preview,
             &self.session,
             self.pending_ime_viewport_anchor,
+            self.ensure_caret_visible && self.pending_history_viewport_anchor.is_none(),
         );
         if !staged {
-            self.refresh_layout(false);
+            self.refresh_layout(false, None);
         }
+        // The old first layout followed an ordinary keyboard edit. Preserve
+        // its caret only if the final widget anchor will hide it (e.g. a long
+        // paste). Map it now, before the reservation key changes.
+        let provisional_caret = (staged && self.pending_ime_viewport_anchor.is_none()).then(|| {
+            self.live_preview
+                .display_caret_offset(&self.session)
+                .unwrap_or_else(|| self.session.selections().primary().head.offset.to_usize())
+        });
         host_phase!("widget_sync", {
             self.sync_image_widgets();
             self.sync_math_widgets();
@@ -1231,12 +1240,17 @@ impl WindowState {
         }
         // Even if every widget preceded the edit, the staged text is still unpublished.
         if staged || reservations_changed {
-            self.refresh_layout(staged);
+            self.refresh_layout(staged, provisional_caret.filter(|_| reservations_changed));
         }
     }
 
-    fn refresh_layout(&mut self, staged: bool) {
+    fn refresh_layout(&mut self, staged: bool, provisional_caret: Option<usize>) {
         let _native_scope = host_scope!("layout_refresh");
+        let provisional = provisional_caret.and_then(|offset| {
+            self.live_preview
+                .display_text()
+                .map(|text| ProvisionalCaret::capture(&self.text_buffer, text, offset))
+        });
         let scroll_before = self.text_buffer.scroll();
         let ime_viewport_anchor = self.pending_ime_viewport_anchor.take();
         let history_viewport_anchor = self.pending_history_viewport_anchor.take();
@@ -1414,29 +1428,24 @@ impl WindowState {
 
         if self.ensure_caret_visible {
             let _scope = host_scope!("caret_visibility");
-            let caret_is_visible = self.text_buffer.cursor_position(&cursor).is_some();
-            if !caret_is_visible {
-                if cursor.line < self.text_buffer.lines.len() {
-                    self.text_buffer
-                        .shape_until_cursor(&mut self.font_system, cursor, false);
-                } else {
-                    eprintln!(
-                        "[mdedit-ime-lab] invalid display cursor line={} buffer_lines={} display_len={}; preserving visible scroll",
-                        cursor.line,
-                        self.text_buffer.lines.len(),
-                        self.display_text.len(),
-                    );
-                }
-            }
+            follow_layout_caret(
+                &mut self.text_buffer,
+                &mut self.font_system,
+                cursor,
+                self.display_text.len(),
+            );
             self.ensure_caret_visible = false;
         }
 
         {
             let _scope = host_scope!("caret_geometry_refresh");
-            if let Some((x, top, height)) = self.text_buffer.layout_runs().find_map(|run| {
-                run.cursor_position(&cursor)
-                    .map(|x| (x, run.line_top, run.line_height))
-            }) {
+            if let Some((x, top, height)) = visible_caret_geometry(&self.text_buffer, cursor)
+                .or_else(|| {
+                    provisional
+                        .as_ref()?
+                        .geometry(&self.text_buffer, &mut self.font_system)
+                })
+            {
                 self.caret_xy = (x, top);
                 self.caret_height = height;
             }
@@ -2913,23 +2922,121 @@ fn history_viewport_anchor(
     (!history_action_should_follow_caret(before, after)).then_some(ImeViewportAnchor { scroll })
 }
 
-/// IME commits shift absolute widget source ranges. Publishing the new projection
-/// with the previous ranges would remove virtual rows, only to reinsert them
-/// immediately afterwards. Stage just the projection; the existing widget pass
-/// then resolves dimensions for the new revision before the one visible layout.
+fn follow_layout_caret(
+    buffer: &mut Buffer,
+    fonts: &mut FontSystem,
+    cursor: CosmicCursor,
+    display_len: usize,
+) {
+    let caret_is_visible = buffer.cursor_position(&cursor).is_some();
+    if !caret_is_visible {
+        if cursor.line < buffer.lines.len() {
+            buffer.shape_until_cursor(fonts, cursor, false);
+        } else {
+            eprintln!(
+                "[mdedit-ime-lab] invalid display cursor line={} buffer_lines={} display_len={}; preserving visible scroll",
+                cursor.line,
+                buffer.lines.len(),
+                display_len,
+            );
+        }
+    }
+}
+
+fn visible_caret_geometry(buffer: &Buffer, cursor: CosmicCursor) -> Option<(f32, f32, f32)> {
+    buffer.layout_runs().find_map(|run| {
+        run.cursor_position(&cursor)
+            .map(|x| (x, run.line_top, run.line_height))
+    })
+}
+
+/// In the old two-layout route the provisional pass followed the caret and
+/// the final widget pass restored the viewport. If that hid the caret, the
+/// native IME area retained its first coordinates. Replay just this rare
+/// lookup in isolation, never exposing the provisional rows or scroll.
+struct ProvisionalCaret {
+    text: String,
+    cursor: CosmicCursor,
+    scroll: Scroll,
+}
+
+impl ProvisionalCaret {
+    fn capture(buffer: &Buffer, text: &str, offset: usize) -> Self {
+        let mut scroll = buffer.scroll();
+        let mut cursor = display_offset_to_cursor(text, offset);
+        // Every ordinary LF row has at least one fixed-height line, even
+        // when wrapped. Include a viewport of context at both ends for
+        // scroll clamping and two partly visible lines. Keep the whole
+        // interval if the edit moves the caret far from the viewport.
+        let height = buffer.size().1.unwrap_or(f32::INFINITY);
+        let rows =
+            ((height + scroll.vertical.abs()) / buffer.metrics().line_height).ceil() as usize;
+        let context = rows.saturating_add(2);
+        let first = scroll.line.min(cursor.line).saturating_sub(context);
+        let last = scroll.line.max(cursor.line).saturating_add(context);
+        let mut pivot = offset.min(text.len());
+        while !text.is_char_boundary(pivot) {
+            pivot -= 1;
+        }
+        let start = text[..pivot]
+            .rmatch_indices('\n')
+            .nth(cursor.line - first)
+            .map_or(0, |(i, _)| i + 1);
+        let end = text[pivot..]
+            .match_indices('\n')
+            .nth(last - cursor.line)
+            .map_or(text.len(), |(i, _)| pivot + i + 1);
+        scroll.line -= first;
+        cursor.line -= first;
+        Self {
+            text: text[start..end].to_owned(),
+            cursor,
+            scroll,
+        }
+    }
+
+    fn geometry(&self, shown: &Buffer, fonts: &mut FontSystem) -> Option<(f32, f32, f32)> {
+        let mut buffer = Buffer::new(fonts, shown.metrics());
+        let (width, height) = shown.size();
+        buffer.set_size(width, height);
+        buffer.set_wrap(shown.wrap());
+        let normal = Attrs::new()
+            .family(Family::SansSerif)
+            .color(Color::rgb(210, 214, 220));
+        rebuild_buffer_text(&mut buffer, &self.text, None, &normal, &normal);
+        buffer.set_scroll(self.scroll);
+        buffer.shape_until_scroll(fonts, false);
+        follow_layout_caret(&mut buffer, fonts, self.cursor, self.text.len());
+        visible_caret_geometry(&buffer, self.cursor)
+    }
+}
+
+/// Edits shift absolute widget source ranges. Do not publish the intermediate
+/// display that drops virtual rows and then immediately restores them. Keep
+/// same-revision reflow (including async dimensions), manual scrolling and
+/// history with unchanged selection on their original paths.
 fn stage_widget_projection(
     preview: &mut LivePreviewState,
     session: &EditorSession,
     ime_anchor: Option<ImeViewportAnchor>,
+    follow_caret: bool,
 ) -> bool {
-    if ime_anchor.is_none() || !preview.has_prior_revision_reservations(session) {
+    // Preserve the original Phase 8 capture protocol and stage counters.
+    #[cfg(feature = "native-host-profiling")]
+    if ime_anchor.is_none() && native_profile::capture_mapping_enabled() {
+        return false;
+    }
+    if (ime_anchor.is_none() && (!follow_caret || session.composition().is_some()))
+        || !preview.has_prior_revision_reservations(session)
+    {
         return false;
     }
     let _native_scope = host_scope!("layout_refresh");
     if let Err(error) = host_phase!("live_refresh", preview.refresh(session)) {
-        // refresh invalidates both caches on failure. The following widget pass
-        // clears stale ranges, then the normal layout retries or displays raw text.
+        // Both caches have been invalidated. On IME the widget pass clears
+        // stale ranges; ordinary actions retry via their original route.
         eprintln!("[mdedit-ime-lab] live preview projection error: {error}");
+        return ime_anchor.is_some();
     }
     true
 }
@@ -4845,6 +4952,244 @@ mod tests {
         assert!(run.line_height > 0.0);
     }
 
+    fn reserve_fixture_widgets(
+        preview: &mut LivePreviewState,
+        session: &EditorSession,
+        image_rows: usize,
+    ) -> bool {
+        let source = session.document().text();
+        let reservations = preview
+            .widgets(session)
+            .iter()
+            .filter_map(|widget| {
+                let range = widget.source_range();
+                let rows = if widget.table().is_some() {
+                    table_reservation_extra_lines(&source, range)?
+                } else if widget.callout().is_some() {
+                    source_range_newline_count(&source, range)?
+                } else {
+                    widget.image()?;
+                    image_rows
+                };
+                (rows > 0).then(|| {
+                    WidgetBlockReservation::new(range, u16::try_from(rows).unwrap_or(u16::MAX))
+                })
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(reservations.len(), 2 + usize::from(image_rows > 0));
+        preview.set_widget_reservations(reservations)
+    }
+
+    #[test]
+    fn ordinary_edits_publish_only_final_reserved_rows() {
+        let source = concat!(
+            "Intro\r\n\r\nPlain **bold** 한글🙂\r\n\r\n",
+            "> [!note] Title\r\n> body\r\n\r\n",
+            "| A | B |\r\n| - | - |\r\n| 1 | 2 |\r\n\r\n",
+            "![alt](local.png)\r\n\r\ntail\r\n",
+        );
+        let mut session = EditorSession::new(source).unwrap();
+        session.set_caret(Anchor::new(
+            TextSize::try_from_usize(source.find("**bold**").unwrap()).unwrap(),
+            Affinity::After,
+        ));
+        let mut fonts = FontSystem::new();
+        let attrs = Attrs::new().family(Family::SansSerif);
+        let mut legacy = LivePreviewState::new();
+        let mut candidate = LivePreviewState::new();
+        for preview in [&mut legacy, &mut candidate] {
+            preview.refresh(&session).unwrap();
+            assert!(reserve_fixture_widgets(preview, &session, 3));
+            preview.refresh(&session).unwrap();
+        }
+
+        for (name, edit, rebuilds) in [
+            ("type", EditorInput::InsertText("x".into()), 0),
+            ("delete", EditorInput::Delete(DeleteDirection::Backward), 0),
+            ("paste", EditorInput::InsertText("日中\r\ncopy".into()), 1),
+            ("undo", EditorInput::Undo, 1),
+            ("redo", EditorInput::Redo, 1),
+            (
+                "long paste",
+                EditorInput::InsertText("여러 줄 wrapped text 日中\r\n".repeat(24)),
+                2,
+            ),
+        ] {
+            let before = session.selections().clone();
+            session.handle(edit).unwrap();
+            assert!(history_action_should_follow_caret(
+                &before,
+                session.selections()
+            ));
+            let mut counts = [0, 0];
+            let mut results = Vec::new();
+            for (index, state) in [&mut legacy, &mut candidate].into_iter().enumerate() {
+                assert!(state.widgets(&session).is_empty(), "stale widgets");
+                let mut text = state.display_text().unwrap().to_owned();
+                let mut buffer = Buffer::new(&mut fonts, Metrics::new(FONT_SIZE, LINE_HEIGHT));
+                buffer.set_size(Some(420.0), Some(LINE_HEIGHT * 5.0));
+                buffer.set_wrap(Wrap::Word);
+                rebuild_buffer_text(&mut buffer, &text, None, &attrs, &attrs);
+                let scroll = Scroll::new(1, 4.0, 0.0);
+                buffer.set_scroll(scroll);
+                buffer.shape_until_scroll(&mut fonts, false);
+
+                let mut publish =
+                    |state: &mut LivePreviewState, anchor: Option<ImeViewportAnchor>| {
+                        state.refresh(&session).unwrap();
+                        let next = state.display_text().unwrap();
+                        if sync_changed_display_lines(
+                            &mut buffer,
+                            &text,
+                            None,
+                            next,
+                            None,
+                            &attrs,
+                            &attrs,
+                        )
+                        .is_none()
+                        {
+                            counts[index] += 1;
+                            rebuild_buffer_text(&mut buffer, next, None, &attrs, &attrs);
+                            buffer.set_scroll(scroll);
+                        }
+                        next.clone_into(&mut text);
+                        buffer.shape_until_scroll(&mut fonts, false);
+                        let cursor = display_offset_to_cursor(
+                            next,
+                            state.display_caret_offset(&session).unwrap(),
+                        );
+                        let mut follow = true;
+                        if let Some(anchor) = anchor {
+                            restore_viewport_anchor(&mut buffer, &mut fonts, anchor, &mut follow);
+                        }
+                        if follow && buffer.cursor_position(&cursor).is_none() {
+                            buffer.shape_until_cursor(&mut fonts, cursor, false);
+                        }
+                        buffer.layout_runs().find_map(|run| {
+                            run.cursor_position(&cursor)
+                                .map(|x| (x, run.line_top, run.line_height))
+                        })
+                    };
+                let staged = index == 1 && stage_widget_projection(state, &session, None, true);
+                let mut old_geometry = None;
+                if !staged {
+                    old_geometry = publish(state, None);
+                }
+                let provisional = staged.then(|| {
+                    (
+                        state.display_text().unwrap().to_owned(),
+                        state.display_caret_offset(&session).unwrap(),
+                    )
+                });
+                assert!(reserve_fixture_widgets(state, &session, 3));
+                let anchor = layout_viewport_anchor(
+                    staged,
+                    None,
+                    None,
+                    widget_reservation_viewport_anchor(scroll, true),
+                );
+                let final_geometry = publish(state, anchor);
+                assert_eq!(final_geometry.is_none(), name == "long paste");
+                let geometry = final_geometry
+                    .or(old_geometry)
+                    .or_else(|| {
+                        let (text, offset) = provisional?;
+                        counts[index] += 1;
+                        ProvisionalCaret::capture(&buffer, &text, offset)
+                            .geometry(&buffer, &mut fonts)
+                    })
+                    .unwrap();
+                assert_eq!(buffer.scroll(), scroll);
+                results.push((geometry, buffer));
+            }
+            assert_eq!(counts, [2, rebuilds], "{name}");
+            assert_eq!(candidate.display_text(), legacy.display_text());
+            assert_eq!(candidate.widgets(&session), legacy.widgets(&session));
+            assert_eq!(
+                candidate.display_caret_offset(&session),
+                legacy.display_caret_offset(&session)
+            );
+            assert_eq!(
+                accessibility_display_selection(&candidate, &session),
+                accessibility_display_selection(&legacy, &session)
+            );
+            let [(old_caret, old), (new_caret, new)] = results.as_slice() else {
+                unreachable!()
+            };
+            assert_eq!(old_caret, new_caret);
+            assert_eq!(old.lines.len(), new.lines.len());
+            for (a, b) in old.lines.iter().zip(&new.lines) {
+                assert_eq!(a.text(), b.text());
+                assert_eq!(a.ending(), b.ending());
+                assert_eq!(a.attrs_list(), b.attrs_list());
+            }
+        }
+    }
+
+    #[test]
+    fn provisional_geometry_matches_full_buffer_across_wrapping_and_scroll_clamps() {
+        let text = "short\r\n\nlong wrapped 句子 text long words 한글🙂 repeated words here\r\n"
+            .repeat(100);
+        let mut fonts = FontSystem::new();
+        let attrs = Attrs::new().family(Family::SansSerif);
+        let mut buffer = Buffer::new(&mut fonts, Metrics::new(FONT_SIZE, LINE_HEIGHT));
+        buffer.set_size(Some(106.0), Some(LINE_HEIGHT * 4.25));
+        buffer.set_wrap(Wrap::Word);
+        rebuild_buffer_text(&mut buffer, &text, None, &attrs, &attrs);
+        for (row, offset) in text
+            .match_indices("🙂")
+            .enumerate()
+            .map(|(i, (n, _))| (i * 3, n))
+        {
+            for line in [row.saturating_sub(12), row, row + 2, row + 12] {
+                let scroll = Scroll::new(line, 7.0, 0.0);
+                buffer.set_scroll(scroll);
+                let provisional = ProvisionalCaret::capture(&buffer, &text, offset);
+                assert!(provisional.text.len() < text.len() / 4);
+                buffer.shape_until_scroll(&mut fonts, false);
+                let cursor = display_offset_to_cursor(&text, offset);
+                follow_layout_caret(&mut buffer, &mut fonts, cursor, text.len());
+                let expected = visible_caret_geometry(&buffer, cursor);
+                assert_eq!(
+                    provisional.geometry(&buffer, &mut fonts),
+                    expected,
+                    "line={line} row={row}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn ordinary_staging_requires_changed_revision_reservations_and_caret_follow() {
+        let source = "![alt](img.png)\n\ntail";
+        let mut session = EditorSession::new(source).unwrap();
+        let mut state = LivePreviewState::new();
+        session.set_caret(Anchor::new(
+            TextSize::try_from_usize(source.len()).unwrap(),
+            Affinity::After,
+        ));
+        state.refresh(&session).unwrap();
+        session.handle(EditorInput::InsertText("a".into())).unwrap();
+        assert!(!stage_widget_projection(&mut state, &session, None, true));
+        state.refresh(&session).unwrap();
+        let range = state.widgets(&session)[0].source_range();
+        let reserve = || vec![WidgetBlockReservation::new(range, 3)];
+        // An asynchronous image completing does not change source revision.
+        assert!(state.set_widget_reservations(reserve()));
+        assert!(!stage_widget_projection(&mut state, &session, None, true));
+        state.refresh(&session).unwrap();
+        session.handle(EditorInput::InsertText("b".into())).unwrap();
+        // Manual scrolling or history with preserved selection has no caret follow.
+        assert!(!stage_widget_projection(&mut state, &session, None, false));
+        assert!(stage_widget_projection(&mut state, &session, None, true));
+        assert!(!state.set_widget_reservations(reserve()));
+        assert!(!state.refresh(&session).unwrap().changed());
+        assert!(state.display_text().unwrap().ends_with("tailab"));
+        assert!(layout_viewport_anchor(true, None, None, None).is_none());
+        assert!(!stage_widget_projection(&mut state, &session, None, true));
+    }
+
     #[test]
     fn ime_commit_before_reserved_widgets_publishes_only_final_rows() {
         let source = concat!(
@@ -4867,34 +5212,6 @@ mod tests {
             })
             .unwrap();
 
-        fn reserve(
-            preview: &mut LivePreviewState,
-            session: &EditorSession,
-            image_rows: usize,
-        ) -> bool {
-            let source = session.document().text();
-            let reservations = preview
-                .widgets(session)
-                .iter()
-                .filter_map(|widget| {
-                    let range = widget.source_range();
-                    let rows = if widget.table().is_some() {
-                        table_reservation_extra_lines(&source, range)?
-                    } else if widget.callout().is_some() {
-                        source_range_newline_count(&source, range)?
-                    } else {
-                        widget.image()?;
-                        image_rows
-                    };
-                    (rows > 0).then(|| {
-                        WidgetBlockReservation::new(range, u16::try_from(rows).unwrap_or(u16::MAX))
-                    })
-                })
-                .collect::<Vec<_>>();
-            assert_eq!(reservations.len(), 2 + usize::from(image_rows > 0));
-            preview.set_widget_reservations(reservations)
-        }
-
         let mut fonts = FontSystem::new();
         let normal = Attrs::new().family(Family::SansSerif);
         let preedit = normal.clone().color(Color::rgb(255, 214, 102));
@@ -4902,7 +5219,7 @@ mod tests {
         let mut staged = LivePreviewState::new();
         for state in [&mut original, &mut staged] {
             state.refresh(&session).unwrap();
-            assert!(reserve(state, &session, 0));
+            assert!(reserve_fixture_widgets(state, &session, 0));
             state.refresh(&session).unwrap();
         }
         let mut buffer = Buffer::new(&mut fonts, Metrics::new(FONT_SIZE, LINE_HEIGHT));
@@ -4946,11 +5263,16 @@ mod tests {
                 buffer.scroll()
             };
             let deferred = index == 1
-                && stage_widget_projection(state, &session, Some(ImeViewportAnchor { scroll }));
+                && stage_widget_projection(
+                    state,
+                    &session,
+                    Some(ImeViewportAnchor { scroll }),
+                    false,
+                );
             if !deferred {
                 assert_ne!(publish(state), scroll);
             }
-            assert!(reserve(state, &session, 0));
+            assert!(reserve_fixture_widgets(state, &session, 0));
             publish(state);
             let anchor = layout_viewport_anchor(
                 deferred,
@@ -5033,9 +5355,9 @@ mod tests {
         ] {
             session.handle(input).unwrap();
             for state in [&mut original, &mut staged] {
-                assert!(!stage_widget_projection(state, &session, None));
+                assert!(!stage_widget_projection(state, &session, None, false));
                 state.refresh(&session).unwrap();
-                assert!(reserve(state, &session, rows));
+                assert!(reserve_fixture_widgets(state, &session, rows));
                 state.refresh(&session).unwrap();
             }
             assert_eq!(staged.display_text(), original.display_text());
@@ -5077,11 +5399,11 @@ mod tests {
                 selection: None,
             })
             .unwrap();
-        assert!(!stage_widget_projection(&mut state, &session, ime));
+        assert!(!stage_widget_projection(&mut state, &session, ime, false));
         state.refresh(&session).unwrap();
         session.handle(EditorInput::ImeCommit("마".into())).unwrap();
-        assert!(!stage_widget_projection(&mut state, &session, None));
-        assert!(stage_widget_projection(&mut state, &session, ime));
+        assert!(!stage_widget_projection(&mut state, &session, None, false));
+        assert!(stage_widget_projection(&mut state, &session, ime, false));
         assert!(!state.set_widget_reservations(reserve()));
         assert!(!state.refresh(&session).unwrap().changed());
         assert!(state.display_text().unwrap().ends_with("tail마"));
