@@ -1,7 +1,9 @@
+use std::sync::{Arc, Weak};
+
 use mdedit_core::TextSize;
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::{ProjectedSize, Projection, ProjectionBias};
+use crate::{ProjectedSize, Projection, ProjectionBias, ProjectionStatus};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CaretDirection {
@@ -46,12 +48,100 @@ impl ProjectedCaretStop {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct ProjectedCaretStops {
+    owner: Weak<Projection>,
     stops: Vec<ProjectedCaretStop>,
 }
 
+impl PartialEq for ProjectedCaretStops {
+    fn eq(&self, other: &Self) -> bool {
+        self.stops == other.stops
+    }
+}
+
+impl Eq for ProjectedCaretStops {}
+
 impl ProjectedCaretStops {
+    /// Bind stops to the exact immutable projection for a later local refresh.
+    /// The old frame is never retained. An unbound or expired input, raw
+    /// fallback, wide change or unproven map uses the full constructor.
+    #[must_use]
+    pub fn from_shared_projection(projection: &Arc<Projection>, previous: Option<&Self>) -> Self {
+        let mut current = previous
+            .and_then(|prior| prior.updated_stops(projection))
+            .map_or_else(
+                || Self::from_projection(projection),
+                |stops| Self {
+                    stops,
+                    owner: Weak::new(),
+                },
+            );
+        current.owner = Arc::downgrade(projection);
+        current
+    }
+
+    fn updated_stops(&self, next: &Projection) -> Option<Vec<ProjectedCaretStop>> {
+        let old = self.owner.upgrade()?;
+        if old.status() != ProjectionStatus::Projected
+            || next.status() != ProjectionStatus::Projected
+        {
+            return None;
+        }
+        let (start, suffix) = shared_line_edges(old.text(), next.text())?;
+        if !prefix_spans(&old, start).eq(prefix_spans(next, start))
+            || !suffix_spans(&old, suffix).eq(suffix_spans(next, suffix))
+        {
+            return None;
+        }
+
+        // Recompute both edges too: a delimiter at either boundary may have
+        // changed one source bias even if all adjacent text is identical.
+        let old_end = old.text().len() - suffix;
+        let end = next.text().len() - suffix;
+        let left = self
+            .stops
+            .partition_point(|s| s.projected.to_usize() < start);
+        let right = self
+            .stops
+            .partition_point(|s| s.projected.to_usize() <= old_end);
+        let edited = &next.text()[start..end];
+        let positions = std::iter::once(start)
+            .chain(
+                edited
+                    .grapheme_indices(true)
+                    .map(|(i, g)| start + i + g.len()),
+            )
+            .map(|i| ProjectedSize::new(u32::try_from(i).expect("inside projection")));
+        let middle: Vec<_> = next
+            .map()
+            .projected_source_boundaries(positions)
+            .map(
+                |(projected, source_before, source_after)| ProjectedCaretStop {
+                    projected,
+                    source_before,
+                    source_after,
+                },
+            )
+            .collect();
+        let tail = &self.stops[right..];
+        let mut stops = Vec::with_capacity(left + middle.len() + tail.len());
+        stops.extend_from_slice(&self.stops[..left]);
+        stops.extend_from_slice(&middle);
+        let old_display = old.map().projected_len().get();
+        let new_display = next.map().projected_len().get();
+        let old_source = old.source_len().get();
+        let new_source = next.source_len().get();
+        stops.extend(tail.iter().map(|s| ProjectedCaretStop {
+            projected: ProjectedSize::new(new_display - (old_display - s.projected.get())),
+            source_before: TextSize::new(new_source - (old_source - s.source_before.get())),
+            source_after: TextSize::new(new_source - (old_source - s.source_after.get())),
+        }));
+        #[cfg(feature = "cost-profiling")]
+        crate::cost_profile::record_grapheme(edited.len(), stops.len());
+        Some(stops)
+    }
+
     #[must_use]
     pub fn from_projection(projection: &Projection) -> Self {
         // Grapheme ends are already strictly increasing; keep no boundary
@@ -80,6 +170,7 @@ impl ProjectedCaretStops {
         if crate::cost_profile::is_baseline() {
             return Self {
                 stops: mapped.collect(),
+                owner: Weak::new(),
             };
         }
         #[cfg(feature = "cost-profiling")]
@@ -118,7 +209,10 @@ impl ProjectedCaretStops {
                 stops.shrink_to_fit();
             }
         }
-        Self { stops }
+        Self {
+            stops,
+            owner: Weak::new(),
+        }
     }
 
     #[must_use]
@@ -196,6 +290,81 @@ impl ProjectedCaretStops {
             },
         }
     }
+}
+
+// LF ends a grapheme (including CRLF) and resets all cross-character context.
+// Equal bytes through the left LF and AFTER the right LF therefore guarantee
+// reusable graphemes on either side. Compare blocks rather than decoding UTF-8;
+// only the LF fences, never a block boundary, are used to slice strings.
+fn shared_line_edges(old: &str, new: &str) -> Option<(usize, usize)> {
+    const BLOCK: usize = 128;
+    const MAX_EDIT: usize = 4096;
+    let old = old.as_bytes();
+    let new = new.as_bytes();
+    if old.len().min(new.len()) < MAX_EDIT || old.len().abs_diff(new.len()) > MAX_EDIT {
+        return None;
+    }
+    let matching = old
+        .chunks_exact(BLOCK)
+        .zip(new.chunks_exact(BLOCK))
+        .take_while(|(a, b)| a == b)
+        .count()
+        * BLOCK;
+    // No fence within the budget means a full rebuild, even on very long
+    // lines. Do not scan those lines a second time looking for a distant LF.
+    let prefix = match old[..matching]
+        .iter()
+        .rev()
+        .take(MAX_EDIT)
+        .position(|&b| b == b'\n')
+    {
+        Some(distance) => matching - distance,
+        None if matching <= MAX_EDIT => 0,
+        None => return None,
+    };
+    let matching = old[prefix..]
+        .rchunks_exact(BLOCK)
+        .zip(new[prefix..].rchunks_exact(BLOCK))
+        .take_while(|(a, b)| a == b)
+        .count()
+        * BLOCK;
+    let suffix = old[old.len() - matching..]
+        .iter()
+        .take(MAX_EDIT)
+        .position(|&b| b == b'\n')
+        .map_or(0, |i| matching - i - 1);
+    (old.len().max(new.len()) - prefix - suffix <= MAX_EDIT && prefix + suffix > 0)
+        .then_some((prefix, suffix))
+}
+
+// The map is piecewise linear with unit slope. Before the edit each stop is
+// determined by the visible span starts (including jumps at shared edges).
+// After it, compare ends relative to EOF, proving both source biases shift by
+// the source length delta even when that differs from the display delta.
+fn prefix_spans(
+    p: &Projection,
+    prefix: usize,
+) -> impl Iterator<Item = (ProjectedSize, TextSize)> + '_ {
+    p.map()
+        .visible_spans()
+        .iter()
+        .take_while(move |span| span.projected_range().start().to_usize() < prefix)
+        .map(|span| (span.projected_range().start(), span.source_range().start()))
+}
+
+fn suffix_spans(p: &Projection, suffix: usize) -> impl Iterator<Item = (usize, u32)> + '_ {
+    let len = p.text().len();
+    p.map()
+        .visible_spans()
+        .iter()
+        .rev()
+        .take_while(move |span| span.projected_range().end().to_usize() > len - suffix)
+        .map(move |span| {
+            (
+                len - span.projected_range().end().to_usize(),
+                p.source_len().get() - span.source_range().end().get(),
+            )
+        })
 }
 
 #[cfg(test)]
@@ -362,5 +531,125 @@ mod tests {
                 .projected(),
             ProjectedSize::new(3)
         );
+    }
+
+    #[test]
+    fn local_edits_preserve_fresh_graphemes_and_both_source_biases() {
+        let pad = "Plain **bold** 한글 👨‍👩‍👧‍👦\r\n\r\n# Heading\n\n".repeat(60);
+        for (old, new) in [
+            ("Plain **bold**", "Plain 한**bold**"),
+            ("ㄱㅏ", "가"),
+            ("가", "각"),
+            ("a", "a\u{301}"),
+            ("👩👩", "👩‍👩"),
+            ("🇰🇷🇯🇵", "🇰🇷🇯🇵🇺🇸"),
+            ("a\nb", "a\r\nb"),
+            ("a\r\nb", "ab"),
+            ("abc", "مرحبا **한글** שלום"),
+            ("# Heading", "**Heading**"),
+            ("**bold**", "bold"),
+            ("[title](link.md)", "[other](url.md)"),
+            ("", "**x**\n\n"),
+        ] {
+            let before = projection(
+                &format!("{pad}{old}\n\n{pad}"),
+                RevealPolicy::ConcealInactive,
+            );
+            let after = projection(
+                &format!("{pad}{new}\n\n{pad}"),
+                RevealPolicy::ConcealInactive,
+            );
+            let before = Arc::new(before);
+            let after = Arc::new(after);
+            let stops = ProjectedCaretStops::from_shared_projection(&before, None);
+            if before.text() != after.text() {
+                assert!(stops.updated_stops(&after).is_some(), "{old} -> {new}");
+            }
+            let actual = ProjectedCaretStops::from_shared_projection(&after, Some(&stops));
+            let full = ProjectedCaretStops::from_projection(&after);
+            assert_eq!(actual, full, "{old} -> {new}");
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "cost-profiling")]
+    fn local_hangul_resegments_only_the_changed_display_window() {
+        let pad = "Plain **bold** 한글\r\n\r\n".repeat(250);
+        let before = projection(
+            &format!("{pad}Plain **bold**\r\n\r\n{pad}"),
+            RevealPolicy::ConcealInactive,
+        );
+        let after = projection(
+            &format!("{pad}Plain 한**bold**\r\n\r\n{pad}"),
+            RevealPolicy::ConcealInactive,
+        );
+        let before = Arc::new(before);
+        let after = Arc::new(after);
+        let stops = ProjectedCaretStops::from_shared_projection(&before, None);
+        let start = crate::cost_profile::work_snapshot();
+        let actual = ProjectedCaretStops::from_shared_projection(&after, Some(&stops));
+        let stats = crate::cost_profile::work_snapshot()
+            .checked_delta_since(start)
+            .unwrap();
+        assert_eq!(actual, ProjectedCaretStops::from_projection(&after));
+        assert!(
+            stats.grapheme_bytes > 0 && stats.grapheme_bytes < 1024,
+            "{stats:?}"
+        );
+    }
+
+    #[test]
+    fn weak_owner_does_not_pin_or_reassign_stops_to_another_document() {
+        let pad = "a 한글🙂\n".repeat(450);
+        let old = Arc::new(projection(
+            &format!("한\n{pad}"),
+            RevealPolicy::SourceVisible,
+        ));
+        let other = Arc::new(projection(
+            &format!("abc\n{pad}"),
+            RevealPolicy::SourceVisible,
+        ));
+        assert_eq!(old.source_len(), other.source_len());
+        assert_eq!(old.revision(), other.revision());
+        let unbound = ProjectedCaretStops::from_projection(&old);
+        let stops = ProjectedCaretStops::from_shared_projection(&old, None);
+        assert_eq!(stops, unbound);
+        assert_eq!(Arc::strong_count(&old), 1);
+        assert!(unbound.updated_stops(&other).is_none());
+        assert!(stops.updated_stops(&other).is_some());
+        drop(old);
+        assert!(stops.updated_stops(&other).is_none());
+        assert_eq!(
+            ProjectedCaretStops::from_shared_projection(&other, Some(&stops)),
+            ProjectedCaretStops::from_projection(&other)
+        );
+    }
+
+    #[test]
+    fn equal_visible_text_does_not_certify_old_concealment_or_bias() {
+        let pad = "Plain text.\n\n".repeat(400);
+        let old = Arc::new(projection(
+            &format!("**bold**\n\n{pad}"),
+            RevealPolicy::ConcealInactive,
+        ));
+        let new = Arc::new(projection(
+            &format!("bold\n\n{pad}"),
+            RevealPolicy::ConcealInactive,
+        ));
+        assert_eq!(old.text(), new.text());
+        let stops = ProjectedCaretStops::from_shared_projection(&old, None);
+        assert!(stops.updated_stops(&new).is_none());
+        assert_eq!(
+            ProjectedCaretStops::from_shared_projection(&new, Some(&stops)),
+            ProjectedCaretStops::from_projection(&new)
+        );
+    }
+
+    #[test]
+    fn wide_changes_and_unbroken_lines_use_the_full_path() {
+        let pad = "Plain text.\n\n".repeat(400);
+        assert!(shared_line_edges(&format!("x{pad}"), &format!("{pad}y")).is_none());
+        assert!(shared_line_edges(&"a".repeat(10_000), &"a".repeat(10_001)).is_none());
+        assert!(shared_line_edges("a\nb", "a\nc").is_none());
     }
 }

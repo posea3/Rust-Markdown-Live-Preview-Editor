@@ -292,12 +292,13 @@ impl LivePreviewState {
                 Some(source) => source,
                 None => PreparedSource::build_after(session, &mut self.block_cache, previous)?,
             };
-            let next = LivePreviewFrame::from_source(
+            let next = LivePreviewFrame::from_source_after(
                 session,
                 &source,
                 &self.reservations,
                 self.reservation_key.clone(),
                 self.policy,
+                self.frame.as_ref(),
             )?;
             if matches!(
                 next.projection.status(),
@@ -594,7 +595,10 @@ struct LivePreviewFrame {
     revision: Revision,
     selections: SelectionSet,
     composition: Option<CompositionKey>,
+    #[cfg(feature = "edit-cost-profiling")]
     projection: Projection,
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    projection: Arc<Projection>,
     stops: ProjectedCaretStops,
     display_text: String,
     reservations: Vec<WidgetBlockReservation>,
@@ -807,6 +811,17 @@ impl LivePreviewFrame {
         reservation_key: Arc<()>,
         policy: Policy,
     ) -> Result<Self, String> {
+        Self::from_source_after(session, source, reservations, reservation_key, policy, None)
+    }
+
+    fn from_source_after(
+        session: &EditorSession,
+        source: &PreparedSource,
+        reservations: &[WidgetBlockReservation],
+        reservation_key: Arc<()>,
+        policy: Policy,
+        _previous: Option<&Self>,
+    ) -> Result<Self, String> {
         if !source.matches(session) {
             return Err("prepared source is stale or unavailable".into());
         }
@@ -840,10 +855,22 @@ impl LivePreviewFrame {
             )
         )
         .map_err(|error| format!("live projection failed: {error}"))?;
-        let stops = host_phase!(
-            "caret_stops",
-            ProjectedCaretStops::from_projection(&projection)
-        );
+        #[cfg(not(feature = "edit-cost-profiling"))]
+        let projection = Arc::new(projection);
+        let stops = host_phase!("caret_stops", {
+            #[cfg(feature = "edit-cost-profiling")]
+            {
+                // The archived allocator comparisons count complete stop construction.
+                ProjectedCaretStops::from_projection(&projection)
+            }
+            #[cfg(not(feature = "edit-cost-profiling"))]
+            {
+                ProjectedCaretStops::from_shared_projection(
+                    &projection,
+                    _previous.map(|frame| &frame.stops),
+                )
+            }
+        });
 
         let display_text = edit_phase!("frame_copy", {
             // update_composition_overlay starts from the projection below;

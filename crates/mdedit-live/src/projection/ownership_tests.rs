@@ -114,7 +114,7 @@ fn any_container_matches_all_small_range_subsets_and_extreme_endpoints() {
         if let Some(first) = ranges.first().copied() {
             ranges.push(first);
         }
-        let index = ContainmentSet::new(ranges.iter().copied());
+        let mut index = ContainmentSet::new(ranges.iter().copied());
         for start in 0..=5 {
             for end in start..=5 {
                 let query = range(start, end);
@@ -127,7 +127,7 @@ fn any_container_matches_all_small_range_subsets_and_extreme_endpoints() {
         }
     }
     let ranges = [range(0, 0), range(3, u32::MAX), range(u32::MAX, u32::MAX)];
-    let index = ContainmentSet::new(ranges);
+    let mut index = ContainmentSet::new(ranges);
     for query in [
         range(0, 0),
         range(0, 1),
@@ -311,6 +311,92 @@ fn parsed_owners_and_complete_projections_match_frozen_parent_reference() {
                 };
                 assert_eq!(actual.status(), expected_status);
                 assert_eq!(document.text(), source);
+            }
+        }
+    }
+}
+
+#[test]
+fn disjoint_owner_queries_use_one_binary_search_but_touching_points_keep_ties() {
+    // Adjacent siblings both contain the shared *point*, but never a byte on both sides.
+    let nodes = (0..4096)
+        .map(|i| SyntaxNode::new(SyntaxKind::Strong, range(i * 2, i * 2 + 2)))
+        .collect::<Vec<_>>();
+    let lookup = OwnerLookup::from_entries(nodes.iter().map(|node| (node, node.range())).collect());
+    for (i, node) in nodes.iter().enumerate().skip(1) {
+        let start = i as u32 * 2;
+        let (actual, visits) = lookup.query_with_visits(SyntaxKind::Strong, node.range());
+        assert!(std::ptr::eq(actual.unwrap(), node));
+        assert!(visits <= 14, "one binary search expected, visited {visits}");
+        let shared = lookup.smallest_containing(SyntaxKind::Strong, range(start, start));
+        assert!(std::ptr::eq(shared.unwrap(), &nodes[i - 1]));
+        assert!(
+            lookup
+                .smallest_containing(SyntaxKind::Strong, range(start - 1, start + 1))
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn edited_projections_match_reference_across_revisions_and_newlines() {
+    use mdedit_core::{Change, ChangeSet, Transaction, TransactionKind};
+    for eol in ["\n", "\r\n"] {
+        let source = "Plain **bold** and *em* [[note]].\n\n- [ ] task\n\n> [!note] Title\n> body **강조**\n\n|a|b|\n|-|-|\n|1|2|\n\n---\n\n".repeat(3).replace('\n', eol);
+        let mut document = Document::new(&source).unwrap();
+        let mut cache = BlockCache::new();
+        let set = mdedit_markdown::obsidian_extension_set();
+        for (needle, inserted) in [
+            ("**bold**", "한"),
+            ("*em*", "글🙂"),
+            ("task", "**강조** "),
+            ("body", "*nested **text*** "),
+            ("---", "# "),
+        ] {
+            let old = document.snapshot();
+            let at = old.text().find(needle).unwrap() as u32;
+            document
+                .apply(Transaction::new(
+                    old.revision(),
+                    ChangeSet::new(vec![Change::new(range(at, at), inserted)]).unwrap(),
+                    TransactionKind::Programmatic,
+                ))
+                .unwrap();
+            let snapshot = document.snapshot();
+            assert_ne!(snapshot.revision(), old.revision());
+            let syntax = PulldownCmarkParser.parse(&snapshot, &MarkdownDialect::obsidian());
+            let blocks = cache.reconcile(&snapshot, &syntax).unwrap();
+            let delimiters = DelimiterResolver.resolve(&snapshot, &syntax).unwrap();
+            let metadata = set.scan(&snapshot, &syntax).unwrap();
+            let end = at + inserted.len() as u32;
+            for context in [
+                RevealContext::new().with_caret(TextSize::new(end)),
+                RevealContext::new().with_composition(range(at, end)),
+                RevealContext::new().with_selection(range(0, end)),
+            ] {
+                let policy = RevealPolicy::ConcealInactive;
+                let actual = Projection::build_with_current_extensions(
+                    &snapshot,
+                    &syntax,
+                    &blocks,
+                    &delimiters,
+                    &metadata,
+                    &set,
+                    policy,
+                    &context,
+                )
+                .unwrap();
+                let expected = ownership_reference::build_reference(
+                    &snapshot,
+                    &syntax,
+                    &blocks,
+                    &delimiters,
+                    Some(&metadata),
+                    policy,
+                    &context,
+                )
+                .unwrap();
+                assert_eq!(actual, expected, "{needle:?} {eol:?} {context:?}");
             }
         }
     }

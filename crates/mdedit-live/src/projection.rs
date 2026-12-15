@@ -685,7 +685,16 @@ impl ProjectionMap {
         }
     }
 
+    #[cfg(test)]
     fn from_concealed(
+        source_len: TextSize,
+        mut concealed: Vec<TextRange>,
+    ) -> Result<Self, ProjectionBuildError> {
+        concealed.sort_by_key(|range| (range.start(), range.end()));
+        Self::from_sorted_concealed(source_len, concealed)
+    }
+
+    fn from_sorted_concealed(
         source_len: TextSize,
         concealed: Vec<TextRange>,
     ) -> Result<Self, ProjectionBuildError> {
@@ -770,6 +779,10 @@ impl ProjectionMap {
         let index = self
             .visible_spans
             .partition_point(|span| span.source_range.end() < source);
+        self.project_source_at(source, index)
+    }
+
+    fn project_source_at(&self, source: TextSize, index: usize) -> Option<ProjectedSize> {
         let Some(span) = self.visible_spans.get(index) else {
             return Some(self.projected_len);
         };
@@ -863,6 +876,7 @@ impl ProjectionMap {
         })
     }
 
+    #[cfg(any(test, feature = "cost-profiling"))]
     fn source_range_to_projected(
         &self,
         source: TextRange,
@@ -873,6 +887,50 @@ impl ProjectionMap {
         let end = self
             .source_to_projected(source.end())
             .ok_or(ProjectionBuildError::SourceRangeOutsideMap(source))?;
+        ProjectedRange::new(start, end)
+    }
+}
+
+/// Most block/style/widget endpoints advance by only a few spans. The
+/// previous partition is a hint, never an ordering requirement. Limit the
+/// scan and use binary search for large jumps and inverted nested ranges.
+fn nearby_partition_point<T>(items: &[T], previous: usize, before: impl Fn(&T) -> bool) -> usize {
+    if previous != 0 && !before(&items[previous - 1]) {
+        return items[..previous].partition_point(before);
+    }
+    let limit = (previous + 8).min(items.len());
+    for (offset, item) in items[previous..limit].iter().enumerate() {
+        if !before(item) {
+            return previous + offset;
+        }
+    }
+    limit + items[limit..].partition_point(before)
+}
+
+struct RangeProjector<'a> {
+    map: &'a ProjectionMap,
+    index: usize,
+}
+
+impl<'a> RangeProjector<'a> {
+    fn new(map: &'a ProjectionMap) -> Self {
+        Self { map, index: 0 }
+    }
+
+    fn endpoint(&mut self, source: TextSize) -> Option<ProjectedSize> {
+        self.index = nearby_partition_point(&self.map.visible_spans, self.index, |span| {
+            span.source_range.end() < source
+        });
+        self.map.project_source_at(source, self.index)
+    }
+
+    fn project(&mut self, source: TextRange) -> Result<ProjectedRange, ProjectionBuildError> {
+        let outside = || ProjectionBuildError::SourceRangeOutsideMap(source);
+        if source.end() > self.map.source_len {
+            return Err(outside());
+        }
+        let start = self.endpoint(source.start()).ok_or_else(outside)?;
+        let end = self.endpoint(source.end()).ok_or_else(outside)?;
         ProjectedRange::new(start, end)
     }
 }
@@ -1054,7 +1112,7 @@ impl Projection {
             });
         }
         projection_stage!(profile, "shadow_filter", || {
-            let shadowed = ContainmentSet::new(widget_candidates.iter().flat_map(|widget| {
+            let mut shadowed = ContainmentSet::new(widget_candidates.iter().flat_map(|widget| {
                 let concealed = (!widget.active).then_some(widget.conceal_range);
                 let owner = matches!(widget.kind, WidgetKind::Callout | WidgetKind::CustomEmbed)
                     .then_some(widget.source_range);
@@ -1064,9 +1122,9 @@ impl Projection {
             structural_padding.retain(|span| !shadowed.contains(span.source_range));
         });
 
-        if projection_stage!(profile, "overlap_check", || {
-            has_overlapping_projection_ranges(&concealed, &structural_padding, &widget_candidates)
-        }) {
+        let Some(omitted_ranges) = projection_stage!(profile, "overlap_check", || {
+            sorted_omissions(&concealed, &structural_padding, &widget_candidates)
+        }) else {
             return Self::raw(
                 document.revision(),
                 syntax.source_len(),
@@ -1075,21 +1133,10 @@ impl Projection {
                 syntax,
                 ProjectionFallbackReason::OverlappingConcealment,
             );
-        }
+        };
 
         let map = projection_stage!(profile, "map", || {
-            let omitted_ranges = concealed
-                .iter()
-                .map(|span| span.source_range)
-                .chain(structural_padding.iter().map(|span| span.source_range))
-                .chain(
-                    widget_candidates
-                        .iter()
-                        .filter(|widget| !widget.active)
-                        .map(|widget| widget.conceal_range),
-                )
-                .collect();
-            ProjectionMap::from_concealed(syntax.source_len(), omitted_ranges)
+            ProjectionMap::from_sorted_concealed(syntax.source_len(), omitted_ranges)
         })?;
         let text = projection_stage!(profile, "materialize", || {
             materialize_projection(&source, map.concealed_ranges())
@@ -1379,24 +1426,18 @@ fn group_reveal_delimiters(
         let force_heap = crate::cost_profile::is_group_baseline();
         #[cfg(not(feature = "cost-profiling"))]
         let force_heap = false;
-        let mut start = 0;
-        while start < entries.len() {
-            let key = entries[start].0;
-            let end = start + entries[start..].partition_point(|entry| entry.0 == key);
+        // A linear pass over equal-key runs avoids a binary search through the
+        // rest of the document for every one- or two-delimiter group.
+        for run in entries.chunk_by(|a, b| a.0 == b.0) {
+            let key = run[0].0;
             let range = TextRange::new(TextSize::new(key.0), TextSize::new(key.1))
                 .expect("validated owner range");
-            let spans = if !force_heap && end - start == 1 {
-                DelimiterStorage::One(entries[start].1)
+            let spans = if !force_heap && run.len() == 1 {
+                DelimiterStorage::One(run[0].1)
             } else {
-                DelimiterStorage::from(
-                    entries[start..end]
-                        .iter()
-                        .map(|entry| entry.1)
-                        .collect::<Vec<_>>(),
-                )
+                DelimiterStorage::from(run.iter().map(|entry| entry.1).collect::<Vec<_>>())
             };
-            grouped.push((entries[start].1.owner(), range, spans));
-            start = end;
+            grouped.push((run[0].1.owner(), range, spans));
         }
         #[cfg(feature = "cost-profiling")]
         crate::cost_profile::record_grouping(
@@ -1839,11 +1880,21 @@ const fn structural_padding_kind_code(kind: StructuralPaddingKind) -> u8 {
     }
 }
 
+#[cfg(test)]
 fn has_overlapping_projection_ranges(
     concealed: &[ConcealSpan],
     structural_padding: &[StructuralPaddingSpan],
     widgets: &[WidgetCandidate],
 ) -> bool {
+    sorted_omissions(concealed, structural_padding, widgets).is_none()
+}
+
+// Use the exact same sorted ranges for overlap detection and map creation.
+fn sorted_omissions(
+    concealed: &[ConcealSpan],
+    structural_padding: &[StructuralPaddingSpan],
+    widgets: &[WidgetCandidate],
+) -> Option<Vec<TextRange>> {
     let mut ranges = concealed
         .iter()
         .map(|span| span.source_range)
@@ -1857,13 +1908,13 @@ fn has_overlapping_projection_ranges(
         .collect::<Vec<_>>();
     ranges.sort_by_key(|range| (range.start().get(), range.end().get()));
 
-    ranges
+    let overlaps = ranges
         .windows(2)
-        .any(|pair| pair[0].end() > pair[1].start())
+        .any(|pair| pair[0].end() > pair[1].start());
+    (!overlaps).then_some(ranges)
 }
 
-fn merge_concealed(mut ranges: Vec<TextRange>) -> Result<Vec<TextRange>, ProjectionBuildError> {
-    ranges.sort_by_key(|range| (range.start().get(), range.end().get()));
+fn merge_concealed(ranges: Vec<TextRange>) -> Result<Vec<TextRange>, ProjectionBuildError> {
     let mut merged: Vec<TextRange> = Vec::new();
 
     for range in ranges {
@@ -1909,6 +1960,7 @@ fn project_blocks(
     blocks: &BlockSnapshot,
     map: &ProjectionMap,
 ) -> Result<Vec<ProjectedBlock>, ProjectionBuildError> {
+    let mut projector = RangeProjector::new(map);
     blocks
         .blocks()
         .iter()
@@ -1916,7 +1968,7 @@ fn project_blocks(
             Ok(ProjectedBlock {
                 id: block.id(),
                 source_range: block.range(),
-                projected_range: map.source_range_to_projected(block.range())?,
+                projected_range: projector.project(block.range())?,
             })
         })
         .collect()
@@ -2103,7 +2155,7 @@ fn build_extension_widget_candidates(
 }
 
 fn normalize_widget_candidate_ownership(mut widgets: Vec<WidgetCandidate>) -> Vec<WidgetCandidate> {
-    let extension_owner_ranges = ContainmentSet::new(
+    let mut extension_owner_ranges = ContainmentSet::new(
         widgets
             .iter()
             .filter(|widget| matches!(widget.kind, WidgetKind::Callout | WidgetKind::CustomEmbed))
@@ -2500,9 +2552,10 @@ fn project_widgets(
     // Do not reuse the larger candidate Vec's storage or retain slack inside
     // nested payloads: the old deep clone kept only their logical lengths.
     let count = candidates.iter().filter(|widget| !widget.active).count();
+    let mut projector = RangeProjector::new(map);
     let mut projected = Vec::with_capacity(count);
     for mut widget in candidates.into_iter().filter(|widget| !widget.active) {
-        let range = map.source_range_to_projected(widget.conceal_range)?;
+        let range = projector.project(widget.conceal_range)?;
         compact_widget_payload(&mut widget.payload);
         projected.push(ProjectedWidget {
             kind: widget.kind,
@@ -2560,7 +2613,7 @@ fn project_styles(
     map: &ProjectionMap,
 ) -> Result<Vec<StyleSpan>, ProjectionBuildError> {
     let mut styles = Vec::new();
-    project_styles_into(root, map, &mut styles)?;
+    project_styles_into(root, &mut RangeProjector::new(map), &mut styles)?;
     styles.sort_by_key(|style| {
         (
             style.source_range.start().get(),
@@ -2572,19 +2625,19 @@ fn project_styles(
 
 fn project_styles_into(
     node: &SyntaxNode,
-    map: &ProjectionMap,
+    projector: &mut RangeProjector<'_>,
     styles: &mut Vec<StyleSpan>,
 ) -> Result<(), ProjectionBuildError> {
     if let Some(kind) = style_kind(node.kind()) {
         styles.push(StyleSpan {
             kind,
             source_range: node.range(),
-            projected_range: map.source_range_to_projected(node.range())?,
+            projected_range: projector.project(node.range())?,
         });
     }
 
     for child in node.children() {
-        project_styles_into(child, map, styles)?;
+        project_styles_into(child, projector, styles)?;
     }
     Ok(())
 }

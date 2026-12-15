@@ -142,3 +142,36 @@ fn mapping_near_u32_limit_keeps_collapsed_edges_without_overflow() {
         None
     );
 }
+
+#[test]
+fn range_projector_preserves_scalar_mapping_across_gaps_nesting_and_reversals() {
+    let map = ProjectionMap::from_concealed(
+        TextSize::new(4096),
+        (0..1024).map(|i| range(i * 4, i * 4 + 2)).collect(),
+    )
+    .unwrap();
+    let mut projector = super::RangeProjector::new(&map);
+    for start in (0..=4096).chain((0..=4096).rev()) {
+        for end in [start, start + 1, 4096, 4097] {
+            let source = range(start, end);
+            assert_eq!(
+                projector.project(source),
+                map.source_range_to_projected(source)
+            );
+        }
+    }
+}
+
+#[test]
+fn nearby_partition_matches_full_search_even_when_the_order_changes() {
+    let items = (0..=2048).map(|n| n / 3).collect::<Vec<_>>();
+    for hint in [0, 1, 7, 8, 9, 250, 500, 1024, 2048, items.len()] {
+        for bound in 0..=700 {
+            let predicate = |n: &usize| *n < bound;
+            assert_eq!(
+                super::nearby_partition_point(&items, hint, predicate),
+                items.partition_point(predicate)
+            );
+        }
+    }
+}

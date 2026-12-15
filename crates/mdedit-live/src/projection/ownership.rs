@@ -5,6 +5,7 @@ use mdedit_markdown::{SyntaxKind, SyntaxNode};
 /// Any containing range can be found with a start upper-bound and prefix max end.
 pub(super) struct ContainmentSet {
     starts_and_max_ends: Vec<(TextSize, TextSize)>,
+    upper: usize,
 }
 
 impl ContainmentSet {
@@ -21,14 +22,16 @@ impl ContainmentSet {
         }
         Self {
             starts_and_max_ends: entries,
+            upper: 0,
         }
     }
 
-    pub(super) fn contains(&self, range: TextRange) -> bool {
-        let upper = self
-            .starts_and_max_ends
-            .partition_point(|(start, _)| *start <= range.start());
-        upper > 0 && self.starts_and_max_ends[upper - 1].1 >= range.end()
+    pub(super) fn contains(&mut self, range: TextRange) -> bool {
+        self.upper =
+            super::nearby_partition_point(&self.starts_and_max_ends, self.upper, |(start, _)| {
+                *start <= range.start()
+            });
+        self.upper > 0 && self.starts_and_max_ends[self.upper - 1].1 >= range.end()
     }
 }
 
@@ -43,6 +46,7 @@ struct Entry<'a> {
 /// Original node ranges determine ownership; preorder breaks equal-size ties.
 pub(super) struct OwnerLookup<'a> {
     entries: Vec<Entry<'a>>,
+    disjoint: bool,
     partitions: Vec<(SyntaxKind, OwnerLookup<'a>)>,
 }
 
@@ -80,6 +84,7 @@ impl<'a> OwnerLookup<'a> {
         collect(root, root.range(), &mut selected);
         Self {
             entries: Vec::new(),
+            disjoint: false,
             partitions: selected
                 .into_iter()
                 .map(|(kind, entries)| (kind, Self::from_entries(entries)))
@@ -133,7 +138,11 @@ impl<'a> OwnerLookup<'a> {
             root.subtree_end
         }
         augment(&mut entries);
+        let disjoint = entries
+            .windows(2)
+            .all(|pair| pair[0].bounds.end() <= pair[1].bounds.start());
         Self {
+            disjoint,
             entries,
             partitions: Vec::new(),
         }
@@ -159,6 +168,18 @@ impl<'a> OwnerLookup<'a> {
                 .iter()
                 .find(|(selected, _)| *selected == kind)
                 .and_then(|(_, lookup)| lookup.query(kind, range, on_visit));
+        }
+        // For disjoint bounds only the first entry ending at or past the
+        // query end can cover a nonempty query. A point on a shared boundary
+        // can have multiple owners; preserve the tree's tie break there.
+        if self.disjoint && !range.is_empty() {
+            let index = self.entries.partition_point(|entry| {
+                on_visit();
+                entry.bounds.end() < range.end()
+            });
+            let entry = self.entries.get(index)?;
+            return (entry.bounds.start() <= range.start() && entry.node.kind() == kind)
+                .then_some(entry.node);
         }
         let mut best = None;
         self.search(0, self.entries.len(), kind, range, &mut best, on_visit);
