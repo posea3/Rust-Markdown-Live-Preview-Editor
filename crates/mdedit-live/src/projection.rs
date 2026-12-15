@@ -1564,30 +1564,36 @@ fn reveal_interaction_range(source: &str, groups: &mut [RevealGroup], interactio
         return;
     }
 
-    let ranges = groups
-        .iter()
-        .map(|group| trim_trailing_line_break(source, group.source_range))
-        .collect::<Vec<_>>();
-    let candidates = ranges
-        .iter()
-        .enumerate()
-        .filter_map(|(index, range)| ranges_overlap_nonempty(*range, interaction).then_some(index))
-        .collect::<Vec<_>>();
-
-    let reveal = candidates
-        .iter()
-        .copied()
-        .filter(|candidate| {
-            !candidates.iter().copied().any(|other| {
-                other != *candidate
-                    && strictly_contains(ranges[*candidate], ranges[other])
-                    && range_contains(ranges[other], interaction)
-            })
-        })
-        .collect::<Vec<_>>();
-
-    for index in reveal {
-        groups[index].revealed = true;
+    // A group is shadowed only by a strictly nested range containing the
+    // *entire* interaction. Both grouping paths sort by (start, end, kind).
+    // Walk later starts first, but shorter ends first within a shared start:
+    // every possible shadow then precedes its outer group. Trimming CR/LF
+    // preserves that end order (possibly creating ties).
+    //
+    // Of the containing ranges seen so far, only the least end matters.
+    // Keep the later start on equal ends so a strict inner range wins over
+    // an exact tie. Equal ranges alone must never shadow one another.
+    let mut tightest: Option<TextRange> = None;
+    for shared_start in groups
+        .chunk_by_mut(|a, b| a.source_range.start() == b.source_range.start())
+        .rev()
+    {
+        for group in shared_start {
+            #[cfg(test)]
+            reveal_tests::record_visit();
+            let range = trim_trailing_line_break(source, group.source_range);
+            if !ranges_overlap_nonempty(range, interaction) {
+                continue;
+            }
+            if !tightest.is_some_and(|inner| strictly_contains(range, inner)) {
+                group.revealed = true;
+            }
+            if range_contains(range, interaction)
+                && tightest.is_none_or(|inner| range.end() < inner.end())
+            {
+                tightest = Some(range);
+            }
+        }
     }
 }
 
@@ -2743,6 +2749,9 @@ impl Error for ProjectionBuildError {}
 
 #[cfg(test)]
 mod mapping_tests;
+
+#[cfg(test)]
+mod reveal_tests;
 
 #[cfg(test)]
 mod ownership_reference;
