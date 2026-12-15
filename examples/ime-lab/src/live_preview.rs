@@ -11,7 +11,7 @@ use mdedit_live::{
 };
 use mdedit_markdown::{
     BlockCache, BlockSnapshot, DelimiterResolver, DelimiterSnapshot, ExtensionSet,
-    ExtensionSnapshot, MarkdownDialect, ParseStatus, ParsedSource, obsidian_extension_set,
+    ExtensionSnapshot, MarkdownDialect, ParseStatus, ParsedSource,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -459,17 +459,17 @@ impl LivePreviewState {
             .ok_or("missing prepared source")?
             .data();
         let extension_digest = digest_debug(&(
-            extension.extensions.matches(),
-            extension.extensions.issues(),
+            extension.extensions().matches(),
+            extension.extensions().issues(),
         ));
-        let extension_heap_bytes = extension.extensions.profile_heap_capacity();
+        let extension_heap_bytes = extension.extensions().profile_heap_capacity();
         let (fresh, reference_extension_digest) =
             mdedit_live::cost_profile::with_baseline(true, || {
                 mdedit_markdown::cost_profile::with_baseline(true, || {
                     let source = PreparedSource::build(&known, &mut BlockCache::new())?;
                     let data = source.data();
                     let digest =
-                        digest_debug(&(data.extensions.matches(), data.extensions.issues()));
+                        digest_debug(&(data.extensions().matches(), data.extensions().issues()));
                     let frame = LivePreviewFrame::from_source(
                         &known,
                         &source,
@@ -620,9 +620,16 @@ struct SourceArtifacts {
     #[cfg(test)]
     local_parse_bytes: Option<usize>,
     scanners: ExtensionSet,
-    extensions: ExtensionSnapshot,
     blocks: BlockSnapshot,
     delimiters: DelimiterSnapshot,
+}
+
+impl SourceArtifacts {
+    fn extensions(&self) -> &ExtensionSnapshot {
+        self.parsed
+            .obsidian_extensions()
+            .expect("prepared Obsidian scan")
+    }
 }
 
 /// One immutable preparation, owned by the existing editor-session host.
@@ -636,7 +643,7 @@ impl PreparedSource {
         Self::build_after(session, block_cache, None, None)
     }
 
-    fn into_parsed(mut self) -> ParsedSource {
+    fn into_parsed(mut self) -> (ParsedSource, ExtensionSet) {
         let data = self.artifacts.take().expect("active prepared source");
         let _bytes = u64::from(
             data.parsed
@@ -649,18 +656,17 @@ impl PreparedSource {
             SourceRelease,
             _bytes,
             edit_phase!("source_release", {
-                // Retain only the immutable source/tree pair. Nothing downstream
-                // (including extension matches and duplicate block IDs) is reused.
+                // Keep the built-in scan tied to its exact source/tree pair.
+                // Reconcile block IDs, including duplicates, from scratch.
                 let SourceArtifacts {
                     parsed,
                     scanners,
-                    extensions,
                     blocks,
                     delimiters,
                     ..
                 } = data;
-                drop((scanners, extensions, blocks, delimiters));
-                parsed
+                drop((blocks, delimiters));
+                (parsed, scanners)
             })
         )
     }
@@ -668,7 +674,7 @@ impl PreparedSource {
     fn build_after(
         session: &EditorSession,
         block_cache: &mut BlockCache,
-        previous: Option<ParsedSource>,
+        previous: Option<(ParsedSource, ExtensionSet)>,
         frame: Option<&LivePreviewFrame>,
     ) -> Result<Self, String> {
         let _bytes = u64::from(
@@ -680,26 +686,26 @@ impl PreparedSource {
         );
         host_work!(SourcePrepare, _bytes, {
             let document = host_work!(SourceSnapshot, _bytes, session.document().snapshot());
-            let (parsed, _local_parse_bytes) = host_phase!("parse", {
-                let edited = previous.and_then(|mut pair| {
+            let (mut parsed, prior_scanners, _local_parse_bytes) = host_phase!("parse", {
+                let edited = previous.and_then(|(mut pair, scanners)| {
                     let frame = frame.filter(|f| f.revision == pair.document().revision())?;
                     let replaced = frame.edit_range_before(session, pair.syntax().source_len())?;
                     let caret = session.selections().primary().head.offset;
                     let bytes = pair.try_paragraph_edit(&document, replaced, caret)?;
-                    Some((pair, Some(bytes)))
+                    Some((pair, Some(scanners), Some(bytes)))
                 });
                 edited.unwrap_or_else(|| {
                     (
                         ParsedSource::parse(document, MarkdownDialect::obsidian()),
                         None,
+                        None,
                     )
                 })
             });
+            let scanners = host_phase!("scan", parsed.prepare_obsidian_scan(prior_scanners))
+                .map_err(|error| format!("extension scan failed: {error}"))?;
             let document = parsed.document();
             let syntax = parsed.syntax();
-            let scanners = obsidian_extension_set();
-            let extensions = host_phase!("scan", scanners.scan(document, syntax))
-                .map_err(|error| format!("extension scan failed: {error}"))?;
             let blocks = host_phase!("blocks", block_cache.reconcile(document, syntax))
                 .map_err(|error| format!("block reconciliation failed: {error}"))?;
             let delimiters = host_phase!("delimiters", DelimiterResolver.resolve(document, syntax))
@@ -710,7 +716,6 @@ impl PreparedSource {
                     #[cfg(test)]
                     local_parse_bytes: _local_parse_bytes,
                     scanners,
-                    extensions,
                     blocks,
                     delimiters,
                 }),
@@ -891,7 +896,7 @@ impl LivePreviewFrame {
                 data.parsed.syntax(),
                 &data.blocks,
                 &data.delimiters,
-                &data.extensions,
+                data.extensions(),
                 &data.scanners,
                 RevealPolicy::ConcealInactive,
                 &context,
@@ -2124,6 +2129,7 @@ mod tests {
             data.parsed.document().clone(),
             MarkdownDialect::commonmark(),
         );
+        data.scanners = data.parsed.prepare_obsidian_scan(None).unwrap();
         session.set_caret(anchor(12, Affinity::After));
         state.refresh(&session).unwrap();
         assert!(matches!(
@@ -3039,8 +3045,14 @@ mod paragraph_edit_tests {
             actual.parsed.document().text(),
             reference.parsed.document().text()
         );
-        assert_eq!(actual.extensions.matches(), reference.extensions.matches());
-        assert_eq!(actual.extensions.issues(), reference.extensions.issues());
+        assert_eq!(
+            actual.extensions().matches(),
+            reference.extensions().matches()
+        );
+        assert_eq!(
+            actual.extensions().issues(),
+            reference.extensions().issues()
+        );
         assert_eq!(actual.blocks, reference.blocks);
         assert_eq!(actual.delimiters, reference.delimiters);
         if reuse {
@@ -3089,6 +3101,102 @@ mod paragraph_edit_tests {
                     baseline.display_to_source_anchor(i, affinity)
                 );
             }
+        }
+    }
+
+    #[test]
+    fn prefix_edits_reuse_the_obsidian_scan_with_exact_suffix_metadata() {
+        use mdedit_core::DeleteDirection;
+        for (source, insert) in [
+            (
+                "# Heading\r\n\r\nPlain ¦**bold** and *emphasis* with 한글😀 [[note]].\r\n\r\n- [ ] task\r\n\r\n> [!note] Title\r\n> body **text**\r\n",
+                "한",
+            ),
+            (
+                "%%start%%\n\nPlain ¦![[wiki]] [[second]]\n\n==after== ^id\n\n%%tail%%",
+                "abc ",
+            ),
+            (
+                "Plain ¦[[target]]\n\n`[[protected]]` [[inline]]\n\n%%[[conflict]]%%",
+                "中文",
+            ),
+            (
+                "Plain ¦[[wiki]] [[wiki]]\n\n$$[[x]]$$\n\n> [!INFO]+ Title",
+                "はしる",
+            ),
+            ("Plain ¦[[a]] *abc*\n\n%%unclosed", " "),
+        ] {
+            let (mut session, mut state, mut cache) = prepare(source, insert);
+            let previous = state
+                .source
+                .as_ref()
+                .unwrap()
+                .data()
+                .scanners
+                .configuration_id();
+            check(&session, &mut state, &mut cache, true);
+            assert_eq!(
+                state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .scanners
+                    .configuration_id(),
+                previous
+            );
+            for input in [
+                EditorInput::Delete(DeleteDirection::Backward),
+                EditorInput::Undo,
+                EditorInput::Redo,
+            ] {
+                session.handle(input).unwrap();
+                check(&session, &mut state, &mut cache, true);
+                assert_eq!(
+                    state
+                        .source
+                        .as_ref()
+                        .unwrap()
+                        .data()
+                        .scanners
+                        .configuration_id(),
+                    previous
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn overlapping_comments_and_invalidated_registry_get_a_fresh_scan() {
+        for (source, invalidate) in [
+            ("%%before\n\nPlain ¦[[wiki]]\n\nafter%%", false),
+            ("%%before\n\nPlain ¦[[wiki]]\n\n`after` %%", false),
+            ("Plain ¦[[wiki]]", true),
+        ] {
+            let (session, mut state, mut cache) = prepare(source, "abc");
+            let scanners = &mut state
+                .source
+                .as_mut()
+                .unwrap()
+                .artifacts
+                .as_mut()
+                .unwrap()
+                .scanners;
+            if invalidate {
+                scanners.invalidate_configuration();
+            }
+            let previous = scanners.configuration_id();
+            check(&session, &mut state, &mut cache, true);
+            assert_ne!(
+                state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .scanners
+                    .configuration_id(),
+                previous
+            );
         }
     }
 

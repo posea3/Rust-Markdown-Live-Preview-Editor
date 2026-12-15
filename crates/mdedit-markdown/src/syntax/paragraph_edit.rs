@@ -1,10 +1,13 @@
-//! Narrow host fast path. Only syntax is reusable. Consumers still scan
-//! extensions, reconcile block IDs and rebuild all projections for the new revision.
+//! Narrow host fast path. ParsedSource can retain its own built-in scan.
+//! Consumers still reconcile block IDs and rebuild projections for each revision.
 
 use mdedit_core::{Document, DocumentSnapshot, TextRange, TextSize};
 
 use super::{ParseStatus, SyntaxKind, SyntaxNode, SyntaxSnapshot};
-use crate::{MarkdownDialect, MarkdownParser, PulldownCmarkParser};
+use crate::{
+    ExtensionError, ExtensionSet, ExtensionSnapshot, MarkdownDialect, MarkdownParser,
+    PulldownCmarkParser, extension::collect_obsidian_protected_ranges, obsidian_extension_set,
+};
 
 /// Keep the source, dialect and its tree inseparable: a revision number and
 /// length alone cannot establish the origin of an arbitrary SyntaxSnapshot.
@@ -12,6 +15,7 @@ pub struct ParsedSource {
     document: DocumentSnapshot,
     dialect: MarkdownDialect,
     syntax: SyntaxSnapshot,
+    obsidian: Option<ExtensionSnapshot>,
 }
 
 impl ParsedSource {
@@ -22,6 +26,7 @@ impl ParsedSource {
             document,
             dialect,
             syntax,
+            obsidian: None,
         }
     }
 
@@ -33,6 +38,33 @@ impl ParsedSource {
     #[must_use]
     pub fn syntax(&self) -> &SyntaxSnapshot {
         &self.syntax
+    }
+
+    /// Prepare the built-in Obsidian metadata for this exact parsed source.
+    /// Pass the previously returned set to retain its identity if an edit
+    /// preserved the scan. A missing or invalidated set always makes a fresh
+    /// built-in scan. Unrelated registries are discarded, not run: use
+    /// ExtensionSet::scan directly for application-supplied extensions.
+    pub fn prepare_obsidian_scan(
+        &mut self,
+        previous: Option<ExtensionSet>,
+    ) -> Result<ExtensionSet, ExtensionError> {
+        #[cfg(feature = "cost-profiling")]
+        let previous = previous.filter(|_| !crate::cost_profile::is_baseline());
+        if let (Some(scanners), Some(scan)) = (previous, &self.obsidian)
+            && scanners.configuration_id() == scan.configuration_id()
+        {
+            return Ok(scanners);
+        }
+        let scanners = obsidian_extension_set();
+        self.obsidian = Some(scanners.scan(&self.document, &self.syntax)?);
+        Ok(scanners)
+    }
+
+    /// None until prepared or when editing invalidated the previous scan.
+    #[must_use]
+    pub fn obsidian_extensions(&self) -> Option<&ExtensionSnapshot> {
+        self.obsidian.as_ref()
     }
 
     /// Try a small insertion ending at `caret`. None leaves this pair untouched;
@@ -171,6 +203,20 @@ impl ParsedSource {
         let parsed = parse_line(replacement, block.range.start(), self.dialect)?;
         let root_range = TextRange::new(TextSize::ZERO, len).ok()?;
 
+        // The proof above leaves both prefixes plain through the edit and
+        // the suffix byte-identical. Wiki openers, embeds and escapes can only
+        // appear in the suffix, whose preceding character is never ! or \.
+        // The paragraph grammar excludes %, =, > and ^ (comments, highlights,
+        // callouts and block IDs), and the surrounding blank lines are fixed.
+        // Check protection separately; crossing candidates force a full scan.
+        if let Some(scan) = &mut self.obsidian
+            && (!collect_obsidian_protected_ranges(block).is_empty()
+                || !collect_obsidian_protected_ranges(&parsed).is_empty()
+                || !scan.rebase_obsidian_prefix(replaced, caret, next.revision(), len))
+        {
+            self.obsidian = None;
+        }
+
         let children = &mut self.syntax.root.children;
         children[index] = parsed;
         shift(&mut children[index + 1..], replaced.end(), caret);
@@ -253,6 +299,32 @@ mod tests {
             document,
             TextSize::try_from_usize(index + insert.len()).unwrap(),
         )
+    }
+
+    #[test]
+    fn scan_is_owned_by_one_pair_even_at_equal_revision_and_length() {
+        let make = |source| {
+            ParsedSource::parse(
+                Document::new(source).unwrap().snapshot(),
+                MarkdownDialect::obsidian(),
+            )
+        };
+        let mut one = make("Plain [[one]]");
+        let mut two = make("Plain [[two]]");
+        let other = one.prepare_obsidian_scan(None).unwrap();
+        let own = two.prepare_obsidian_scan(None).unwrap();
+        let old_scan = two.obsidian_extensions().unwrap().clone();
+        let (invalid, caret) = edit("Plain [[one]]", 6, "x");
+        assert_eq!(two.try_paragraph_insert(&invalid.snapshot(), caret), None);
+        assert_eq!(two.obsidian_extensions().unwrap(), &old_scan);
+        let other_id = other.configuration_id();
+        let fresh = two.prepare_obsidian_scan(Some(other)).unwrap();
+        assert_ne!(fresh.configuration_id(), own.configuration_id());
+        assert_ne!(fresh.configuration_id(), other_id);
+        assert_eq!(
+            two.obsidian_extensions().unwrap().matches()[0].attribute("target"),
+            Some("two")
+        );
     }
 
     #[test]

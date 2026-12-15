@@ -798,6 +798,46 @@ impl ExtensionSnapshot {
                 })
                 .sum::<usize>()
     }
+
+    // Only ParsedSource invokes this on its own cached built-in scan after
+    // proving a plain-prefix edit. A cross-edit comment, even one kept only
+    // as a diagnostic, requires the complete scanner and conflict resolution.
+    pub(crate) fn rebase_obsidian_prefix(
+        &mut self,
+        replaced: TextRange,
+        caret: TextSize,
+        revision: Revision,
+        source_len: TextSize,
+    ) -> bool {
+        let before = replaced.start();
+        let after = replaced.end();
+        let crosses = |r: TextRange| r.start() < after && r.end() > before;
+        if self.matches.iter().any(|m| crosses(m.range))
+            || self.issues.iter().any(|i| crosses(i.range))
+        {
+            return false;
+        }
+        if after != caret {
+            // The new document bounds every translated suffix range. No
+            // attribute owns offsets; candidate and issue order is unchanged.
+            let shift = |p: TextSize| TextSize::new((p.get() - after.get()) + caret.get());
+            for r in self
+                .matches
+                .iter_mut()
+                .map(|m| &mut m.range)
+                .chain(self.issues.iter_mut().map(|i| &mut i.range))
+            {
+                if r.start() >= after {
+                    *r = TextRange::new(shift(r.start()), shift(r.end()))
+                        .expect("ordered suffix range");
+                }
+            }
+        }
+        self.revision = revision;
+        self.source_len = source_len;
+        true
+    }
+
     /// Configuration provenance captured when this snapshot was scanned.
     #[must_use]
     pub const fn configuration_id(&self) -> ExtensionConfigId {
