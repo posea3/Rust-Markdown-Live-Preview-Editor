@@ -3148,6 +3148,12 @@ mod paragraph_edit_tests {
                 "はしる",
             ),
             ("Plain ¦[[a]] *abc*\n\n%%unclosed", " "),
+            ("Hello, world ¦_word_ [[doc]]\n\n%%[[conflict]]%%", "x"),
+            ("안녕. 다음 ¦**굵게** ![[그림]]", "한"),
+            ("日本語。次の文 ¦[[別]]\r\n\r\n> [!tip] 見出し", "字"),
+            ("你好，世界 ¦[[文档]]\n\n%%[[conflict]]%%", "汉"),
+            ("Wait?! ¦[[wiki]]", "x"),
+            ("Ready!¦![[wiki]]", "x"),
         ] {
             let (mut session, mut state, mut cache) = prepare(source, insert);
             let previous = state
@@ -3176,6 +3182,46 @@ mod paragraph_edit_tests {
                 session.handle(input).unwrap();
                 check(&session, &mut state, &mut cache, true);
                 assert_eq!(
+                    state
+                        .source
+                        .as_ref()
+                        .unwrap()
+                        .data()
+                        .scanners
+                        .configuration_id(),
+                    previous
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn editing_between_bang_and_wiki_opener_rescans_in_both_directions() {
+        use mdedit_core::DeleteDirection;
+        for source in [
+            "See !¦[[doc]] [[second]]",
+            "See !!¦[[doc]]\r\n\r\n%%[[clash]]%%",
+            "%%begin\n\nSee !¦[[doc]]\n\nend%%",
+        ] {
+            let (mut session, mut state, mut cache) = prepare(source, "한");
+            for input in [
+                None,
+                Some(EditorInput::Delete(DeleteDirection::Backward)),
+                Some(EditorInput::Undo),
+                Some(EditorInput::Redo),
+            ] {
+                if let Some(input) = input {
+                    session.handle(input).unwrap();
+                }
+                let previous = state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .scanners
+                    .configuration_id();
+                check(&session, &mut state, &mut cache, true);
+                assert_ne!(
                     state
                         .source
                         .as_ref()
@@ -3386,6 +3432,11 @@ mod paragraph_edit_tests {
             ("¦", "한"),
             ("¦abc", "한"),
             ("a¦bc", "🙂"),
+            ("Hello, world ¦[[doc]]", "!"),
+            ("Hello, *word* ¦[[doc]]", "x"),
+            ("Hello, world ¦[doc]\n\n[doc]: /url", "x"),
+            ("こんにちは。¦続き\n次の行", "書"),
+            ("Hi! [[doc¦]]", "a"),
             ("Plain ¦%%secret%%", " "),
             ("Plain ¦\u{fe00}", "字"),
             ("Plain ¦\u{3099}", "か"),

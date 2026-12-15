@@ -175,6 +175,7 @@ impl ParsedSource {
         let before = &old[..range.start];
         let after = &old[range.end..];
         let prefix = old.get(range.start..pos)?;
+        let suffix = old.get(end..range.end)?;
         let paragraph = &old[range.clone()];
         let body = paragraph
             .strip_suffix("\r\n")
@@ -193,8 +194,7 @@ impl ParsedSource {
             .filter(|c| matches!(c, b'*' | b'_' | b'~' | b'['))
             .count()
             > 64
-            || old
-                .get(end..range.end)?
+            || suffix
                 .chars()
                 .next()
                 .is_some_and(|c| !c.is_ascii() && !is_letter(c))
@@ -202,7 +202,7 @@ impl ParsedSource {
             || !(after.is_empty() || after.starts_with('\n') || after.starts_with("\r\n"))
             || (!after.is_empty() && !paragraph.ends_with('\n'))
             || !prefix.starts_with(is_letter)
-            || !prefix.chars().all(is_plain)
+            || !prefix.chars().all(is_prefix_char)
             || !body
                 .chars()
                 .all(|c| !c.is_ascii() || c.is_ascii_alphanumeric() || " .,!?*_~[]".contains(c))
@@ -225,14 +225,16 @@ impl ParsedSource {
         let parsed = parse_line(replacement, block.range.start(), self.dialect)?;
         let root_range = TextRange::new(TextSize::ZERO, len).ok()?;
 
-        // The proof above leaves both prefixes plain through the edit and
-        // the suffix byte-identical. Wiki openers, embeds and escapes can only
-        // appear in the suffix, whose preceding character is never ! or \.
-        // The paragraph grammar excludes %, =, > and ^ (comments, highlights,
-        // callouts and block IDs), and the surrounding blank lines are fixed.
-        // Check protection separately; crossing candidates force a full scan.
+        // Wiki delimiters can only appear in the byte-identical suffix:
+        // neither the prefix nor the edit can contain brackets or escapes.
+        // But inserting or deleting plain text between ! and [[ can toggle
+        // an embed, including its overlap policy. Rescan at that boundary.
+        // The body still excludes %, =, > and ^ (comments, highlights,
+        // callouts and block IDs). Protection or crossing ranges invalidate
+        // the scan independently, including suppressed diagnostics.
         if let Some(scan) = &mut self.obsidian
-            && (!collect_obsidian_protected_ranges(block).is_empty()
+            && ((prefix.ends_with('!') && suffix.starts_with("[["))
+                || !collect_obsidian_protected_ranges(block).is_empty()
                 || !collect_obsidian_protected_ranges(&parsed).is_empty()
                 || !scan.rebase_obsidian_prefix(replaced, caret, next.revision(), len))
         {
@@ -267,6 +269,16 @@ impl ParsedSource {
 
 fn is_plain(c: char) -> bool {
     c == ' ' || c.is_ascii_digit() || is_letter(c)
+}
+
+// Only the verified, unchanged prefix admits sentence punctuation.
+// Keep both edit slices plain, and the leading letter mandatory.
+fn is_prefix_char(c: char) -> bool {
+    is_plain(c)
+        || matches!(
+            c,
+            '.' | ',' | '?' | '!' | '。' | '、' | '，' | '．' | '！' | '？'
+        )
 }
 
 fn is_letter(c: char) -> bool {
@@ -587,7 +599,16 @@ mod tests {
             "[[one]][[two]]",
             "___word___",
         ] {
-            for prefix in ["Word", "Word ", "한글", "한글  "] {
+            for prefix in [
+                "Word",
+                "Word ",
+                "한글",
+                "한글  ",
+                "Hello, world.",
+                "Next?!",
+                "日本語。、",
+                "中文，．！？",
+            ] {
                 for line_break in ["\n", "\r\n"] {
                     let gap = line_break.repeat(2);
                     let head = format!("> **앞**{gap}{prefix}");
