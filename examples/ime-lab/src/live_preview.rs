@@ -148,6 +148,15 @@ impl LivePreviewState {
     pub(crate) fn policy(&self) -> Policy {
         self.policy
     }
+
+    pub(crate) fn has_prior_revision_reservations(&self, session: &EditorSession) -> bool {
+        !self.reservations.is_empty()
+            && self
+                .frame
+                .as_ref()
+                .is_some_and(|frame| frame.revision != session.document().revision())
+    }
+
     pub fn set_widget_reservations(
         &mut self,
         mut reservations: Vec<WidgetBlockReservation>,
