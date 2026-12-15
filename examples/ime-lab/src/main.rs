@@ -1301,24 +1301,25 @@ impl WindowState {
                 .map(|anchor| anchor.scroll)
                 .unwrap_or_else(|| self.text_buffer.scroll());
 
-            self.display_text = next_display_text;
-            self.preedit_text = next_preedit_text.map(str::to_owned);
-            self.preedit_range = next_preedit_range;
-
             let normal = Attrs::new()
                 .family(Family::SansSerif)
                 .color(Color::rgb(210, 214, 220));
 
             let preedit = normal.clone().color(Color::rgb(255, 214, 102));
-            let updated_in_place = update_buffer_lines_in_place(
+            let touched = sync_changed_display_lines(
                 &mut self.text_buffer,
                 &self.display_text,
                 self.preedit_range.as_ref(),
+                &next_display_text,
+                next_preedit_range.as_ref(),
                 &normal,
                 &preedit,
             );
+            self.display_text = next_display_text;
+            self.preedit_text = next_preedit_text.map(str::to_owned);
+            self.preedit_range = next_preedit_range;
 
-            if !updated_in_place {
+            if touched.is_none() {
                 rebuild_buffer_text(
                     &mut self.text_buffer,
                     &self.display_text,
@@ -2702,6 +2703,95 @@ fn rebuild_buffer_text(
     debug_assert!(updated);
 }
 
+// Matching complete blocks first lets slice equality compare long stretches
+// of ordinary text without a per-byte branch. Byte boundaries need not be
+// scalar boundaries; only the LF-aligned result is sliced as UTF-8.
+fn shared_edge<const FROM_END: bool>(left: &[u8], right: &[u8], limit: usize) -> usize {
+    let limit = limit.min(left.len()).min(right.len());
+    let mut matched = 0;
+    for step in [64, 1] {
+        while matched + step <= limit {
+            let range = |len: usize| {
+                let start = if FROM_END {
+                    len - matched - step
+                } else {
+                    matched
+                };
+                start..start + step
+            };
+            if left[range(left.len())] != right[range(right.len())] {
+                break;
+            }
+            matched += step;
+        }
+    }
+    matched
+}
+
+/// Reuse the exact LF-delimited rows shared by the previous and next displays.
+/// Only the fixed normal style plus an optional preedit span are used here. Both
+/// spans are dirty, including commit/cancel when the text did not change. We
+/// still compare bytes, but avoid per-row style construction and buffer calls
+/// for the untouched prefix and suffix. A row-count change uses the full path.
+fn sync_changed_display_lines(
+    buffer: &mut Buffer,
+    previous: &str,
+    previous_preedit: Option<&Range<usize>>,
+    current: &str,
+    current_preedit: Option<&Range<usize>>,
+    normal: &Attrs<'_>,
+    preedit: &Attrs<'_>,
+) -> Option<Range<usize>> {
+    // There is no row reuse on a single (possibly very long) line.
+    // Keep the original split/check/update path, with no edge comparisons.
+    if buffer.lines.len() == 1 {
+        return update_buffer_lines_in_place(buffer, current, current_preedit, normal, preedit)
+            .then_some(0..1);
+    }
+
+    let lf_count = |bytes: &[u8]| bytes.iter().filter(|&&b| b == b'\n').count();
+    let bytes = current.as_bytes();
+    let max_prefix = previous_preedit
+        .map_or(previous.len(), |r| r.start)
+        .min(current_preedit.map_or(current.len(), |r| r.start));
+    let prefix = shared_edge::<false>(previous.as_bytes(), bytes, max_prefix);
+    // The shared complete line count and the row-count guard together
+    // visit the bytes just once, even when editing near the end.
+    let first = lf_count(&bytes[..prefix]);
+    if first + lf_count(&bytes[prefix..]) + 1 != buffer.lines.len() {
+        return None;
+    }
+
+    let tail_len = |len: usize, span: Option<&Range<usize>>| {
+        len.saturating_sub(span.map_or(prefix, |range| range.end.max(prefix)))
+    };
+    let max_suffix =
+        tail_len(previous.len(), previous_preedit).min(tail_len(current.len(), current_preedit));
+    let suffix = shared_edge::<true>(previous.as_bytes(), bytes, max_suffix);
+
+    // A byte match can end inside a Unicode scalar or between CR and LF.
+    // Slice str only at row boundaries, with a terminating LF excluded.
+    let start = bytes[..prefix]
+        .iter()
+        .rposition(|&b| b == b'\n')
+        .map_or(0, |i| i + 1);
+    let tail = current.len() - suffix;
+    let end = bytes[tail..]
+        .iter()
+        .position(|&b| b == b'\n')
+        .map_or(current.len(), |i| tail + i);
+    let last = write_display_rows(
+        buffer,
+        current[start..end].split('\n'),
+        first,
+        start,
+        current_preedit,
+        normal,
+        preedit,
+    );
+    Some(first..last)
+}
+
 fn update_buffer_lines_in_place(
     buffer: &mut Buffer,
     display_text: &str,
@@ -2713,9 +2803,28 @@ fn update_buffer_lines_in_place(
     if lines.len() != buffer.lines.len() {
         return false;
     }
+    write_display_rows(
+        buffer,
+        lines.into_iter(),
+        0,
+        0,
+        preedit_range,
+        normal,
+        preedit,
+    );
+    true
+}
 
-    let mut line_start = 0usize;
-    for (line_i, text) in lines.into_iter().enumerate() {
+fn write_display_rows<'a>(
+    buffer: &mut Buffer,
+    rows: impl Iterator<Item = &'a str>,
+    mut line_i: usize,
+    mut line_start: usize,
+    preedit_range: Option<&Range<usize>>,
+    normal: &Attrs<'_>,
+    preedit: &Attrs<'_>,
+) -> usize {
+    for text in rows {
         let (text, ending) = if line_i + 1 < buffer.lines.len() {
             text.strip_suffix('\r')
                 .map_or((text, LineEnding::Lf), |text| (text, LineEnding::CrLf))
@@ -2735,9 +2844,10 @@ fn update_buffer_lines_in_place(
 
         buffer.lines[line_i].set_text(text, ending, attrs_list);
         line_start = line_end + ending.as_str().len();
+        line_i += 1;
     }
 
-    true
+    line_i
 }
 
 fn ensure_buffer_lines_match_display_text(
@@ -3762,6 +3872,145 @@ mod tests {
             projected.head.offset,
             TextSize::new("bold tail".len() as u32)
         );
+    }
+
+    #[test]
+    fn shared_edges_match_byte_reference_across_block_boundaries() {
+        let source = "한🙂\r\n".repeat(20);
+        let original = source.as_bytes();
+        for index in 0..original.len() {
+            let mut changed = original.to_vec();
+            changed[index] ^= 1;
+            for limit in [0, 1, 63, 64, 65, 128, original.len(), usize::MAX] {
+                assert_eq!(
+                    shared_edge::<false>(original, &changed, limit),
+                    index.min(limit)
+                );
+                assert_eq!(
+                    shared_edge::<true>(original, &changed, limit),
+                    (original.len() - 1 - index).min(limit)
+                );
+            }
+            let left = &original[..index];
+            let right = &original[index..];
+            assert_eq!(shared_edge::<false>(original, left, usize::MAX), left.len());
+            assert_eq!(
+                shared_edge::<true>(original, right, usize::MAX),
+                right.len()
+            );
+        }
+    }
+
+    #[test]
+    fn changed_display_rows_match_full_sync_across_text_and_attribute_changes() {
+        let mut fonts = FontSystem::new();
+        let mut buffer = Buffer::new(&mut fonts, Metrics::new(FONT_SIZE, LINE_HEIGHT));
+        let mut expected = Buffer::new(&mut fonts, Metrics::new(FONT_SIZE, LINE_HEIGHT));
+        let normal = Attrs::new().family(Family::SansSerif);
+        let preedit = normal.clone().color(Color::rgb(255, 214, 102));
+        let displays = [
+            ("", None),
+            ("가", None),
+            ("각", Some(0..3)),
+            ("한\n", None),
+            ("\n한", Some(1..4)),
+            ("한\r\n", Some(0..3)),
+            ("한\r\n", None),
+            ("한\r", None),
+            ("한\r\n🙂\nxyz", Some(0..3)),
+            ("한\r\n🙂\nxyz", Some(5..9)),
+            ("한\r\n🙂\nxyz", Some(5..13)),
+            ("한\r\n🙂\nxyz", None),
+            ("한\r\n🙂\nxyz", Some(11..11)),
+            ("한\n\r\nxyz", None),
+            ("한\n🙂\r\nxyz", Some(4..8)),
+            ("👨‍👩‍👧\r\n🙂\nxyz", Some(0..18)),
+            ("a\nb\nc\n", Some(2..5)),
+            ("\n\n\n", None),
+        ];
+        for (previous, previous_range) in &displays {
+            for (current, current_range) in &displays {
+                rebuild_buffer_text(
+                    &mut buffer,
+                    previous,
+                    previous_range.as_ref(),
+                    &normal,
+                    &preedit,
+                );
+                let expected_rows = current.split('\n').count();
+                let same_rows = expected_rows == buffer.lines.len();
+                let touched = sync_changed_display_lines(
+                    &mut buffer,
+                    previous,
+                    previous_range.as_ref(),
+                    current,
+                    current_range.as_ref(),
+                    &normal,
+                    &preedit,
+                );
+                assert_eq!(touched.is_some(), same_rows);
+                // Ineligible edits must leave the old buffer intact for the fallback.
+                let (reference, range) = if same_rows {
+                    (current, current_range)
+                } else {
+                    (previous, previous_range)
+                };
+                rebuild_buffer_text(&mut expected, reference, range.as_ref(), &normal, &preedit);
+                assert_eq!(buffer.lines.len(), expected.lines.len());
+                for (actual, expected) in buffer.lines.iter().zip(&expected.lines) {
+                    assert_eq!(actual.text(), expected.text());
+                    assert_eq!(actual.ending(), expected.ending());
+                    assert_eq!(actual.attrs_list(), expected.attrs_list());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn local_edit_touches_only_its_row_and_preserves_viewport() {
+        let mut font_system = FontSystem::new();
+        let mut buffer = Buffer::new(&mut font_system, Metrics::new(FONT_SIZE, LINE_HEIGHT));
+        buffer.set_size(Some(420.0), Some(LINE_HEIGHT * 4.0));
+        let normal = Attrs::new().family(Family::SansSerif);
+        let preedit = normal.clone().color(Color::rgb(255, 214, 102));
+        let before = "line\n".repeat(2_000) + "Korean:\r\n" + &"tail\n".repeat(2_000);
+        rebuild_buffer_text(&mut buffer, &before, None, &normal, &preedit);
+        buffer.set_scroll(Scroll::new(1998, 0.0, 0.0));
+        buffer.shape_until_scroll(&mut font_system, false);
+        let scroll = buffer.scroll();
+        let after = before.replace("Korean:", "Korean:한");
+        let start = after.find('한').unwrap();
+        let active = start..start + '한'.len_utf8();
+        for (old, old_range, new, range) in [
+            (&before, None, &after, Some(&active)),
+            (&after, Some(&active), &after, None),
+            (&after, None, &before, None),
+        ] {
+            assert_eq!(
+                sync_changed_display_lines(
+                    &mut buffer,
+                    old,
+                    old_range,
+                    new,
+                    range,
+                    &normal,
+                    &preedit
+                ),
+                Some(2000..2001),
+            );
+            assert_eq!(buffer.lines[2000].ending(), LineEnding::CrLf);
+            let expected = if range.is_some() {
+                preedit.color_opt
+            } else {
+                normal.color_opt
+            };
+            assert_eq!(
+                buffer.lines[2000].attrs_list().get_span(7).color_opt,
+                expected
+            );
+            buffer.shape_until_scroll(&mut font_system, false);
+            assert_eq!(buffer.scroll(), scroll);
+        }
     }
 
     #[test]
