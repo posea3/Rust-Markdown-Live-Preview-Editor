@@ -172,7 +172,8 @@ impl ParsedSource {
         }
 
         // Verify all unchanged bytes even across rope leaves. Both changed
-        // slices must be short plain text; never cut through a UTF-8 scalar.
+        // slices use only simple text and safe punctuation. Never cut through a
+        // UTF-8 scalar.
         let old = self.document.text_view();
         let new = next.text_view();
         let pos = at.to_usize();
@@ -180,7 +181,7 @@ impl ParsedSource {
         let removed = old.get(replaced.as_usize_range())?;
         let added = new.get(inserted.as_usize_range())?;
         if removed == added
-            || !removed.chars().chain(added.chars()).all(is_plain)
+            || !removed.chars().chain(added.chars()).all(is_edit_char)
             || old.get(..pos)? != new.get(..pos)?
             || old.get(end..)? != new.get(caret.to_usize()..)?
         {
@@ -219,7 +220,7 @@ impl ParsedSource {
             || suffix
                 .chars()
                 .next()
-                .is_some_and(|c| !c.is_ascii() && !is_letter(c))
+                .is_some_and(|c| !c.is_ascii() && !is_letter(c) && !is_sentence_punctuation(c))
             || !(before.is_empty() || before.ends_with("\n\n") || before.ends_with("\n\r\n"))
             || !(after.is_empty() || after.starts_with('\n') || after.starts_with("\r\n"))
             || (!after.is_empty() && !paragraph.ends_with('\n'))
@@ -238,7 +239,7 @@ impl ParsedSource {
             return None;
         }
         // The whole old body excludes colons, and neither edit slice
-        // accepts punctuation, so deletion cannot create a new definition.
+        // accepts colons, so deletion cannot create a new definition.
         let new_end = range.end.checked_sub(end)?.checked_add(caret.to_usize())?;
         let replacement = new.get(range.start..new_end)?;
         if replacement.len() > 4096 {
@@ -249,7 +250,7 @@ impl ParsedSource {
 
         // Wiki delimiters can only appear in the byte-identical suffix:
         // neither the prefix nor the edit can contain brackets or escapes.
-        // But inserting or deleting plain text between ! and [[ can toggle
+        // But inserting or deleting a separator between ! and [[ can toggle
         // an embed, including its overlap policy. Rescan at that boundary.
         // The body still excludes %, =, > and ^ (comments, highlights,
         // callouts and block IDs). Protection or crossing ranges invalidate
@@ -290,18 +291,18 @@ impl ParsedSource {
     }
 }
 
-fn is_plain(c: char) -> bool {
-    c == ' ' || c.is_ascii_digit() || is_letter(c)
+fn is_sentence_punctuation(c: char) -> bool {
+    matches!(c, '.' | ',' | '?' | '。' | '、' | '，' | '．' | '！' | '？')
 }
 
-// Only the verified, unchanged prefix admits sentence punctuation.
-// Keep both edit slices plain, and the leading letter mandatory.
+fn is_edit_char(c: char) -> bool {
+    c == ' ' || c.is_ascii_digit() || is_letter(c) || is_sentence_punctuation(c)
+}
+
+// Only the verified, unchanged prefix admits ASCII !, which can introduce an
+// image or wiki embed. The leading letter and blank-line checks still apply.
 fn is_prefix_char(c: char) -> bool {
-    is_plain(c)
-        || matches!(
-            c,
-            '.' | ',' | '?' | '!' | '。' | '、' | '，' | '．' | '！' | '？'
-        )
+    c == '!' || is_edit_char(c)
 }
 
 fn is_letter(c: char) -> bool {

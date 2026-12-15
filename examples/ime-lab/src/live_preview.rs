@@ -3306,6 +3306,150 @@ mod paragraph_edit_tests {
     }
 
     #[test]
+    fn sentence_punctuation_edits_match_full_refresh_in_both_directions() {
+        use mdedit_core::DeleteDirection;
+        for (line, punctuation) in [
+            ("Plain¦_word_ [[note]]", "."),
+            ("A sentence¦ **strong** [[note]]", ","),
+            ("Question¦***nested***", "?"),
+            ("문장¦ **강조** [[문서]]", "。"),
+            ("日本語¦ _語句_ [[ノート]]", "、"),
+            ("中文¦ **强调** [[文档]]", "，"),
+            ("한국어¦[[문서]]", "．"),
+            ("驚いた¦~~取消~~", "！"),
+            ("你好¦[[文档]]", "？"),
+            ("Plain¦.", "x"),
+            ("文末¦。", "字"),
+            ("中文¦，**强调**", "字"),
+            ("Plain a¦*。字* tail", "."),
+        ] {
+            for gap in ["\n\n", "\r\n\r\n"] {
+                let doc = format!(
+                    "# Head{gap}{line}{gap}> [!note] Title\n> **bold**{gap}\
+                     - [ ] task{gap}![image](asset){gap}**End**"
+                );
+                let (mut session, mut state, mut cache) = prepare(&doc, punctuation);
+                let scan = state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .scanners
+                    .configuration_id();
+                for input in [
+                    None,
+                    Some(EditorInput::Delete(DeleteDirection::Backward)),
+                    Some(EditorInput::Undo),
+                    Some(EditorInput::Redo),
+                ] {
+                    if let Some(input) = input {
+                        session.handle(input).unwrap();
+                    }
+                    check(&session, &mut state, &mut cache, true);
+                    assert_eq!(
+                        state
+                            .source
+                            .as_ref()
+                            .unwrap()
+                            .data()
+                            .scanners
+                            .configuration_id(),
+                        scan,
+                        "{line:?} {punctuation:?}"
+                    );
+                    #[cfg(not(feature = "edit-cost-profiling"))]
+                    assert!(reused(&state), "{line:?} {punctuation:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn punctuation_between_bang_and_wiki_opener_invalidates_the_scan_in_both_directions() {
+        use mdedit_core::DeleteDirection;
+        for punctuation in [",", "。", "！"] {
+            let (mut session, mut state, mut cache) =
+                prepare("See !¦[[doc]] [[next]]\r\n\r\n%%[[clash]]%%", punctuation);
+            for (input, expected_embed) in [
+                (None, false),
+                (Some(EditorInput::Delete(DeleteDirection::Backward)), true),
+                (Some(EditorInput::Undo), false),
+                (Some(EditorInput::Redo), true),
+            ] {
+                if let Some(input) = input {
+                    session.handle(input).unwrap();
+                }
+                let previous = state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .scanners
+                    .configuration_id();
+                check(&session, &mut state, &mut cache, true);
+                let source = state.source.as_ref().unwrap().data();
+                assert_ne!(source.scanners.configuration_id(), previous);
+                assert_eq!(
+                    source.extensions().matches()[0].attribute("embed"),
+                    Some(if expected_embed { "true" } else { "false" }),
+                    "{punctuation:?}"
+                );
+                #[cfg(not(feature = "edit-cost-profiling"))]
+                assert!(!reused(&state), "{punctuation:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn punctuation_replacement_rechecks_local_emphasis_and_right_context() {
+        use mdedit_core::SelectionRange;
+        for (prefix, removed, added, suffix) in [
+            ("Plain", ",", "字", "_word_ [[wiki]]"),
+            ("日本語", "旧", "新", "、次の語 *強調*"),
+        ] {
+            let original = format!(
+                "{prefix}{removed}{suffix}
+
+![a](img)
+
+~~suffix~~"
+            );
+            let updated = format!(
+                "{prefix}{added}{suffix}
+
+![a](img)
+
+~~suffix~~"
+            );
+            let mut session = EditorSession::new(&original).unwrap();
+            let start = TextSize::try_from_usize(prefix.len()).unwrap();
+            let end = TextSize::try_from_usize(prefix.len() + removed.len()).unwrap();
+            session.set_selection(
+                SelectionSet::new(
+                    vec![SelectionRange {
+                        anchor: Anchor::new(start, Affinity::Before),
+                        head: Anchor::new(end, Affinity::After),
+                    }],
+                    0,
+                )
+                .unwrap(),
+            );
+            let mut state = LivePreviewState::new();
+            state.refresh(&session).unwrap();
+            let mut cache = state.block_cache.clone();
+            for (input, expected, local) in [
+                (EditorInput::InsertText(added.into()), &updated, true),
+                (EditorInput::Undo, &original, false),
+                (EditorInput::Redo, &updated, true),
+            ] {
+                session.handle(input).unwrap();
+                check(&session, &mut state, &mut cache, local);
+                assert_eq!(session.document().text(), *expected);
+            }
+        }
+    }
+
+    #[test]
     fn overlapping_comments_and_invalidated_registry_get_a_fresh_scan() {
         for (source, invalidate) in [
             ("%%before\n\nPlain ¦[[wiki]]\n\nafter%%", false),
@@ -3761,6 +3905,15 @@ mod paragraph_edit_tests {
             ("¦abc", "한"),
             ("a¦bc", "🙂"),
             ("Hello, world ¦[[doc]]", "!"),
+            ("¦Plain text", "."),
+            ("Plain [[n¦ote]]", ","),
+            (
+                "Plain ¦[doc]
+
+[doc]: /url",
+                "。",
+            ),
+            ("Plain ¦\u{fe00}", "，"),
             ("Hello, *word* ¦[[doc]]", "x"),
             ("Hello, world ¦[doc]\n\n[doc]: /url", "x"),
             ("こんにちは。¦続き\n次の行", "書"),
