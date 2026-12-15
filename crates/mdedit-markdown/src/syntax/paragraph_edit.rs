@@ -40,6 +40,11 @@ impl ParsedSource {
         &self.syntax
     }
 
+    /// Release the temporary source text held during one host refresh.
+    pub fn release_shared_text(&mut self) {
+        self.document.release_shared_text();
+    }
+
     /// Prepare the built-in Obsidian metadata for this exact parsed source.
     /// Pass the previously returned set to retain its identity if an edit
     /// preserved the scan. A missing or invalidated set always makes a fresh
@@ -129,8 +134,8 @@ impl ParsedSource {
 
         // Verify all unchanged bytes even across rope leaves. Both changed
         // slices must be short plain text; never cut through a UTF-8 scalar.
-        let old = self.document.text();
-        let new = next.text();
+        let old = self.document.text_view();
+        let new = next.text_view();
         let pos = at.to_usize();
         let end = replaced.end().to_usize();
         let removed = old.get(replaced.as_usize_range())?;
@@ -223,8 +228,11 @@ impl ParsedSource {
         self.syntax.root.range = root_range;
         self.syntax.source_len = len;
         self.syntax.revision = next.revision();
+        let parsed_bytes = paragraph.len() + replacement.len();
+        drop(old);
+        drop(new);
         self.document = next.clone();
-        Some(paragraph.len() + replacement.len())
+        Some(parsed_bytes)
     }
 }
 

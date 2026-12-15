@@ -136,7 +136,7 @@ impl DelimiterResolver {
             });
         }
 
-        let source = document.text();
+        let source = document.text_view();
         let mut output = ResolveOutput::default();
         resolve_node(&source, syntax.root(), &mut output)?;
 

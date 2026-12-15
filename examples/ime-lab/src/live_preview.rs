@@ -288,7 +288,7 @@ impl LivePreviewState {
                 _refresh_work
                     .reclassify_refresh(crate::native_profile::WorkKind::RefreshProjection);
             }
-            let source = match cached {
+            let mut source = match cached {
                 Some(source) => source,
                 None => PreparedSource::build_after(
                     session,
@@ -309,6 +309,7 @@ impl LivePreviewState {
                 next.projection.status(),
                 mdedit_live::ProjectionStatus::Projected
             ) {
+                source.release_shared_text();
                 self.source = Some(source);
             }
             Ok(next)
@@ -686,6 +687,9 @@ impl PreparedSource {
         );
         host_work!(SourcePrepare, _bytes, {
             let document = host_work!(SourceSnapshot, _bytes, session.document().snapshot());
+            // Preserve the allocation contract of archived edit-cost profiles.
+            #[cfg(not(feature = "edit-cost-profiling"))]
+            let document = document.with_shared_text();
             let (mut parsed, prior_scanners, _local_parse_bytes) = host_phase!("parse", {
                 let edited = previous.and_then(|(mut pair, scanners)| {
                     let frame = frame.filter(|f| f.revision == pair.document().revision())?;
@@ -721,6 +725,14 @@ impl PreparedSource {
                 }),
             })
         })
+    }
+
+    fn release_shared_text(&mut self) {
+        self.artifacts
+            .as_mut()
+            .expect("active prepared source")
+            .parsed
+            .release_shared_text();
     }
 
     fn data(&self) -> &SourceArtifacts {
@@ -3198,6 +3210,28 @@ mod paragraph_edit_tests {
                 previous
             );
         }
+    }
+
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    #[test]
+    fn source_text_sharing_ends_when_the_frame_is_published() {
+        let (session, mut state, _) = prepare("Plain ¦**bold** [[note]]", "한");
+        let owns_text = |state: &LivePreviewState| {
+            matches!(
+                state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .parsed
+                    .document()
+                    .text_view(),
+                std::borrow::Cow::Owned(_)
+            )
+        };
+        assert!(owns_text(&state));
+        state.refresh(&session).unwrap();
+        assert!(owns_text(&state));
     }
 
     #[test]
