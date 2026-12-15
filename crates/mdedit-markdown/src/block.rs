@@ -6,7 +6,7 @@ use std::{
 
 use mdedit_core::{DocumentSnapshot, Revision, TextRange, TextSize};
 
-use crate::{SyntaxKind, SyntaxSnapshot};
+use crate::{ExtensionConfigId, ParsedSource, SyntaxKind, SyntaxSnapshot};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(transparent)]
@@ -88,6 +88,7 @@ impl BlockSnapshot {
 pub struct BlockCache {
     next_id: u64,
     previous: Option<BlockSnapshot>,
+    previous_scan: Option<ExtensionConfigId>,
 }
 
 impl Default for BlockCache {
@@ -102,11 +103,108 @@ impl BlockCache {
         Self {
             next_id: 1,
             previous: None,
+            previous_scan: None,
         }
     }
 
     pub fn clear(&mut self) {
         self.previous = None;
+        self.previous_scan = None;
+    }
+
+    /// Reconcile a parser-owned source. The built-in scan identity is unique
+    /// to this ParsedSource and only survives edits proven by its parser.
+    /// Sources without that certificate use the ordinary full reconciliation.
+    pub fn reconcile_parsed(
+        &mut self,
+        parsed: &ParsedSource,
+    ) -> Result<BlockSnapshot, BlockCacheError> {
+        let snapshot = if let Some(index) = self.changed_paragraph(parsed) {
+            self.reconcile_one(parsed, index)?
+        } else {
+            self.reconcile(parsed.document(), parsed.syntax())?
+        };
+        self.previous_scan = parsed
+            .obsidian_extensions()
+            .map(|scan| scan.configuration_id());
+        Ok(snapshot)
+    }
+
+    fn changed_paragraph(&self, parsed: &ParsedSource) -> Option<usize> {
+        let previous = self.previous.as_ref()?;
+        let (before, node) = parsed.paragraph_after_scan(previous.revision, self.previous_scan?)?;
+        let syntax = parsed.syntax();
+        let index = previous
+            .blocks
+            .partition_point(|b| b.range.start() < before.start());
+        let old = previous.blocks.get(index)?;
+        (old.kind == SyntaxKind::Paragraph
+            && old.range == before
+            && before.start() == node.range().start()
+            && node.kind() == SyntaxKind::Paragraph
+            && previous.blocks.len() == syntax.root().children().len()
+            && std::ptr::eq(syntax.root().children().get(index)?, node)
+            && previous.source_len.get().checked_sub(before.end().get())?
+                == syntax
+                    .source_len()
+                    .get()
+                    .checked_sub(node.range().end().get())?)
+        .then_some(index)
+    }
+
+    fn reconcile_one(
+        &mut self,
+        parsed: &ParsedSource,
+        index: usize,
+    ) -> Result<BlockSnapshot, BlockCacheError> {
+        let old = &self.previous.as_ref().expect("verified predecessor").blocks;
+        let syntax = parsed.syntax();
+        let nodes = syntax.root().children();
+        let changed = nodes[index].range();
+        let source = parsed.document().text_view();
+        let text = source
+            .get(changed.as_usize_range())
+            .ok_or(BlockCacheError::InvalidBlockRange(changed))?;
+        let a = old[index].fingerprint;
+        let b = fingerprint(SyntaxKind::Paragraph, text);
+        let mut blocks = old.clone();
+        blocks[index].range = changed;
+        blocks[index].fingerprint = b;
+
+        // Changing one key A -> B leaves all other exact-match FIFOs intact.
+        // Each later A takes the preceding A's ID; each later B passes its
+        // ID back to the preceding B. If A == B even these IDs stay put.
+        let mut spare = &old[index];
+        let mut vacancy = index;
+        for i in index + 1..blocks.len() {
+            blocks[i].range = nodes[i].range();
+            if a == b || old[i].kind != SyntaxKind::Paragraph {
+                continue;
+            }
+            if old[i].fingerprint == a {
+                blocks[i].id = spare.id;
+                spare = &old[i];
+            } else if old[i].fingerprint == b {
+                blocks[vacancy].id = old[i].id;
+                vacancy = i;
+            }
+        }
+        // Exactly one old A and one new B are unmatched, both paragraphs.
+        // Neither can tie; compare their *absolute* (not rebased) ranges.
+        if a != b {
+            blocks[vacancy].id = if overlap_len(spare.range, blocks[vacancy].range) > 0 {
+                spare.id
+            } else {
+                self.allocate_id()?
+            };
+        }
+        let snapshot = BlockSnapshot {
+            revision: syntax.revision(),
+            source_len: syntax.source_len(),
+            blocks,
+        };
+        self.previous = Some(snapshot.clone());
+        Ok(snapshot)
     }
 
     pub fn reconcile(
@@ -114,6 +212,7 @@ impl BlockCache {
         document: &DocumentSnapshot,
         syntax: &SyntaxSnapshot,
     ) -> Result<BlockSnapshot, BlockCacheError> {
+        self.previous_scan = None;
         if document.revision() != syntax.revision() {
             return Err(BlockCacheError::RevisionMismatch {
                 document: document.revision(),
@@ -562,5 +661,93 @@ mod tests {
             error,
             BlockCacheError::SourceLengthMismatch { .. }
         ));
+    }
+
+    #[test]
+    fn paragraph_fifo_matches_full_reconciliation_with_interleaved_duplicates() {
+        // Every arrangement of A/B, including all-identical runs and the
+        // positive overlap of a shifted unmatched suffix with an old block.
+        for mask in 0..32 {
+            for eol in ["\n", "\r\n"] {
+                let mut words: Vec<&str> = (0..5)
+                    .map(|i| {
+                        if mask & (1 << i) == 0 {
+                            "Aa"
+                        } else {
+                            "Aabcdefg"
+                        }
+                    })
+                    .collect();
+                let gap = eol.repeat(2);
+                let source = format!("# heading{gap}{}{gap}- done{eol}", words.join(&gap));
+                let mut doc = Document::new(&source).unwrap();
+                let mut parsed = ParsedSource::parse(doc.snapshot(), MarkdownDialect::obsidian());
+                let mut scan = parsed.prepare_obsidian_scan(None).unwrap();
+                let mut cache = BlockCache::new();
+                let mut full = BlockCache::new();
+                assert_eq!(
+                    cache.reconcile_parsed(&parsed),
+                    full.reconcile(parsed.document(), parsed.syntax())
+                );
+                for i in [0, 3, 2, 4, 1, 0, 2, 1, 4, 3] {
+                    let target = if words[i] == "Aa" { "Aabcdefg" } else { "Aa" };
+                    let start = parsed.syntax().root().children()[i + 1]
+                        .range()
+                        .start()
+                        .get();
+                    let change = range(start + 1, start + words[i].len() as u32);
+                    replace(&mut doc, change, &target[1..]);
+                    let caret = TextSize::new(start + target.len() as u32);
+                    let next = doc.snapshot();
+                    parsed.try_paragraph_edit(&next, change, caret).unwrap();
+                    scan = parsed.prepare_obsidian_scan(Some(scan)).unwrap();
+                    assert_eq!(cache.changed_paragraph(&parsed), Some(i + 1));
+                    let fresh = ParsedSource::parse(next, MarkdownDialect::obsidian());
+                    assert_eq!(
+                        cache.reconcile_parsed(&parsed),
+                        full.reconcile(fresh.document(), fresh.syntax())
+                    );
+                    assert_eq!(cache.next_id, full.next_id);
+                    words[i] = target;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn paragraph_fifo_requires_its_own_immediate_predecessor() {
+        let mut doc = Document::new("Alpha\n\nBeta\n").unwrap();
+        let foreign_doc = Document::new("Alpha\n\nZeta\n").unwrap();
+        let mut parsed = ParsedSource::parse(doc.snapshot(), MarkdownDialect::obsidian());
+        let mut foreign = ParsedSource::parse(foreign_doc.snapshot(), MarkdownDialect::obsidian());
+        let mut scan = parsed.prepare_obsidian_scan(None).unwrap();
+        let _foreign_scan = foreign.prepare_obsidian_scan(None).unwrap();
+        let mut cache = BlockCache::new();
+        cache.reconcile_parsed(&parsed).unwrap();
+        let mut foreign_cache = BlockCache::new();
+        foreign_cache.reconcile_parsed(&foreign).unwrap();
+        let mut full = foreign_cache.clone();
+        let mut raw = cache.clone();
+        raw.reconcile(foreign.document(), foreign.syntax()).unwrap();
+        for _ in 0..2 {
+            replace(&mut doc, range(2, 2), "x");
+            parsed
+                .try_paragraph_insert(&doc.snapshot(), TextSize::new(3))
+                .unwrap();
+            scan = parsed.prepare_obsidian_scan(Some(scan)).unwrap();
+            assert_eq!(
+                cache.changed_paragraph(&parsed).is_some(),
+                doc.revision().get() == foreign_doc.revision().get() + 1
+            );
+            assert_eq!(raw.changed_paragraph(&parsed), None);
+            assert_eq!(
+                foreign_cache.reconcile_parsed(&parsed),
+                full.reconcile(parsed.document(), parsed.syntax())
+            );
+            // No double consumption of the same revision.
+            assert_eq!(foreign_cache.changed_paragraph(&parsed), None);
+        }
+        cache.clear();
+        assert_eq!(cache.changed_paragraph(&parsed), None);
     }
 }

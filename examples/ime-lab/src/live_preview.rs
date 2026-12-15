@@ -719,10 +719,17 @@ impl PreparedSource {
             });
             let scanners = host_phase!("scan", parsed.prepare_obsidian_scan(prior_scanners))
                 .map_err(|error| format!("extension scan failed: {error}"))?;
-            let document = parsed.document();
-            let syntax = parsed.syntax();
-            let blocks = host_phase!("blocks", block_cache.reconcile(document, syntax))
-                .map_err(|error| format!("block reconciliation failed: {error}"))?;
+            let blocks = host_phase!("blocks", {
+                #[cfg(not(feature = "edit-cost-profiling"))]
+                {
+                    block_cache.reconcile_parsed(&parsed)
+                }
+                #[cfg(feature = "edit-cost-profiling")]
+                {
+                    block_cache.reconcile(parsed.document(), parsed.syntax())
+                }
+            })
+            .map_err(|error| format!("block reconciliation failed: {error}"))?;
             host_phase!("delimiters", parsed.prepare_delimiters())
                 .map_err(|error| format!("delimiter resolution failed: {error}"))?;
             Ok(Self {
