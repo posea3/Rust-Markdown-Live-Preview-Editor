@@ -1,0 +1,579 @@
+name: Phase 8 evidence
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "feature/**", "codex/**"]
+    paths:
+      - '.github/workflows/phase8-evidence.yml'
+      - '.gitattributes'
+      - 'scripts/**'
+      - 'docs/performance/**'
+      - 'docs/phase-08*.md'
+  pull_request:
+    paths:
+      - '.github/workflows/phase8-evidence.yml'
+      - '.gitattributes'
+      - 'scripts/**'
+      - 'docs/performance/**'
+      - 'docs/phase-08*.md'
+
+jobs:
+  evidence:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.90.0
+          components: rustfmt, clippy
+      - name: Format
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo fmt --all -- --check
+      - name: Check
+        run: cargo check --workspace --all-targets
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+      - name: Clippy projection profiling
+        run: cargo clippy -p mdedit-live --all-targets --features projection-profiling -- -D warnings
+      - name: Test projection profiling
+        run: cargo test -p mdedit-live --features projection-profiling
+      - name: Clippy extension profiling
+        run: cargo clippy -p mdedit-markdown --all-targets --features extension-profiling -- -D warnings
+      - name: Test extension profiling
+        run: cargo test -p mdedit-markdown --features extension-profiling
+      - name: Clippy parse profiling
+        run: cargo clippy -p mdedit-markdown --all-targets --features parse-profiling -- -D warnings
+      - name: Test parse profiling
+        run: cargo test -p mdedit-markdown --features parse-profiling
+      - name: Clippy streaming parse latency
+        run: cargo clippy -p mdedit-markdown --all-targets --features streaming-parse-profiling -- -D warnings
+      - name: Test streaming parse latency
+        run: cargo test -p mdedit-markdown --features streaming-parse-profiling
+      - name: Parse latency protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency-eol.ps1
+      - name: Parse latency identity models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency-models.ps1
+      - name: Parse latency runtime and constructor evidence
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-constructor-latency.ps1
+      - name: Parse latency evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-parse-latency-audit.ps1
+      - name: Clippy native host profiling
+        run: cargo clippy -p mdedit-ime-lab --all-targets --features native-host-profiling -- -D warnings
+      - name: Test native host profiling
+        run: cargo test -p mdedit-ime-lab --features native-host-profiling
+      - name: Native CPU protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native.ps1
+      - name: Native CPU artifact provenance regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-provenance.ps1
+      - name: Native CPU evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-audit.ps1
+      - name: Native CPU corrected evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-v2-audit.ps1
+      - name: Native rendering preparation protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-preparation.ps1
+      - name: Native rendering preparation acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-preparation-evidence.ps1
+      - name: Native rendering preparation archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-native-preparation-audit.ps1 -Evidence ./docs/performance/2026-12-02-render-preparation
+      - name: Native rendering preparation initial evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-02-render-preparation/audit-evidence.ps1 -Directory ./docs/performance/2026-12-02-render-preparation-initial
+          if ((Get-Content ./docs/performance/2026-12-02-render-preparation-initial/verification.json -Raw | ConvertFrom-Json).optimization_accepted -ne $false) { throw 'Initial censored experiment must remain unaccepted' }
+      - name: Native anchor layout protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-anchor-layout.ps1
+      - name: Native anchor layout acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-anchor-layout-evidence.ps1
+      - name: Native anchor layout archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-native-anchor-layout-audit.ps1 -Evidence ./docs/performance/2026-12-03-anchor-layout-corrected
+      - name: Native anchor layout initial evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-03-anchor-layout/audit-evidence.ps1
+          if ((Get-Content ./docs/performance/2026-12-03-anchor-layout/verification.json -Raw | ConvertFrom-Json).accepted_cohorts -ne 12) { throw 'First full experiment membership must remain intact' }
+          ./docs/performance/2026-12-02-render-preparation/audit-evidence.ps1
+      - name: Native refresh reuse protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-refresh-reuse.ps1
+      - name: Native refresh reuse acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-refresh-reuse-evidence.ps1
+      - name: Native refresh reuse archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-native-refresh-reuse-audit.ps1 -Evidence ./docs/performance/2026-12-03-refresh-reuse-corrected
+      - name: Native refresh reuse canonical evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-03-refresh-reuse/audit-evidence.ps1
+          if ((Get-Content ./docs/performance/2026-12-03-refresh-reuse/verification.json -Raw | ConvertFrom-Json).accepted_cohorts -ne 12) { throw 'First refresh experiment membership must remain intact' }
+          ./docs/performance/2026-12-03-refresh-reuse/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-refresh-reuse-corrected
+          if ((Get-Content ./docs/performance/2026-12-03-refresh-reuse-corrected/verification.json -Raw | ConvertFrom-Json).optimization_accepted -ne $true) { throw 'Corrected refresh experiment must pass the matched gate' }
+          ./docs/performance/2026-12-03-anchor-layout/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-anchor-layout-corrected
+      - name: Native first refresh protocol regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-first-refresh.ps1
+      - name: Native first refresh acceptance models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-native-first-refresh-evidence.ps1
+      - name: Native first refresh archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-native-first-refresh-audit.ps1 -Evidence ./docs/performance/2026-12-03-first-refresh-selection -Action selection
+          ./scripts/tests/phase8-native-first-refresh-audit.ps1 -Evidence ./docs/performance/2026-12-03-first-refresh-edit -Action edit
+      - name: Native first refresh canonical evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-03-first-refresh-selection/audit-evidence.ps1
+          ./docs/performance/2026-12-03-first-refresh-selection/audit-evidence.ps1 -Directory ./docs/performance/2026-12-03-first-refresh-edit -Action edit
+          $selection = Get-Content ./docs/performance/2026-12-03-first-refresh-selection/verification.json -Raw | ConvertFrom-Json
+          $edit = Get-Content ./docs/performance/2026-12-03-first-refresh-edit/verification.json -Raw | ConvertFrom-Json
+          if ($selection.accepted_cohorts -ne 12 -or $edit.accepted_cohorts -ne 12 -or $selection.action -cne 'selection' -or $edit.action -cne 'edit') { throw 'Separate first-refresh experiments must stay complete and action-bound' }
+          if (-not $selection.optimization_accepted -or -not $edit.optimization_accepted -or -not $edit.non_regression_passed -or -not $selection.paired_source_path_passed -or -not $edit.paired_source_path_passed) { throw 'Both original action gates and source paths must remain accepted' }
+          if ((Get-FileHash ./docs/performance/2026-12-03-first-refresh-selection/environment.json).Hash -cne (Get-FileHash ./docs/performance/2026-12-03-first-refresh-edit/environment.json).Hash) { throw 'First-refresh experiments must use the same frozen producer' }
+          . ./scripts/phase8-native-first-refresh-evidence.ps1
+          Assert-Phase8FirstRefreshCombinedEvidence -SelectionDirectory ./docs/performance/2026-12-03-first-refresh-selection -EditDirectory ./docs/performance/2026-12-03-first-refresh-edit
+      - name: Edit source cost protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-core --features source-text-profiling
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-live --features cost-profiling
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-ime-lab --features edit-cost-profiling
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-ime-lab --features edit-cost-allocation-profiling
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --workspace --all-targets --all-features -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-edit-costs.ps1
+          ./scripts/tests/phase8-edit-costs-reader.ps1
+          ./scripts/tests/phase8-edit-costs-parent-counters.ps1
+          ./scripts/tests/phase8-edit-costs-provenance.ps1
+          ./scripts/tests/phase8-edit-costs-boundary.ps1
+          ./scripts/tests/phase8-edit-costs-runner.ps1
+      - name: Edit source cost acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-edit-costs-evidence.ps1
+          ./scripts/tests/phase8-edit-costs-proof-states.ps1
+      - name: Edit source cost archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-edit-costs-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-edit-source-cpu -AllocationEvidence ./docs/performance/2026-12-04-edit-source-allocation
+          ./scripts/tests/phase8-edit-costs-publication.ps1
+          ./scripts/tests/phase8-edit-costs-diagnostics.ps1
+      - name: Edit source cost canonical evidence audit
+        shell: pwsh
+        run: |
+          ./docs/performance/2026-12-04-edit-source-cpu/audit-evidence.ps1
+          . ./scripts/phase8-edit-costs-diagnostics.ps1
+          Test-Phase8EditCostDiagnostics -Directory ./docs/performance/2026-12-04-edit-source-diagnostics -Repository $PWD.Path
+      - name: Grapheme reveal protocol regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-grapheme-reveal-protocol.ps1
+          ./scripts/tests/phase8-grapheme-reveal-review.ps1
+      - name: Grapheme reveal acceptance models
+        shell: pwsh
+        run: ./scripts/tests/phase8-grapheme-reveal-evidence.ps1
+      - name: Grapheme reveal archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-grapheme-reveal-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-grapheme-reveal-cpu -AllocationEvidence ./docs/performance/2026-12-04-grapheme-reveal-allocation
+          ./scripts/tests/phase8-grapheme-reveal-diagnostics.ps1
+      - name: Grapheme reveal canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-04-grapheme-reveal-cpu/audit-evidence.ps1
+      - name: Group parse scan protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-markdown --features cost-profiling --test cost_profile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-group-parse-scan-protocol.ps1
+      - name: Group parse scan acceptance models
+        shell: pwsh
+        run: ./scripts/tests/phase8-group-parse-scan-evidence.ps1
+      - name: Group parse scan archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-group-parse-scan-audit.ps1 -CpuEvidence ./docs/performance/2026-12-04-group-parse-scan-cpu -AllocationEvidence ./docs/performance/2026-12-04-group-parse-scan-allocation
+          ./scripts/tests/phase8-group-parse-scan-review.ps1
+          ./scripts/tests/phase8-group-parse-scan-diagnostics.ps1
+      - name: Group parse scan canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-04-group-parse-scan-cpu/audit-evidence.ps1
+      - name: Parser storage protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-markdown --features cost-profiling --test cost_profile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test -p mdedit-ime-lab --features edit-cost-allocation-profiling --test parser_storage_allocations
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features mdedit-storage-profiling --lib tree::storage_tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-parser-storage-protocol.ps1
+      - name: Parser storage acceptance models
+        shell: pwsh
+        run: ./scripts/tests/phase8-parser-storage-evidence.ps1
+      - name: Parser storage archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-parser-storage-audit.ps1 -CpuEvidence ./docs/performance/2026-12-06-parser-storage-cpu -AllocationEvidence ./docs/performance/2026-12-06-parser-storage-allocation
+          ./scripts/tests/phase8-parser-storage-diagnostics.ps1
+          ./scripts/tests/phase8-parser-storage-review.ps1
+          ./scripts/tests/phase8-parser-storage-build.ps1
+      - name: Parser storage canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-06-parser-storage-cpu/audit-evidence.ps1
+      - name: Parser copy text protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-markdown --all-features
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test -p mdedit-ime-lab --features edit-cost-allocation-profiling --test parser_copy_text_allocations
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features mdedit-copy-profiling --lib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-parser-copy-text-protocol.ps1
+          ./scripts/tests/phase8-parser-copy-text-markers.ps1
+          ./scripts/tests/phase8-parser-copy-kernels.ps1
+      - name: Parser copy text acceptance models
+        shell: pwsh
+        run: ./scripts/tests/phase8-parser-copy-text-evidence.ps1
+      - name: Parser copy text archive regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-parser-copy-text-audit.ps1 -CpuEvidence ./docs/performance/2026-12-06-parser-copy-text-cpu -AllocationEvidence ./docs/performance/2026-12-06-parser-copy-text-allocation
+          ./scripts/tests/phase8-parser-copy-text-diagnostics.ps1
+          ./scripts/tests/phase8-parser-copy-text-review.ps1
+          ./scripts/tests/phase8-parser-copy-text-final.ps1
+          ./scripts/tests/phase8-parser-copy-ordinary.ps1
+      - name: Parser copy text canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-06-parser-copy-text-cpu/audit-evidence.ps1
+      - name: Owned payload protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-markdown --features payload-diagnostics --lib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --example owned_payload_profile --features payload-diagnostics,request-profiling
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy -p mdedit-markdown --all-targets --features payload-diagnostics,request-profiling,constructor-profiling -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-owned-payload.ps1
+          ./scripts/tests/phase8-diagnostic-scratch.ps1
+          ./scripts/tests/phase8-owned-payload-shutdown.ps1
+      - name: Owned payload acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-owned-payload-evidence.ps1
+          ./scripts/tests/phase8-owned-payload-review.ps1
+      - name: Owned payload archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-owned-payload-audit.ps1
+      - name: Owned payload canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-06-owned-payload/audit-evidence.ps1
+      - name: Stack CPU protocol regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-stack-cpu.ps1
+          ./scripts/tests/phase8-stack-pdb.ps1
+          ./scripts/tests/phase8-stack-build.ps1
+          ./scripts/tests/phase8-stack-candidate.ps1
+          ./scripts/tests/phase8-diagnostic-case.ps1
+          ./scripts/tests/phase8-stack-output.ps1
+          ./scripts/tests/phase8-stack-tools.ps1
+          ./scripts/tests/phase8-stack-recipe.ps1
+      - name: Stack CPU acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-stack-acceptance.ps1
+          ./scripts/tests/phase8-stack-allocation.ps1
+          ./scripts/tests/phase8-stack-native.ps1
+          ./scripts/tests/phase8-stack-table.ps1
+          ./scripts/tests/phase8-stack-verdict.ps1
+          ./scripts/tests/phase8-stack-lifecycle.ps1
+      - name: Stack CPU archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-stack-audit.ps1
+      - name: Stack CPU canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-07-stack-cpu/audit-evidence.ps1
+      - name: Growth copy protocol regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-growth-copy-protocol.ps1
+          ./scripts/tests/phase8-growth-copy-build.ps1
+          ./scripts/tests/phase8-growth-copy-output.ps1
+          ./scripts/tests/phase8-growth-copy-coordination.ps1
+          ./scripts/tests/phase8-growth-copy-native-identity.ps1
+          ./scripts/tests/phase8-growth-copy-isolation.ps1
+          ./scripts/tests/phase8-growth-copy-test-output.ps1
+          ./scripts/tests/phase8-growth-copy-exit.ps1
+          ./scripts/tests/phase8-growth-copy-start.ps1
+      - name: Growth copy acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-growth-copy-acceptance.ps1
+          ./scripts/tests/phase8-growth-copy-resources.ps1
+          ./scripts/tests/phase8-growth-copy-lifetimes.ps1
+          ./scripts/tests/phase8-growth-copy-table.ps1
+          ./scripts/tests/phase8-growth-copy-attempt-identity.ps1
+      - name: Growth copy archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-growth-copy-audit.ps1
+      - name: Growth copy canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-08-growth-copy/audit-evidence.ps1
+      - name: Second pass protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features node-access-diagnostics -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features node-access-diagnostics
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features mdedit-node-access-profiling,mdedit-profiling --test mdedit_node_access
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-secondpass-shared.ps1
+          ./scripts/tests/phase8-secondpass-protocol.ps1
+          ./scripts/tests/phase8-secondpass-artifact.ps1
+          ./scripts/tests/phase8-secondpass-start.ps1
+          ./scripts/tests/phase8-secondpass-observation.ps1
+      - name: Second pass acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-secondpass-acceptance.ps1
+          ./scripts/tests/phase8-secondpass-evidence-models.ps1
+          ./scripts/tests/phase8-secondpass-sampler.ps1
+          ./scripts/tests/phase8-secondpass-recovery.ps1
+      - name: Second pass archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-secondpass-audit.ps1
+      - name: Second pass canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-08-secondpass/audit-evidence.ps1
+      - name: Consumer protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features consumer-kernel -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features consumer-kernel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --test consumer_kernel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-consumer-protocol.ps1
+          ./scripts/tests/phase8-consumer-artifact.ps1
+          ./scripts/tests/phase8-consumer-start.ps1
+      - name: Consumer acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-consumer-acceptance.ps1
+          ./scripts/tests/phase8-consumer-evidence-models.ps1
+          ./scripts/tests/phase8-consumer-deferred.ps1 -Case guard
+          ./scripts/tests/phase8-consumer-deferred.ps1 -Case events
+          ./scripts/tests/phase8-consumer-review.ps1 -Case chronology
+          ./scripts/tests/phase8-consumer-review.ps1 -Case rejection
+          ./scripts/tests/phase8-consumer-review.ps1 -Case artifact
+      - name: Consumer archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-consumer-audit.ps1
+      - name: Consumer canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-09-consumer-build-drop/audit-evidence.ps1
+      - name: Build drop native protocol regressions
+        shell: pwsh
+        run: |
+          cargo test -p mdedit-markdown --features consumer-kernel --example consumer_native
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-build-drop-tags.ps1
+          ./scripts/tests/phase8-build-drop-protocol.ps1 -Case protocol
+          ./scripts/tests/phase8-build-drop-protocol.ps1 -Case artifact
+          ./scripts/tests/phase8-build-drop-start.ps1
+      - name: Build drop native acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-build-drop-comparison.ps1
+          ./scripts/tests/phase8-build-drop-evidence-models.ps1
+          ./scripts/tests/phase8-build-drop-native.ps1
+          ./scripts/tests/phase8-build-drop-pins.ps1
+          ./scripts/tests/phase8-build-drop-review.ps1 -Case native-failure
+          ./scripts/tests/phase8-build-drop-review.ps1 -Case history
+          ./scripts/tests/phase8-builder-deferred.ps1
+      - name: Build drop native archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-build-drop-audit.ps1
+      - name: Build drop native canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-09-build-drop-native/audit-evidence.ps1
+      - name: Builder assembly protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features builder-stack-labels -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features builder-stack-labels --example consumer_native
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy -p mdedit-markdown --all-targets --features builder-assembly-profiling -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features builder-assembly-profiling --test builder_assembly --example builder_requests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --lib --test builder_assembly
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-builder-assembly-protocol.ps1
+          ./scripts/tests/phase8-builder-assembly-artifact.ps1
+          ./scripts/tests/phase8-builder-assembly-start.ps1
+      - name: Builder assembly acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-builder-assembly-buckets.ps1
+          ./scripts/tests/phase8-builder-assembly-comparison.ps1
+          ./scripts/tests/phase8-builder-assembly-evidence-models.ps1
+          ./scripts/tests/phase8-builder-assembly-native.ps1
+          ./scripts/tests/phase8-builder-assembly-pins.ps1
+          ./scripts/tests/phase8-builder-assembly-review.ps1 -Case native-failure
+          ./scripts/tests/phase8-builder-assembly-review.ps1 -Case history
+          foreach ($case in 'command','sampler','windows','operations','exclusions','relocation') {
+            ./scripts/tests/phase8-builder-assembly-final.ps1 -Case $case
+          }
+      - name: Builder assembly archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-builder-assembly-audit.ps1
+      - name: Builder assembly canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-09-builder-assembly/audit-evidence.ps1
+      - name: Child payload protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features child-payload-stack-labels -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features child-payload-stack-labels --example child_payload_native
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy -p mdedit-markdown --all-targets --features child-payload-profiling -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features child-payload-profiling --test child_payload --example child_requests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --lib --test child_payload --test builder_assembly
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-child-payload-deferred.ps1
+          ./scripts/tests/phase8-child-payload-protocol.ps1
+          ./scripts/tests/phase8-child-payload-artifact.ps1
+          ./scripts/tests/phase8-child-payload-start.ps1
+      - name: Child payload acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-child-payload-buckets.ps1
+          ./scripts/tests/phase8-child-payload-comparison.ps1
+          ./scripts/tests/phase8-child-payload-evidence-models.ps1
+          ./scripts/tests/phase8-child-payload-native.ps1
+          ./scripts/tests/phase8-child-payload-pins.ps1
+          ./scripts/tests/phase8-child-payload-review.ps1 -Case native-failure
+          ./scripts/tests/phase8-child-payload-review.ps1 -Case history
+          ./scripts/tests/phase8-child-payload-original-failure.ps1
+          foreach ($case in 'command','sampler','windows','operations','exclusions','relocation') {
+            ./scripts/tests/phase8-child-payload-final.ps1 -Case $case
+          }
+      - name: Child payload archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-child-payload-audit.ps1
+      - name: Child payload canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-10-child-payload/audit-evidence.ps1
+      - name: Leaf String protocol regressions
+        shell: pwsh
+        run: |
+          cargo clippy -p mdedit-markdown --all-targets --features leaf-string-stack-labels -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --features leaf-string-stack-labels --test leaf_string --example leaf_string_native
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --lib --test child_payload --test builder_assembly --test leaf_string --test owned_storage_design --example leaf_cpu --example leaf_requests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-leaf-string-protocol.ps1
+          ./scripts/tests/phase8-leaf-string-kernels.ps1
+          ./scripts/tests/phase8-leaf-string-artifact.ps1
+          ./scripts/tests/phase8-leaf-string-start.ps1
+      - name: Leaf String acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-leaf-string-buckets.ps1
+          ./scripts/tests/phase8-leaf-string-comparison.ps1
+          ./scripts/tests/phase8-leaf-string-direct-comparison.ps1
+          ./scripts/tests/phase8-leaf-string-evidence-models.ps1
+          ./scripts/tests/phase8-leaf-string-identity.ps1
+          ./scripts/tests/phase8-leaf-string-native.ps1
+          ./scripts/tests/phase8-leaf-string-pins.ps1
+          ./scripts/tests/phase8-leaf-string-review.ps1 -Case native-failure
+          ./scripts/tests/phase8-leaf-string-review.ps1 -Case history
+          foreach ($case in 'command','sampler','windows','operations','exclusions','relocation') {
+            ./scripts/tests/phase8-leaf-string-final.ps1 -Case $case
+          }
+      - name: Leaf String archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-leaf-string-audit.ps1
+      - name: Leaf String canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-12-leaf-string/audit-evidence.ps1
+      - name: Clippy parser internals
+        run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
+      - name: Test parser internals
+        run: cargo test -p mdedit-markdown --features parser-internals-profiling
+      - name: Clippy optional vector scans
+        run: cargo clippy -p mdedit-markdown --all-targets --features parser-vector-scans -- -D warnings
+      - name: Test optional vector scans
+        run: cargo test -p mdedit-markdown --features parser-vector-scans
+      - name: Test vendor parser SIMD
+        run: cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features simd,mdedit-profiling --lib
+      - name: Clippy streaming allocation profiling
+        run: cargo clippy -p mdedit-markdown --all-targets --features parse-allocation-profiling -- -D warnings
+      - name: Test streaming allocation profiling
+        run: cargo test -p mdedit-markdown --features parse-allocation-profiling
+      - name: Test allocation counter installation
+        run: cargo test -p mdedit-ime-lab --example phase8_profile --features allocation-profiling
+      - name: Test streaming allocation example
+        run: cargo test -p mdedit-ime-lab --example phase8_profile --features parse-allocation-profiling
+      - name: Test constructor allocation attribution
+        run: cargo test --manifest-path vendor/pulldown-cmark/Cargo.toml --no-default-features --features mdedit-allocation-profiling --test mdedit_allocations
+      - name: Constructor allocation extraction regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-init-allocation-eol.ps1
+      - name: Projection trace extraction regressions
+        if: matrix.os == 'windows-latest'
+        run: pwsh -NoProfile -File ./docs/performance/2026-11-28-projection-hotspots/extract-stages.tests.ps1
+      - name: Phase 8 stage extraction regressions
+        if: matrix.os == 'windows-latest'
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-stage-extraction.ps1
+      - name: Parser aggregate extraction regressions
+        if: matrix.os == 'windows-latest'
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-parser-extraction.ps1
+      - name: Allocation extraction regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-allocation-extraction.ps1
+      - name: Allocation evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-allocation-audit.ps1
+      - name: Constructor evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-init-allocation-audit.ps1
+      - name: Metadata ownership extraction regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-ownership-eol.ps1
+      - name: Metadata ownership evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-ownership-audit.ps1
+      - name: Builder allocation extraction regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-eol.ps1
+      - name: Builder allocation pipeline regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-pipeline.ps1
+      - name: Builder allocation request models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-models.ps1
+      - name: Builder allocation evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-builder-audit.ps1
+      - name: Storage extraction regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-eol.ps1
+      - name: Storage pipeline regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-pipeline.ps1
+      - name: Storage deterministic call order
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-order.ps1
+      - name: Storage request models
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-models.ps1
+      - name: Storage evidence audit regressions
+        run: pwsh -NoProfile -File ./scripts/tests/phase8-storage-audit.ps1
