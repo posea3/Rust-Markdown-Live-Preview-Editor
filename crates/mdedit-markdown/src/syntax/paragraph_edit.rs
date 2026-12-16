@@ -1,7 +1,7 @@
 //! Narrow host fast path. ParsedSource retains its own scan and delimiters.
 //! Consumers still reconcile block IDs and publish a new projection per revision.
 
-use mdedit_core::{Document, DocumentSnapshot, TextRange, TextSize};
+use mdedit_core::{Document, DocumentSnapshot, Revision, TextRange, TextSize};
 
 use super::{ParseStatus, SyntaxKind, SyntaxNode, SyntaxSnapshot};
 use crate::{
@@ -18,8 +18,8 @@ pub struct ParsedSource {
     syntax: SyntaxSnapshot,
     obsidian: Option<ExtensionSnapshot>,
     delimiters: Option<DelimiterSnapshot>,
-    // Only the last proven edit is eligible, never a chain of revisions.
-    edited_paragraph: Option<(TextRange, usize)>,
+    // Only the last proven snapshot pair is eligible, never a chain.
+    edited_paragraph: Option<(Revision, TextRange, usize)>,
 }
 
 impl ParsedSource {
@@ -83,6 +83,7 @@ impl ParsedSource {
         }
         let scanners = obsidian_extension_set();
         self.obsidian = Some(scanners.scan(&self.document, &self.syntax)?);
+        self.edited_paragraph = None;
         Ok(scanners)
     }
 
@@ -92,20 +93,18 @@ impl ParsedSource {
         self.obsidian.as_ref()
     }
 
-    /// Return the old range and new node only for a proven one-step edit
+    /// Return the old range and new node only for a proven net edit
     /// preserving this pair's own built-in scanner. A fresh parse/scan always
     /// gets a new set, even if caller-supplied revisions and lengths coincide.
     /// This guarantee is specific to ParsedSource, not arbitrary scanner IDs.
     #[must_use]
     pub fn paragraph_after_scan(
         &self,
-        revision: mdedit_core::Revision,
+        revision: Revision,
         scan: crate::ExtensionConfigId,
     ) -> Option<(TextRange, &SyntaxNode)> {
-        let (old, index) = self.edited_paragraph?;
-        if self.obsidian.as_ref()?.configuration_id() != scan
-            || revision.get().checked_add(1)? != self.syntax.revision.get()
-        {
+        let (base, old, index) = self.edited_paragraph?;
+        if self.obsidian.as_ref()?.configuration_id() != scan || revision != base {
             return None;
         }
         Some((old, self.syntax.root.children.get(index)?))
@@ -140,9 +139,48 @@ impl ParsedSource {
         replaced: TextRange,
         caret: TextSize,
     ) -> Option<usize> {
-        if self.dialect != MarkdownDialect::obsidian()
-            || self.syntax.status != ParseStatus::Parsed
-            || self.document.revision().get().checked_add(1)? != next.revision().get()
+        if self.document.revision().get().checked_add(1)? != next.revision().get() {
+            return None;
+        }
+        self.apply_paragraph_edit(next, replaced, caret)
+    }
+
+    /// A committed word and its following separator may arrive as two edits
+    /// before the host redraws. Only certify their *net* effect between the
+    /// two actual snapshots, never the unseen intermediate revision. This
+    /// does not combine editor transactions or change undo boundaries.
+    #[must_use]
+    pub fn try_coalesced_word_insert(
+        &mut self,
+        next: &DocumentSnapshot,
+        at: TextSize,
+        caret: TextSize,
+    ) -> Option<usize> {
+        if self.document.revision().get().checked_add(2)? != next.revision().get()
+            || caret.get().checked_sub(at.get())? > 96
+        {
+            return None;
+        }
+        let source = next.text_view();
+        let mut chars = source.get(at.to_usize()..caret.to_usize())?.chars();
+        let last = chars.next_back()?;
+        if !(last == ' ' || is_sentence_punctuation(last))
+            || chars.as_str().is_empty()
+            || !chars.all(|c| is_letter(c) || c.is_ascii_digit())
+        {
+            return None;
+        }
+        drop(source);
+        self.apply_paragraph_edit(next, TextRange::empty(at), caret)
+    }
+
+    fn apply_paragraph_edit(
+        &mut self,
+        next: &DocumentSnapshot,
+        replaced: TextRange,
+        caret: TextSize,
+    ) -> Option<usize> {
+        if self.dialect != MarkdownDialect::obsidian() || self.syntax.status != ParseStatus::Parsed
         {
             return None;
         }
@@ -276,7 +314,7 @@ impl ParsedSource {
             self.delimiters = None;
         }
 
-        self.edited_paragraph = Some((block.range, index));
+        self.edited_paragraph = Some((self.document.revision(), block.range, index));
         let children = &mut self.syntax.root.children;
         children[index] = parsed;
         shift(&mut children[index + 1..], replaced.end(), caret);
@@ -372,6 +410,71 @@ mod tests {
             document,
             TextSize::try_from_usize(index + insert.len()).unwrap(),
         )
+    }
+
+    #[test]
+    fn coalesced_insert_certifies_only_the_exact_old_source_and_final_word() {
+        let source = "Plain **word** [[note]]\n\n# end\n";
+        let at = TextSize::new(6);
+        let mut parsed = ParsedSource::parse(
+            Document::new(source).unwrap().snapshot(),
+            MarkdownDialect::obsidian(),
+        );
+        let scanners = parsed.prepare_obsidian_scan(None).unwrap();
+        let scan = scanners.configuration_id();
+        let old = parsed.document().revision();
+        let (mut doc, split) = edit(source, 6, "x");
+        let between = doc.revision();
+        let add = |doc: &mut Document, start, text: &str| {
+            doc.apply(Transaction::new(
+                doc.revision(),
+                ChangeSet::single(Change::new(TextRange::empty(start), text)),
+                TransactionKind::Typing,
+            ))
+            .unwrap();
+        };
+        let caret = TextSize::new(8);
+        let mut disjoint = doc.clone();
+        add(&mut disjoint, TextSize::new(12), " ");
+        add(&mut doc, split, " ");
+        let mut distant = doc.clone();
+        add(&mut distant, split, "a");
+        let (mut long, end) = edit(source, 6, &"a".repeat(96));
+        add(&mut long, end, " ");
+        let (mut other, _) = edit(&source.replace("end", "bad"), 6, "x");
+        add(&mut other, split, " ");
+        let next = doc.snapshot();
+        assert!(parsed.try_paragraph_insert(&next, caret).is_none());
+        for (snapshot, hint) in [
+            (disjoint.snapshot(), caret),
+            (distant.snapshot(), TextSize::new(9)),
+            (long.snapshot(), TextSize::new(103)),
+            (other.snapshot(), caret),
+            (next.clone(), TextSize::new(7)),
+        ] {
+            assert!(
+                parsed
+                    .try_coalesced_word_insert(&snapshot, at, hint)
+                    .is_none()
+            );
+            assert_eq!(parsed.document().revision(), old);
+            assert_eq!(parsed.document().text(), source);
+        }
+        parsed.try_coalesced_word_insert(&next, at, caret).unwrap();
+        assert_eq!(
+            parsed.syntax(),
+            &PulldownCmarkParser.parse(&next, &MarkdownDialect::obsidian())
+        );
+        assert!(parsed.paragraph_after_scan(old, scan).is_some());
+        assert!(parsed.paragraph_after_scan(between, scan).is_none());
+        assert!(parsed.paragraph_after_scan(next.revision(), scan).is_none());
+        let new_scan = parsed.prepare_obsidian_scan(None).unwrap();
+        assert!(parsed.paragraph_after_scan(old, scan).is_none());
+        assert!(
+            parsed
+                .paragraph_after_scan(old, new_scan.configuration_id())
+                .is_none()
+        );
     }
 
     #[test]

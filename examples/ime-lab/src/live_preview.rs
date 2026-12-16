@@ -748,7 +748,15 @@ impl PreparedSource {
                     let frame = frame.filter(|f| f.revision == pair.document().revision())?;
                     let replaced = frame.edit_range_before(session, pair.syntax().source_len())?;
                     let caret = session.selections().primary().head.offset;
-                    let bytes = pair.try_paragraph_edit(&document, replaced, caret)?;
+                    let local = pair.try_paragraph_edit(&document, replaced, caret);
+                    #[cfg(not(feature = "edit-cost-profiling"))]
+                    let local = local.or_else(|| {
+                        if !replaced.is_empty() {
+                            return None;
+                        }
+                        pair.try_coalesced_word_insert(&document, replaced.start(), caret)
+                    });
+                    let bytes = local?;
                     Some((pair, Some(scanners), Some(bytes)))
                 });
                 edited.unwrap_or_else(|| {
@@ -4003,5 +4011,92 @@ mod paragraph_edit_tests {
             state.source.as_ref().unwrap().data().local_parse_bytes,
             None
         );
+    }
+
+    #[test]
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    fn committed_word_and_separator_share_one_verified_paragraph_update() {
+        for (word, separator) in [
+            ("글", " "),
+            ("다", "."),
+            ("走る", "。"),
+            ("走る", " "),
+            ("中文", " "),
+            ("中文", "，"),
+            ("word", " "),
+        ] {
+            let mut session = EditorSession::new(
+                "Plain **bold** [[note]]\r\n\r\n- [ ] item\r\n\r\nPlain **bold** [[note]]\r\n",
+            )
+            .unwrap();
+            session.set_caret(Anchor::new(TextSize::new(6), Affinity::After));
+            let mut state = LivePreviewState::new();
+            state.refresh(&session).unwrap();
+            let mut cache = state.block_cache.clone();
+            session.handle(EditorInput::ImeEnabled).unwrap();
+            session
+                .handle(EditorInput::ImePreedit {
+                    text: word.into(),
+                    selection: Some(word.len()..word.len()),
+                })
+                .unwrap();
+            state.refresh(&session).unwrap();
+            let before = session.document().revision();
+            session
+                .handle(EditorInput::ImePreedit {
+                    text: String::new(),
+                    selection: None,
+                })
+                .unwrap();
+            session.handle(EditorInput::ImeCommit(word.into())).unwrap();
+            session
+                .handle(EditorInput::InsertText(separator.into()))
+                .unwrap();
+            assert_eq!(session.document().revision().get(), before.get() + 2);
+            check(&session, &mut state, &mut cache, true);
+            assert!(state.frame().unwrap().projection_cache.reused_paragraph());
+            for operation in [
+                EditorInput::Undo,
+                EditorInput::Undo,
+                EditorInput::Redo,
+                EditorInput::Redo,
+            ] {
+                session.handle(operation).unwrap();
+                check(&session, &mut state, &mut cache, false);
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(not(feature = "edit-cost-profiling"))]
+    fn coalesced_keys_require_a_bounded_plain_word_and_separator() {
+        for (word, separator, reuse) in [
+            ("a", " ", true),
+            ("b", "?", true),
+            ("n", "o", false),
+            ("x", "!", false),
+            ("x", "\n", false),
+            ("x", "  ", false),
+            (" ", " ", false),
+            ("*", " ", false),
+            ("a", "[[", false),
+        ] {
+            let (mut session, mut state, mut cache) =
+                prepare("Plain ¦**bold** [[note]]\n\n- [ ] task", word);
+            session
+                .handle(EditorInput::InsertText(separator.into()))
+                .unwrap();
+            check(&session, &mut state, &mut cache, reuse);
+            assert_eq!(
+                state
+                    .source
+                    .as_ref()
+                    .unwrap()
+                    .data()
+                    .local_parse_bytes
+                    .is_some(),
+                reuse
+            );
+        }
     }
 }
