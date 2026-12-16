@@ -392,49 +392,148 @@ impl MathWidgetData {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TableWidgetData {
+// Projection snapshots can share immutable payloads while retaining their own
+// ranges. Keep the historical allocation auditor on the original deep-owned
+// representation so its baseline, clone, and capacity counters stay comparable.
+#[cfg(feature = "cost-profiling")]
+type WidgetContents<T> = T;
+#[cfg(not(feature = "cost-profiling"))]
+type WidgetContents<T> = std::sync::Arc<T>;
+
+fn store_widget_contents<T>(contents: T) -> WidgetContents<T> {
+    #[cfg(feature = "cost-profiling")]
+    {
+        contents
+    }
+    #[cfg(not(feature = "cost-profiling"))]
+    {
+        std::sync::Arc::new(contents)
+    }
+}
+
+// Only used while compacting a newly built, unpublished candidate. Paragraph
+// updates never mutate category data on either projection.
+fn widget_contents_mut<T: Clone>(contents: &mut WidgetContents<T>) -> &mut T {
+    #[cfg(feature = "cost-profiling")]
+    {
+        contents
+    }
+    #[cfg(not(feature = "cost-profiling"))]
+    {
+        std::sync::Arc::make_mut(contents)
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct TableContents {
     alignments: Vec<SyntaxTableAlignment>,
     header: Vec<String>,
     rows: Vec<Vec<String>>,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct TableWidgetData {
+    contents: WidgetContents<TableContents>,
     source_newlines: Option<u32>,
 }
 
+impl fmt::Debug for TableWidgetData {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TableWidgetData")
+            .field("alignments", &self.contents.alignments)
+            .field("header", &self.contents.header)
+            .field("rows", &self.contents.rows)
+            .field("source_newlines", &self.source_newlines)
+            .finish()
+    }
+}
+
 impl TableWidgetData {
+    fn new(
+        alignments: Vec<SyntaxTableAlignment>,
+        header: Vec<String>,
+        rows: Vec<Vec<String>>,
+        source_newlines: Option<u32>,
+    ) -> Self {
+        Self {
+            contents: store_widget_contents(TableContents {
+                alignments,
+                header,
+                rows,
+            }),
+            source_newlines,
+        }
+    }
+
     #[must_use]
     pub fn alignments(&self) -> &[SyntaxTableAlignment] {
-        &self.alignments
+        &self.contents.alignments
     }
 
     #[must_use]
     pub fn header(&self) -> &[String] {
-        &self.header
+        &self.contents.header
     }
 
     #[must_use]
     pub fn rows(&self) -> &[Vec<String>] {
-        &self.rows
+        &self.contents.rows
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CalloutWidgetData {
+#[derive(Clone, PartialEq, Eq)]
+struct CalloutContents {
     callout_type: String,
     title: String,
-    fold: Option<char>,
     body: String,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct CalloutWidgetData {
+    contents: WidgetContents<CalloutContents>,
+    fold: Option<char>,
     source_newlines: Option<u32>,
 }
 
+impl fmt::Debug for CalloutWidgetData {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CalloutWidgetData")
+            .field("callout_type", &self.contents.callout_type)
+            .field("title", &self.contents.title)
+            .field("fold", &self.fold)
+            .field("body", &self.contents.body)
+            .field("source_newlines", &self.source_newlines)
+            .finish()
+    }
+}
+
 impl CalloutWidgetData {
+    fn new(
+        callout_type: String,
+        title: String,
+        fold: Option<char>,
+        body: String,
+        source_newlines: Option<u32>,
+    ) -> Self {
+        Self {
+            contents: store_widget_contents(CalloutContents {
+                callout_type,
+                title,
+                body,
+            }),
+            fold,
+            source_newlines,
+        }
+    }
+
     #[must_use]
     pub fn callout_type(&self) -> &str {
-        &self.callout_type
+        &self.contents.callout_type
     }
 
     #[must_use]
     pub fn title(&self) -> &str {
-        &self.title
+        &self.contents.title
     }
 
     #[must_use]
@@ -444,7 +543,7 @@ impl CalloutWidgetData {
 
     #[must_use]
     pub fn body(&self) -> &str {
-        &self.body
+        &self.contents.body
     }
 }
 
@@ -2131,13 +2230,13 @@ fn build_extension_widget_candidates(
 
                 widgets.push(WidgetCandidate {
                     kind: WidgetKind::Callout,
-                    payload: WidgetPayload::Callout(CalloutWidgetData {
+                    payload: WidgetPayload::Callout(CalloutWidgetData::new(
                         callout_type,
                         title,
                         fold,
                         body,
-                        source_newlines: widget_source_newlines(source, source_range),
-                    }),
+                        widget_source_newlines(source, source_range),
+                    )),
                     source_range,
                     conceal_range: source_range,
                     active,
@@ -2321,12 +2420,12 @@ fn table_widget_data(source: &str, node: &SyntaxNode) -> Option<TableWidgetData>
         return None;
     }
 
-    Some(TableWidgetData {
-        alignments: alignments.clone(),
+    Some(TableWidgetData::new(
+        alignments.clone(),
         header,
         rows,
-        source_newlines: widget_source_newlines(source, node.range()),
-    })
+        widget_source_newlines(source, node.range()),
+    ))
 }
 
 fn table_cells(source: &str, row: &SyntaxNode) -> Vec<String> {
@@ -2524,9 +2623,9 @@ fn payload_heap_capacity(payload: &WidgetPayload) -> usize {
         ]),
         WidgetPayload::DisplayMath(data) => data.tex.capacity(),
         WidgetPayload::Callout(data) => capacity_sum([
-            data.callout_type.capacity(),
-            data.title.capacity(),
-            data.body.capacity(),
+            data.contents.callout_type.capacity(),
+            data.contents.title.capacity(),
+            data.contents.body.capacity(),
         ]),
         WidgetPayload::CustomEmbed(data) => capacity_sum([
             data.target.capacity(),
@@ -2535,6 +2634,7 @@ fn payload_heap_capacity(payload: &WidgetPayload) -> usize {
             data.display.as_ref().map_or(0, String::capacity),
         ]),
         WidgetPayload::Table(data) => {
+            let data = &data.contents;
             let fixed = [
                 capacity_bytes::<SyntaxTableAlignment>(data.alignments.capacity()),
                 capacity_bytes::<String>(data.header.capacity()),
@@ -2602,6 +2702,7 @@ fn compact_widget_payload(payload: &mut WidgetPayload) {
         }
         WidgetPayload::DisplayMath(data) => data.tex.shrink_to_fit(),
         WidgetPayload::Callout(data) => {
+            let data = widget_contents_mut(&mut data.contents);
             data.callout_type.shrink_to_fit();
             data.title.shrink_to_fit();
             data.body.shrink_to_fit();
@@ -2617,6 +2718,7 @@ fn compact_widget_payload(payload: &mut WidgetPayload) {
             }
         }
         WidgetPayload::Table(data) => {
+            let data = widget_contents_mut(&mut data.contents);
             data.alignments.shrink_to_fit();
             for text in &mut data.header {
                 text.shrink_to_fit();

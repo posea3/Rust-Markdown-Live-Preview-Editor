@@ -262,13 +262,13 @@ fn build_extension_widget_candidates(
 
                 widgets.push(WidgetCandidate {
                     kind: WidgetKind::Callout,
-                    payload: WidgetPayload::Callout(CalloutWidgetData {
+                    payload: WidgetPayload::Callout(CalloutWidgetData::new(
                         callout_type,
                         title,
                         fold,
                         body,
-                        source_newlines: widget_source_newlines(source, source_range),
-                    }),
+                        widget_source_newlines(source, source_range),
+                    )),
                     source_range,
                     conceal_range: source_range,
                     active,

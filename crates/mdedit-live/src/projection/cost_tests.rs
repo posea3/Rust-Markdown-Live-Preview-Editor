@@ -123,12 +123,12 @@ fn payload_capacity_census_includes_unused_nested_storage() {
     row.push(text(59));
     let mut rows = Vec::with_capacity(5);
     rows.push(row);
-    let table = WidgetPayload::Table(TableWidgetData {
-        alignments: Vec::with_capacity(3),
+    let table = WidgetPayload::Table(TableWidgetData::new(
+        Vec::with_capacity(3),
         header,
         rows,
-        source_newlines: None,
-    });
+        None,
+    ));
     let table_bytes = 3 * std::mem::size_of::<SyntaxTableAlignment>()
         + 4 * std::mem::size_of::<String>()
         + 53
@@ -151,13 +151,13 @@ fn payload_capacity_census_includes_unused_nested_storage() {
             19,
         ),
         (
-            WidgetPayload::Callout(CalloutWidgetData {
-                callout_type: text(23),
-                title: text(29),
-                fold: None,
-                body: text(31),
-                source_newlines: None,
-            }),
+            WidgetPayload::Callout(CalloutWidgetData::new(
+                text(23),
+                text(29),
+                None,
+                text(31),
+                None,
+            )),
             83,
         ),
         (
@@ -190,12 +190,12 @@ fn consumed_widget_payloads_match_clones_without_retaining_unused_capacity() {
     let map = ProjectionMap::from_concealed(TextSize::new(1), vec![]).unwrap();
     let mut header = Vec::with_capacity(64);
     header.push(text(1024));
-    let payload = WidgetPayload::Table(TableWidgetData {
-        alignments: Vec::with_capacity(64),
+    let payload = WidgetPayload::Table(TableWidgetData::new(
+        Vec::with_capacity(64),
         header,
-        rows: Vec::with_capacity(32),
-        source_newlines: None,
-    });
+        Vec::with_capacity(32),
+        None,
+    ));
     let candidate = WidgetCandidate {
         kind: WidgetKind::Table,
         payload: payload.clone(),
