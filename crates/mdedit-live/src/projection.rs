@@ -397,6 +397,7 @@ pub struct TableWidgetData {
     alignments: Vec<SyntaxTableAlignment>,
     header: Vec<String>,
     rows: Vec<Vec<String>>,
+    source_newlines: Option<u32>,
 }
 
 impl TableWidgetData {
@@ -422,6 +423,7 @@ pub struct CalloutWidgetData {
     title: String,
     fold: Option<char>,
     body: String,
+    source_newlines: Option<u32>,
 }
 
 impl CalloutWidgetData {
@@ -537,6 +539,20 @@ impl ProjectedWidget {
     #[must_use]
     pub const fn projected_range(&self) -> ProjectedRange {
         self.projected_range
+    }
+
+    /// Number of LF bytes in a table or callout's canonical source range.
+    /// Unlike the visible text, this includes delimiters and any line ending
+    /// in the source range. A verified paragraph splice cannot edit an
+    /// existing widget, so moving its source range preserves this count.
+    #[must_use]
+    pub fn source_newline_count(&self) -> Option<usize> {
+        let count = match &self.payload {
+            WidgetPayload::Table(data) => data.source_newlines,
+            WidgetPayload::Callout(data) => data.source_newlines,
+            _ => None,
+        }?;
+        usize::try_from(count).ok()
     }
 
     #[must_use]
@@ -2120,6 +2136,7 @@ fn build_extension_widget_candidates(
                         title,
                         fold,
                         body,
+                        source_newlines: widget_source_newlines(source, source_range),
                     }),
                     source_range,
                     conceal_range: source_range,
@@ -2308,6 +2325,7 @@ fn table_widget_data(source: &str, node: &SyntaxNode) -> Option<TableWidgetData>
         alignments: alignments.clone(),
         header,
         rows,
+        source_newlines: widget_source_newlines(source, node.range()),
     })
 }
 
@@ -2359,6 +2377,11 @@ fn collect_table_cell_visible_text(source: &str, node: &SyntaxNode, output: &mut
     for child in node.children() {
         collect_table_cell_visible_text(source, child, output);
     }
+}
+
+fn widget_source_newlines(source: &str, range: TextRange) -> Option<u32> {
+    let bytes = source_text(source, range)?.bytes();
+    u32::try_from(bytes.filter(|byte| *byte == b'\n').count()).ok()
 }
 
 fn source_text(source: &str, range: TextRange) -> Option<&str> {
@@ -2822,6 +2845,17 @@ mod tests {
     };
 
     use super::*;
+
+    #[test]
+    fn widget_source_newlines_distinguish_crlf_eof_and_invalid_bounds() {
+        let source = "\u{ac00}\r\n\u{4e2d}\u{2028}b";
+        let range = |start, end| TextRange::new(TextSize::new(start), TextSize::new(end)).unwrap();
+        assert_eq!(widget_source_newlines(source, range(0, 5)), Some(1));
+        assert_eq!(widget_source_newlines(source, range(5, 12)), Some(0));
+        assert_eq!(widget_source_newlines(source, range(12, 12)), Some(0));
+        assert_eq!(widget_source_newlines(source, range(1, 5)), None);
+        assert_eq!(widget_source_newlines(source, range(5, 13)), None);
+    }
 
     fn build(source: &str, policy: RevealPolicy, context: &RevealContext) -> Projection {
         build_with_dialect(source, MarkdownDialect::gfm(), policy, context)

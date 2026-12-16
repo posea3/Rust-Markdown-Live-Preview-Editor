@@ -127,6 +127,7 @@ fn payload_capacity_census_includes_unused_nested_storage() {
         alignments: Vec::with_capacity(3),
         header,
         rows,
+        source_newlines: None,
     });
     let table_bytes = 3 * std::mem::size_of::<SyntaxTableAlignment>()
         + 4 * std::mem::size_of::<String>()
@@ -155,6 +156,7 @@ fn payload_capacity_census_includes_unused_nested_storage() {
                 title: text(29),
                 fold: None,
                 body: text(31),
+                source_newlines: None,
             }),
             83,
         ),
@@ -192,6 +194,7 @@ fn consumed_widget_payloads_match_clones_without_retaining_unused_capacity() {
         alignments: Vec::with_capacity(64),
         header,
         rows: Vec::with_capacity(32),
+        source_newlines: None,
     });
     let candidate = WidgetCandidate {
         kind: WidgetKind::Table,

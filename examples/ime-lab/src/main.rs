@@ -1552,7 +1552,8 @@ impl WindowState {
     fn widget_rectangles(&self, frame: &RenderWidgets) -> Vec<ScreenRect> {
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(1.0);
         let line_width = (available_width - HORIZONTAL_RULE_INSET * 2.0).max(1.0);
-        let source = self.session.document().text();
+        let archived_source =
+            preserve_widget_source_profile().then(|| self.session.document().text());
         let mut rects = Vec::new();
         #[cfg(feature = "native-host-profiling")]
         let mut captured = native_profile::capture_mapping_enabled()
@@ -1644,7 +1645,7 @@ impl WindowState {
                     let Some(callout) = widget.callout() else {
                         continue;
                     };
-                    let reserved_rows = source_range_newline_count(&source, widget.source_range())
+                    let reserved_rows = widget_source_newlines(widget, archived_source.as_deref())
                         .unwrap_or(1)
                         .saturating_add(1);
                     let layout = callout_block_layout(reserved_rows, available_width, line_height);
@@ -1889,6 +1890,7 @@ impl WindowState {
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(LINE_HEIGHT);
         let mut cached_source = None;
         let policy = self.live_preview.policy();
+        let preserve_source_profile = preserve_widget_source_profile();
         let reservations = host_phase!(
             "reservation_collect",
             self.live_preview
@@ -1908,20 +1910,17 @@ impl WindowState {
                         math_block_layout(width, height, available_width, LINE_HEIGHT)
                             .rows
                             .saturating_sub(1)
-                    } else if widget.table().is_some() {
-                        table_reservation_extra_lines(
-                            &anchor_layout::reservation_source(&mut cached_source, policy, || {
-                                reservation_source_snapshot(&self.session)
-                            }),
-                            widget.source_range(),
-                        )?
-                    } else if widget.callout().is_some() {
-                        source_range_newline_count(
-                            &anchor_layout::reservation_source(&mut cached_source, policy, || {
-                                reservation_source_snapshot(&self.session)
-                            }),
-                            widget.source_range(),
-                        )?
+                    } else if widget.table().is_some() || widget.callout().is_some() {
+                        if preserve_source_profile {
+                            let source = anchor_layout::reservation_source(
+                                &mut cached_source,
+                                policy,
+                                || reservation_source_snapshot(&self.session),
+                            );
+                            widget_source_newlines(widget, Some(&source))?
+                        } else {
+                            widget_source_newlines(widget, None)?
+                        }
                     } else {
                         widget.custom_embed()?;
                         0
@@ -2022,7 +2021,8 @@ impl WindowState {
 
     fn card_text_specs(&self, frame: &RenderWidgets) -> Vec<CardTextSpec> {
         let available_width = (self.surface_config.width as f32 - TEXT_LEFT * 2.0).max(LINE_HEIGHT);
-        let source = self.session.document().text();
+        let archived_source =
+            preserve_widget_source_profile().then(|| self.session.document().text());
         let mut specs = Vec::new();
 
         for (index, widget) in frame.widgets.iter().enumerate() {
@@ -2037,7 +2037,7 @@ impl WindowState {
                     let Some(callout) = widget.callout() else {
                         continue;
                     };
-                    let reserved_rows = source_range_newline_count(&source, widget.source_range())
+                    let reserved_rows = widget_source_newlines(widget, archived_source.as_deref())
                         .unwrap_or(1)
                         .saturating_add(1);
                     let layout = callout_block_layout(reserved_rows, available_width, line_height);
@@ -3336,10 +3336,26 @@ fn reservation_source_snapshot(session: &EditorSession) -> String {
     text
 }
 
-fn table_reservation_extra_lines(source: &str, range: TextRange) -> Option<usize> {
-    source
-        .get(range.as_usize_range())
-        .map(|table_source| table_source.bytes().filter(|byte| *byte == b'\n').count())
+// Keep the earlier native archive protocol's source reads and counters when
+// capturing its mapping witness. Normal rendering uses the payload's cached
+// exact source-line count for both reservations and visible geometry.
+fn preserve_widget_source_profile() -> bool {
+    #[cfg(feature = "native-host-profiling")]
+    if native_profile::capture_mapping_enabled() {
+        return true;
+    }
+    false
+}
+
+fn widget_source_newlines(
+    widget: &ProjectedWidget,
+    archived_source: Option<&str>,
+) -> Option<usize> {
+    if let Some(source) = archived_source {
+        source_range_newline_count(source, widget.source_range())
+    } else {
+        widget.source_newline_count()
+    }
 }
 
 fn table_block_layout(
@@ -4767,7 +4783,7 @@ mod tests {
             .expect("inactive table widget");
 
         assert_eq!(
-            table_reservation_extra_lines(source, widget.source_range()),
+            source_range_newline_count(source, widget.source_range()),
             Some(4),
             "inactive table must reserve every concealed source newline so reveal/conceal keeps the same vertical footprint",
         );
@@ -4866,6 +4882,76 @@ mod tests {
     }
 
     #[test]
+    fn block_widget_newlines_match_canonical_ranges_across_revision_and_history() {
+        for (line_end, final_newline) in [("\n", ""), ("\r\n", "\r\n")] {
+            let mut source = [
+                "Plain word",
+                "",
+                "| \u{b9d0} | B |",
+                "| - | - |",
+                "| 1 | 2 |",
+                "",
+                "> [!note]- Title",
+                "> \u{6f22}\u{5b57} body",
+                ">",
+                "> Second line\u{2028}not a source line break",
+            ]
+            .join(line_end);
+            source.push_str(final_newline);
+            let mut session = EditorSession::new(&source).unwrap();
+            session.set_caret(Anchor::new(
+                TextSize::try_from_usize("Plain ".len()).unwrap(),
+                Affinity::After,
+            ));
+            let mut preview = LivePreviewState::new();
+            preview.refresh(&session).unwrap();
+
+            let counts = |preview: &LivePreviewState, session: &EditorSession| {
+                let source = session.document().text();
+                let widgets = preview
+                    .widgets(session)
+                    .iter()
+                    .filter(|widget| {
+                        matches!(widget.kind(), WidgetKind::Table | WidgetKind::Callout)
+                    })
+                    .map(|widget| {
+                        let expected = source_range_newline_count(&source, widget.source_range());
+                        assert_eq!(widget_source_newlines(widget, None), expected);
+                        assert_eq!(widget_source_newlines(widget, Some(&source)), expected);
+                        assert_eq!(widget_source_newlines(widget, Some("")), None);
+                        (
+                            widget.kind(),
+                            widget.source_range().start(),
+                            expected.unwrap(),
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                assert_eq!(widgets.len(), 2);
+                widgets
+            };
+            let original = counts(&preview, &session);
+            session
+                .handle(EditorInput::InsertText("\u{d55c}".to_owned()))
+                .unwrap();
+            preview.refresh(&session).unwrap();
+            let shifted = counts(&preview, &session);
+            for ((old_kind, old_start, old_count), (kind, start, count)) in
+                original.iter().zip(&shifted)
+            {
+                assert_eq!(old_kind, kind);
+                assert_eq!(old_count, count);
+                assert_eq!(old_start.get() + 3, start.get());
+            }
+            session.handle(EditorInput::Undo).unwrap();
+            preview.refresh(&session).unwrap();
+            assert_eq!(counts(&preview, &session), original);
+            session.handle(EditorInput::Redo).unwrap();
+            preview.refresh(&session).unwrap();
+            assert_eq!(counts(&preview, &session), shifted);
+        }
+    }
+
+    #[test]
     fn task_checkbox_click_padding_toggles_and_round_trips_history() {
         let source = "- [ ] unchecked task\n";
         let mut session = EditorSession::new(source).unwrap();
@@ -4956,17 +5042,16 @@ mod tests {
         preview: &mut LivePreviewState,
         session: &EditorSession,
         image_rows: usize,
+        from_source: bool,
     ) -> bool {
-        let source = session.document().text();
+        let source = from_source.then(|| session.document().text());
         let reservations = preview
             .widgets(session)
             .iter()
             .filter_map(|widget| {
                 let range = widget.source_range();
-                let rows = if widget.table().is_some() {
-                    table_reservation_extra_lines(&source, range)?
-                } else if widget.callout().is_some() {
-                    source_range_newline_count(&source, range)?
+                let rows = if widget.table().is_some() || widget.callout().is_some() {
+                    widget_source_newlines(widget, source.as_deref())?
                 } else {
                     widget.image()?;
                     image_rows
@@ -4997,9 +5082,9 @@ mod tests {
         let attrs = Attrs::new().family(Family::SansSerif);
         let mut legacy = LivePreviewState::new();
         let mut candidate = LivePreviewState::new();
-        for preview in [&mut legacy, &mut candidate] {
+        for (index, preview) in [&mut legacy, &mut candidate].into_iter().enumerate() {
             preview.refresh(&session).unwrap();
-            assert!(reserve_fixture_widgets(preview, &session, 3));
+            assert!(reserve_fixture_widgets(preview, &session, 3, index == 0));
             preview.refresh(&session).unwrap();
         }
 
@@ -5082,7 +5167,7 @@ mod tests {
                         state.display_caret_offset(&session).unwrap(),
                     )
                 });
-                assert!(reserve_fixture_widgets(state, &session, 3));
+                assert!(reserve_fixture_widgets(state, &session, 3, index == 0));
                 let anchor = layout_viewport_anchor(
                     staged,
                     None,
@@ -5219,7 +5304,7 @@ mod tests {
         let mut staged = LivePreviewState::new();
         for state in [&mut original, &mut staged] {
             state.refresh(&session).unwrap();
-            assert!(reserve_fixture_widgets(state, &session, 0));
+            assert!(reserve_fixture_widgets(state, &session, 0, false));
             state.refresh(&session).unwrap();
         }
         let mut buffer = Buffer::new(&mut fonts, Metrics::new(FONT_SIZE, LINE_HEIGHT));
@@ -5272,7 +5357,7 @@ mod tests {
             if !deferred {
                 assert_ne!(publish(state), scroll);
             }
-            assert!(reserve_fixture_widgets(state, &session, 0));
+            assert!(reserve_fixture_widgets(state, &session, 0, false));
             publish(state);
             let anchor = layout_viewport_anchor(
                 deferred,
@@ -5357,7 +5442,7 @@ mod tests {
             for state in [&mut original, &mut staged] {
                 assert!(!stage_widget_projection(state, &session, None, false));
                 state.refresh(&session).unwrap();
-                assert!(reserve_fixture_widgets(state, &session, rows));
+                assert!(reserve_fixture_widgets(state, &session, rows, false));
                 state.refresh(&session).unwrap();
             }
             assert_eq!(staged.display_text(), original.display_text());

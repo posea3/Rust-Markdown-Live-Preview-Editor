@@ -267,6 +267,7 @@ fn build_extension_widget_candidates(
                         title,
                         fold,
                         body,
+                        source_newlines: widget_source_newlines(source, source_range),
                     }),
                     source_range,
                     conceal_range: source_range,
