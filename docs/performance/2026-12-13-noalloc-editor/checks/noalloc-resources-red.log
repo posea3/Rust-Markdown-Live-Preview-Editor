@@ -1,0 +1,7 @@
+Get-Phase8NoallocAllocationComparison: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\tests\phase8-noalloc-resources.ps1:10
+Line |
+  10 |  $r=@(Model);$v=Get-Phase8NoallocAllocationComparison $r
+     |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The term 'Get-Phase8NoallocAllocationComparison' is not recognized as a name of a cmdlet, function, script file,
+     | or executable program. Check the spelling of the name, or if a path was included, verify that the path is
+     | correct and try again.

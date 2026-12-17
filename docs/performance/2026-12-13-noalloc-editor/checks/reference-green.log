@@ -1,0 +1,18 @@
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\crates\mdedit-markdown)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.51s
+     Running tests\noalloc_reference.rs (target\debug\deps\noalloc_reference-e2d352ab06164876.exe)
+
+running 1 test
+REFERENCE,mixed-10kb,1979,172,80,72,88,80,0,1376,15136
+REFERENCE,mixed-100kb,19827,1724,80,72,88,80,0,13792,151712
+REFERENCE,mixed-1mb,198261,17240,80,72,88,80,0,137920,1517120
+REFERENCE,mixed-10mb,1982739,172412,80,72,88,80,0,1379296,15172256
+REFERENCE,single-line,3,0,80,72,88,80,0,0,0
+REFERENCE,metadata-dense,250005,250001,80,72,88,80,0,2000008,22000088
+REFERENCE,metadata-scalars,192769,0,80,72,88,80,0,0,0
+REFERENCE,deep-single,410257,0,80,72,88,80,0,0,0
+REFERENCE,deep-wide,388865,41664,80,72,88,80,0,333312,3666432
+test packed_reference_keeps_every_kind_and_owned_value_without_an_extra_request ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.08s
+

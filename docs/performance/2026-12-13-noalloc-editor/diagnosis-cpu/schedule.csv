@@ -1,0 +1,5 @@
+"sequence","fixture","route","role","cycle","variant","kind","iterations","warmups","directory"
+"1","mixed-1mb","parse","headless","0","baseline","cpu","16","1","diagnosis-cpu-01-baseline-mixed-1mb-parse"
+"2","mixed-1mb","constructor","headless","0","baseline","cpu","32","1","diagnosis-cpu-02-baseline-mixed-1mb-constructor"
+"3","mixed-10mb","parse","headless","0","baseline","cpu","16","1","diagnosis-cpu-03-baseline-mixed-10mb-parse"
+"4","mixed-10mb","constructor","headless","0","baseline","cpu","32","1","diagnosis-cpu-04-baseline-mixed-10mb-constructor"

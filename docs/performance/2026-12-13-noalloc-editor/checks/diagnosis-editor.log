@@ -1,0 +1,7 @@
+System.Threading.Tasks.VoidTaskResult
+System.Threading.Tasks.VoidTaskResult
+Exception: C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\scripts\profile-phase8-editor-memory.ps1:47
+Line |
+  47 |  … or $failure){throw "Editor memory failed attempt retained: $failure"}
+     |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Editor memory failed attempt retained: 

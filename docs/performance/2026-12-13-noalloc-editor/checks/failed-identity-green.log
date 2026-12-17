@@ -1,0 +1,2 @@
+PASS:original pre-handshake failure,exact error,closed runner lifetime and absent memory proof
+PASS:34 frozen native failure identity/work/guard/closed-stream models

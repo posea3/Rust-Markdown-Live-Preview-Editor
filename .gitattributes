@@ -61,3 +61,6 @@ scripts/phase8-child-payload-inventory.json -text whitespace=cr-at-eol
 
 docs/performance/2026-12-12-leaf-string/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
 scripts/phase8-leaf-string-inventory.json -text whitespace=cr-at-eol
+
+docs/performance/2026-12-13-noalloc-editor/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+scripts/phase8-noalloc-inventory.json -text whitespace=cr-at-eol

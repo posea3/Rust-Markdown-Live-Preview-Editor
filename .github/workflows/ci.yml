@@ -505,6 +505,39 @@ jobs:
       - name: Leaf String canonical evidence audit
         shell: pwsh
         run: ./docs/performance/2026-12-12-leaf-string/audit-evidence.ps1
+      - name: Noalloc storage protocol regressions
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-noalloc-committed.ps1
+          cargo clippy -p mdedit-markdown --all-targets --all-features -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test -p mdedit-markdown --all-features --lib --test noalloc_reference
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/tests/phase8-editor-memory-records.ps1
+          ./scripts/tests/phase8-editor-memory-observer.ps1
+          ./scripts/tests/phase8-editor-memory-cleanup.ps1
+          ./scripts/tests/phase8-editor-memory-artifact.ps1
+          ./scripts/tests/phase8-editor-memory-pipe.ps1
+          ./scripts/tests/phase8-editor-memory-runner.ps1
+          ./scripts/tests/phase8-noalloc-schedule.ps1
+          ./scripts/tests/phase8-noalloc-entrypoints.ps1
+      - name: Noalloc storage acceptance models
+        shell: pwsh
+        run: |
+          ./scripts/tests/phase8-noalloc-census.ps1
+          ./scripts/tests/phase8-noalloc-comparison.ps1
+          ./scripts/tests/phase8-noalloc-resources.ps1
+          ./scripts/tests/phase8-noalloc-history.ps1
+          ./scripts/tests/phase8-noalloc-failure.ps1
+          ./scripts/tests/phase8-editor-memory-admission.ps1
+          ./scripts/tests/phase8-editor-memory-replay.ps1
+          ./scripts/tests/phase8-editor-memory-certificates.ps1
+      - name: Noalloc storage archive regressions
+        shell: pwsh
+        run: ./scripts/tests/phase8-noalloc-audit.ps1
+      - name: Noalloc storage canonical evidence audit
+        shell: pwsh
+        run: ./docs/performance/2026-12-13-noalloc-editor/audit-evidence.ps1
       - name: Clippy parser internals
         run: cargo clippy -p mdedit-markdown --all-targets --features parser-internals-profiling -- -D warnings
       - name: Test parser internals

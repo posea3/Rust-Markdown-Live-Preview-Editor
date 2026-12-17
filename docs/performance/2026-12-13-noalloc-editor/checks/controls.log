@@ -1,0 +1,15 @@
+Captured assembly baseline/cpu/mixed-10kb/parse/a4a1454f363148f4b01ec615d28d0d30
+Captured assembly candidate/cpu/mixed-10kb/parse/e3bee9f8b20540a1958143110632e257
+Captured assembly baseline/cpu/mixed-100kb/parse/04c1887c65a745f7ae7fd2588625b6a3
+Captured assembly candidate/cpu/mixed-100kb/parse/711abe43058c412a9a52be8d3cda74d3
+Captured assembly baseline/cpu/single-line/parse/e24be19ebd28413bb3fcad49e373c2ba
+Captured assembly candidate/cpu/single-line/parse/a07513e32d9744d59f18fc6e1d674fb1
+Captured assembly baseline/cpu/metadata-dense/parse/f977672a86b94608bd695825102fee08
+Captured assembly candidate/cpu/metadata-dense/parse/83e2b403b04c4f58b03f3268ca8c7712
+Captured assembly baseline/cpu/metadata-scalars/parse/5ee980184cc14dc59c83cee95758df83
+Captured assembly candidate/cpu/metadata-scalars/parse/b22a981a99dc45ca89779d81c0282ff9
+Captured assembly baseline/cpu/deep-single/parse/7474cf5f9ce44b88980280896b9065d6
+Captured assembly candidate/cpu/deep-single/parse/fbc8cdd85dbf4689af9ac711151fc6ef
+Captured assembly baseline/cpu/deep-wide/parse/64427d84da1541be88279c005c7fad82
+Captured assembly candidate/cpu/deep-wide/parse/f42ef1ea5277498c80316361c3cebf44
+Completed 14 noalloc controls workloads

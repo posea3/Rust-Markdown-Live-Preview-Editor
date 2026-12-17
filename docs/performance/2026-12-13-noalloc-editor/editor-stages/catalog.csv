@@ -1,0 +1,5 @@
+"sequence","fixture","route","role","cycle","variant","kind","directory","started_utc","status","error","rejection_directory"
+"1","mixed-1mb","edit","stages","0","baseline","native-editor","editor-stages-01-baseline-mixed-1mb-edit-stages","2026-12-13T02:06:48.5018663+00:00","completed","",""
+"2","mixed-1mb","edit","stages","0","candidate","native-editor","editor-stages-02-candidate-mixed-1mb-edit-stages","2026-12-13T02:07:09.3850163+00:00","completed","",""
+"3","mixed-1mb","selection","stages","0","baseline","native-editor","editor-stages-03-baseline-mixed-1mb-selection-stages","2026-12-13T02:07:28.2174316+00:00","completed","",""
+"4","mixed-1mb","selection","stages","0","candidate","native-editor","editor-stages-04-candidate-mixed-1mb-selection-stages","2026-12-13T02:07:45.6976934+00:00","completed","",""

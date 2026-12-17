@@ -1,0 +1,10 @@
+   Compiling pulldown-cmark v0.13.6 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-noalloc-editor\build-comparison-editor\source-current\vendor\pulldown-cmark)
+   Compiling mdedit-core v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-noalloc-editor\build-comparison-editor\source-current\crates\mdedit-core)
+   Compiling winit v0.30.13 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-noalloc-editor\build-comparison-editor\source-current\vendor\winit)
+   Compiling dpi v0.1.1 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-noalloc-editor\build-comparison-editor\source-current\vendor\winit\dpi)
+   Compiling mdedit-input v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-noalloc-editor\build-comparison-editor\source-current\crates\mdedit-input)
+   Compiling mdedit-markdown v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-noalloc-editor\build-comparison-editor\source-current\crates\mdedit-markdown)
+   Compiling mdedit-live v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-noalloc-editor\build-comparison-editor\source-current\crates\mdedit-live)
+   Compiling accesskit_winit v0.34.2
+   Compiling mdedit-ime-lab v0.1.0 (C:\Users\posea\OneDrive\문서\ChatGPT\Rust Live Preview\target\phase-08-noalloc-editor\build-comparison-editor\source-current\examples\ime-lab)
+    Finished `release` profile [optimized] target(s) in 31.24s

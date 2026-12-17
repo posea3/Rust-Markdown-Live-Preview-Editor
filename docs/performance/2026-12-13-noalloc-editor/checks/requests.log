@@ -1,0 +1,19 @@
+Captured assembly baseline/child-requests/mixed-10kb/assembly/a4516fc98fd24b83807175679412b11e
+Captured assembly candidate/child-requests/mixed-10kb/assembly/b930b77885b746088a004614400f6ff0
+Captured assembly baseline/child-requests/mixed-100kb/assembly/82774d832b7146b1b7e78a1495599d23
+Captured assembly candidate/child-requests/mixed-100kb/assembly/f9a3f8612dee4ce9b99d3eb4c023edd5
+Captured assembly baseline/child-requests/mixed-1mb/assembly/96c7861c2a4249448e95987fcecb3148
+Captured assembly candidate/child-requests/mixed-1mb/assembly/266a41f730434d7d8b2d1333c93cda49
+Captured assembly baseline/child-requests/mixed-10mb/assembly/d5fd0816326949f0b61b87697e755e0f
+Captured assembly candidate/child-requests/mixed-10mb/assembly/fbb6b8c61b55408b9542816b47c86652
+Captured assembly baseline/child-requests/single-line/assembly/6cdcf9ccfd374b08a97eaaf1a80d1be8
+Captured assembly candidate/child-requests/single-line/assembly/526372168731454e9a5bd761a24eca19
+Captured assembly baseline/child-requests/metadata-dense/assembly/a8bf19daa61349959cb82e7f00b52483
+Captured assembly candidate/child-requests/metadata-dense/assembly/33524738c5fa4f45ae9cbc9916d04e0f
+Captured assembly baseline/child-requests/metadata-scalars/assembly/3000c82b83bb4f70a0d47173160bb49b
+Captured assembly candidate/child-requests/metadata-scalars/assembly/ec683acbff42453d955c49f0cf48e0d0
+Captured assembly baseline/child-requests/deep-single/assembly/cacec3a6f0844467a0dba22992b2e143
+Captured assembly candidate/child-requests/deep-single/assembly/9a13a15ad319448b81d32e1198312439
+Captured assembly baseline/child-requests/deep-wide/assembly/945ce037c0594ad3987fcaa5a33b511d
+Captured assembly candidate/child-requests/deep-wide/assembly/5288fc827a5e4fc7901be0e8635e3aae
+Completed 18 noalloc requests workloads

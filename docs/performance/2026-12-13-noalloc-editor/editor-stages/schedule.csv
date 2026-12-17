@@ -1,0 +1,5 @@
+"sequence","fixture","route","role","cycle","variant","kind","iterations","warmups","directory"
+"1","mixed-1mb","edit","stages","0","baseline","native-editor","1","0","editor-stages-01-baseline-mixed-1mb-edit-stages"
+"2","mixed-1mb","edit","stages","0","candidate","native-editor","1","0","editor-stages-02-candidate-mixed-1mb-edit-stages"
+"3","mixed-1mb","selection","stages","0","baseline","native-editor","1","0","editor-stages-03-baseline-mixed-1mb-selection-stages"
+"4","mixed-1mb","selection","stages","0","candidate","native-editor","1","0","editor-stages-04-candidate-mixed-1mb-selection-stages"
